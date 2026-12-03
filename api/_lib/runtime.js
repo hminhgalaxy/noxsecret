@@ -21,7 +21,7 @@ function makeAdmin(env) {
 }
 function makeMailer(env) {
   const key = env.BREVO_API_KEY, from = env.MAIL_FROM_EMAIL; if (!key || !from) return null;
-  const name = env.MAIL_FROM_NAME || "SkibidiScript";
+  const name = env.MAIL_FROM_NAME || "Noxeras";
   return async function sendMail({ to, subject, html, text }) {
     const body = { sender: { name, email: from }, to: [{ email: to }], subject, htmlContent: html, textContent: text };
     if (env.MAIL_REPLY_TO) body.replyTo = { email: env.MAIL_REPLY_TO, name };

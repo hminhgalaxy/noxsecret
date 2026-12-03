@@ -1,4 +1,6 @@
-# SKIBIDI SCRIPT WEB — hướng dẫn nhanh
+# NOXERAS — hướng dẫn nhanh
+
+> **Lưu ý (Đợt Shop 9):** nạp tiền, hóa đơn, mã `SKN…`, webhook SePay/Casso và mọi đơn vị tiền VND/₫ mô tả ở các đợt Shop 1–6 bên dưới **đã bị gỡ**. Tiền tệ duy nhất là **Nox Coin** (SC), nhận qua **Nhiệm vụ**. Đọc mục "Đợt Shop 9" ở cuối file.
 
 ## Cấu trúc
 - `index.html` — khung trang, SEO, nạp trước các file cần thiết
@@ -13,18 +15,18 @@
 ## Việc bạn cần làm trên Vercel
 1. Vercel → Settings → Environment Variables → thêm `TURNSTILE_SECRET_KEY` = khoá bí mật (Secret key) của widget Cloudflare Turnstile → Redeploy.
    (Chưa thêm thì captcha chỉ kiểm tra ở trình duyệt.)
-2. Cloudflare Turnstile → widget → Hostname: thêm `skibidiscript.vercel.app`.
-3. Firebase Console → Authentication → Settings → Authorized domains: có `skibidiscript.vercel.app`.
+2. Cloudflare Turnstile → widget → Hostname: thêm `noxeras.xyz`.
+3. Firebase Console → Authentication → Settings → Authorized domains: có `noxeras.xyz`.
 4. **Bắt buộc lần này:** dán lại `database.rules.json` vào Firebase Console → Realtime Database → Rules → Publish. Bản này thêm nhánh `nox_admin` (quyền biên tập viên, mute, ban), `bio` + `avatar` trong hồ sơ, và biên tập viên được ghi `nox_data`. Chưa làm thì: đổi mô tả/ảnh, cấp quyền, mute, ban sẽ báo lỗi quyền.
 4b. **Đăng nhập khách:** Firebase Console → Authentication → Sign-in method → bật **Anonymous**. Chưa bật thì nút "Tiếp tục với tư cách khách" báo không dùng được.
-5. Nếu dùng tên miền riêng, thay `https://skibidiscript.vercel.app` trong `index.html`, `robots.txt`, `api/sitemap.js`, `assets/js/lib/seo.js`.
+5. Nếu dùng tên miền riêng, thay `https://noxeras.xyz` trong `index.html`, `robots.txt`, `api/sitemap.js`, `assets/js/lib/seo.js`.
 
 ## Kiểm thử (tuỳ chọn)
 `cd tests && node rules.test.mjs && node e2e.test.mjs` (cần Playwright + Chromium).
 
 
 ## Tính năng mới (bản này)
-- **Đầu trang:** menu bên trái, chuông + avatar bên phải, logo + tên SKIBIDI SCRIPT ở chính giữa (tự cân bằng trên điện thoại / máy tính).
+- **Đầu trang:** menu bên trái, chuông + avatar bên phải, logo + tên NOXERAS ở chính giữa (tự cân bằng trên điện thoại / máy tính).
 - **Chuông thông báo:** sáng khi DEV đăng bài mới ở Dev Panel → Cập nhật (hoặc sửa thông báo). Mở trang Thông báo là tắt.
 - **Cài đặt:** Giao diện (Tối / Sáng / Theo thiết bị), **Kính mờ** (tắt = khung màu đặc đen/trắng; bật = khung trong suốt chỉ còn viền), **Ngôn ngữ** (Tiếng Việt / English).
   Bản English dùng từ điển `assets/js/lib/i18n-en.js` (chuỗi nào chưa có sẽ giữ tiếng Việt). Nội dung do DEV/người dùng nhập không bị dịch.
@@ -46,7 +48,7 @@
 - Captcha **không đổi**.
 
 ## Giai đoạn 2 (đã làm — cần bạn bật bằng khoá của bạn)
-**Có gì:** thư HTML 100% tiếng Anh có logo + "SkibidiScript • skibidiscript.vercel.app" (xác minh email, đặt lại mật khẩu, đổi email, chào mừng, mã 2 bước, email khôi phục, đổi mật khẩu, cấp/gỡ biên tập viên, mute, ban…); **xác minh 2 bước** bằng mã 6 số gửi qua email (hiệu lực 10 phút, tối đa 5 lần sai, gửi lại sau 30 giây); **email khôi phục** (thêm/đổi/xoá, dùng để nhận mã đăng nhập hoặc nhận liên kết đặt lại mật khẩu); **đổi email đăng nhập** (cần mật khẩu, gửi liên kết tới email mới và báo email cũ); trang **/auth/action** (đặt mật khẩu mới, xác minh email…); **ban thật** trên Firebase Authentication (ban vĩnh viễn = vô hiệu hoá tài khoản; ban có thời hạn = thu hồi phiên và chặn bằng Rules); **Dev Panel → Gửi thư**: văn mẫu trả lời người dùng (cảm ơn, nâng cấp, bảo trì…), xem trước mọi thư tự động và gửi thử cho chính bạn.
+**Có gì:** thư HTML 100% tiếng Anh có logo + "Noxeras • noxeras.xyz" (xác minh email, đặt lại mật khẩu, đổi email, chào mừng, mã 2 bước, email khôi phục, đổi mật khẩu, cấp/gỡ biên tập viên, mute, ban…); **xác minh 2 bước** bằng mã 6 số gửi qua email (hiệu lực 10 phút, tối đa 5 lần sai, gửi lại sau 30 giây); **email khôi phục** (thêm/đổi/xoá, dùng để nhận mã đăng nhập hoặc nhận liên kết đặt lại mật khẩu); **đổi email đăng nhập** (cần mật khẩu, gửi liên kết tới email mới và báo email cũ); trang **/auth/action** (đặt mật khẩu mới, xác minh email…); **ban thật** trên Firebase Authentication (ban vĩnh viễn = vô hiệu hoá tài khoản; ban có thời hạn = thu hồi phiên và chặn bằng Rules); **Dev Panel → Gửi thư**: văn mẫu trả lời người dùng (cảm ơn, nâng cấp, bảo trì…), xem trước mọi thư tự động và gửi thử cho chính bạn.
 
 **Chưa cấu hình thì sao:** web vẫn chạy bình thường như giai đoạn 1 (quên mật khẩu/xác minh dùng thư mặc định của Firebase, mục 2 bước bị ẩn, trang Gửi thư báo "chưa được bật"). Captcha **không đổi**.
 
@@ -59,12 +61,12 @@
    - `MAIL_FROM_NAME` = `skibidiscript` (tuỳ chọn)
    - `MAIL_REPLY_TO` = email nhận trả lời (tuỳ chọn)
    - `FIREBASE_SERVICE_ACCOUNT` = dán nguyên nội dung file JSON (hoặc mã base64 của nó)
-   - `FIREBASE_DATABASE_URL` (tuỳ chọn, nếu khác mặc định), `SITE_URL` (tuỳ chọn, mặc định `https://skibidiscript.vercel.app`), `CODE_SALT` (chuỗi ngẫu nhiên dài, nên đặt), `DEV_EMAIL` (tuỳ chọn)
+   - `FIREBASE_DATABASE_URL` (tuỳ chọn, nếu khác mặc định), `SITE_URL` (tuỳ chọn, mặc định `https://noxeras.xyz`), `CODE_SALT` (chuỗi ngẫu nhiên dài, nên đặt), `DEV_EMAIL` (tuỳ chọn)
 4. Dán lại **`database.rules.json`** vào Firebase Console → Realtime Database → Rules → Publish (thêm nhánh `nox_security` và điều kiện 2 bước cho các quyền ghi). Bật **Anonymous** (xem 4b) nếu chưa.
 5. Firebase Console → Authentication → Templates: bạn tự chỉnh tên người gửi (`skibidiscript`) và mẫu thư mặc định nếu muốn (mẫu mặc định chỉ còn dùng khi máy chủ thư chưa bật).
 6. Vào **/profile** bằng một tài khoản đã xác minh email: có mục "Two-step verification and recovery". Vào **/dev/mail** để xem trước và gửi thử.
 
-**Lưu ý trung thực:** thư gửi từ địa chỉ Gmail qua Brevo có thể vào thư rác, hoặc Brevo/Gmail đổi người gửi hiển thị; muốn thư vào hộp chính nên dùng tên miền riêng đã xác thực (SPF/DKIM). Logo trong thư chỉ hiện khi website đã được đưa lên `skibidiscript.vercel.app`. Chưa có logo bên cạnh người gửi (BIMI cần tên miền riêng và chứng chỉ).
+**Lưu ý trung thực:** thư gửi từ địa chỉ Gmail qua Brevo có thể vào thư rác, hoặc Brevo/Gmail đổi người gửi hiển thị; muốn thư vào hộp chính nên dùng tên miền riêng đã xác thực (SPF/DKIM). Logo trong thư chỉ hiện khi website đã được đưa lên `noxeras.xyz`. Chưa có logo bên cạnh người gửi (BIMI cần tên miền riêng và chứng chỉ).
 
 ## Đợt A (tài khoản + bảo mật) — thay đổi so với giai đoạn 2
 - **Quên mật khẩu bằng MÃ** (không còn liên kết): nhập email → nhận mã 6 số → nhập mã + mật khẩu mới. Có nút "dùng email khôi phục" (mã gửi tới email khôi phục). Chưa cấu hình máy chủ thư thì web quay về thư liên kết mặc định của Firebase.
@@ -79,7 +81,7 @@
 - **Trợ giúp → Câu hỏi thường gặp (`/help`):** ~30 câu chia 5 nhóm, có ô tìm (gõ không dấu cũng được), song ngữ Việt/Anh, nhóm dài chỉ hiện 4 câu kèm nút "Hiển thị tất cả". Nhóm "Trợ giúp" trong menu sẽ chứa thêm Hỗ trợ / Báo cáo / Nhắn tin với dev ở đợt C.
 - **Đoạn dài thu gọn:** mô tả mục, bài cập nhật, phần giới thiệu trong hồ sơ tự thu gọn nếu dài, có nút "Hiển thị tất cả" / "Thu gọn" (chỉ hiện khi thật sự dài).
 - **Ảnh chỉ lấy từ máy:** ô "Link ảnh" của mục đã bỏ; thay bằng **Chọn ảnh từ máy** (tự thu nhỏ ≤ 640px, nén JPEG ≤ ~30 KB, lưu cùng dữ liệu). Ảnh cũ dạng link ngoài **không còn được tải** (xoá khi bạn lưu lại mục). Ảnh nền/nhạc của Dev và ảnh đại diện vốn đã chọn từ máy. Cần **dán lại `database.rules.json`** (nhánh `img` nay nhận `data:image/...`).
-- **Tiêu đề mới:** "SKIBIDI SCRIPT WEB — Nơi chia sẻ APK tiện ích, bảo mật cao" (và bản tiếng Anh), mô tả nói rõ: kiểm duyệt trước khi đăng, cảnh báo phần mềm bên thứ ba, không cổ xúy hack. Áp dụng cho thẻ title/description/Open Graph, manifest, trang chủ, sitemap (có thêm `/help`) và thư chào.
+- **Tiêu đề mới:** "NOXERAS — Nơi chia sẻ APK tiện ích, bảo mật cao" (và bản tiếng Anh), mô tả nói rõ: kiểm duyệt trước khi đăng, cảnh báo phần mềm bên thứ ba, không cổ xúy hack. Áp dụng cho thẻ title/description/Open Graph, manifest, trang chủ, sitemap (có thêm `/help`) và thư chào.
 
 ## Đợt C — thay đổi so với đợt B
 
@@ -118,7 +120,7 @@ Code đã làm: thẻ title/description/canonical/Open Graph/Twitter cho từng 
 3. Làm tương tự ở Bing Webmaster Tools (bing.com/webmasters) — có thể nhập thẳng từ Search Console.
 4. Đặt liên kết về website ở nơi bạn có (kênh YouTube/TikTok/Discord/Telegram, bio mạng xã hội) — backlink là yếu tố lớn nhất.
 5. Chờ vài ngày đến vài tuần để Google lập chỉ mục.
-Nếu đổi tên miền: đặt biến môi trường `SITE_URL` trên Vercel (dùng cho thư/sitemap/feed) và thay `https://skibidiscript.vercel.app` bằng tên miền mới trong `index.html`, `robots.txt`, `opensearch.xml`, `.well-known/security.txt` (tìm & thay toàn bộ).
+Nếu đổi tên miền: đặt biến môi trường `SITE_URL` trên Vercel (dùng cho thư/sitemap/feed) và thay `https://noxeras.xyz` bằng tên miền mới trong `index.html`, `robots.txt`, `opensearch.xml`, `.well-known/security.txt` (tìm & thay toàn bộ).
 
 ### Tính năng mới
 - **Tìm nhanh (Ctrl+K / ⌘K)**: nhảy tới trang, danh mục, nội dung.
@@ -220,7 +222,7 @@ Website chạy Node trên Vercel (đã dùng `FIREBASE_SERVICE_ACCOUNT` + `fireb
    - Quay lại trang, bấm "Kiểm tra máy chủ": thấy ✓ Firebase Admin là xong. Khóa **không bao giờ được lưu** ở trang web/cookie/cơ sở dữ liệu (máy chủ cần chính khóa này để vào được cơ sở dữ liệu nên không thể cất trong đó).
    - Khóa bạn đã dán công khai trong chat trước đây coi như đã lộ: nên tạo khóa mới (Firebase → Project settings → Service accounts → Generate new private key) rồi xóa khóa cũ.
 4. Vào **Dev → Cửa hàng** một lần: web tự dựng chỉ mục SEO (`nox_shopseo`). Mỗi lần thêm/sửa/ẩn/xóa sản phẩm cũng tự cập nhật. Bán hàng xong số đã bán/tồn kho cũng tự cập nhật.
-5. Google Search Console: gửi lại `https://skibidiscript.vercel.app/sitemap.xml`, rồi "Xác thực bản sửa lỗi" cho báo cáo *"Bị loại trừ bởi thẻ noindex"*.
+5. Google Search Console: gửi lại `https://noxeras.xyz/sitemap.xml`, rồi "Xác thực bản sửa lỗi" cho báo cáo *"Bị loại trừ bởi thẻ noindex"*.
 
 ### Mới
 - **Trang Kết nối máy chủ** cho dev (xem trên) + banner nhắc ở Dev Panel khi máy chủ chưa nhận Firebase Admin. Máy chủ giờ đọc được khóa dù dán sai kiểu (JSON, base64, có dấu nháy, xuống dòng thật…).
@@ -234,49 +236,49 @@ Website chạy Node trên Vercel (đã dùng `FIREBASE_SERVICE_ACCOUNT` + `fireb
 - Scott trả lời theo kho câu hỏi có sẵn (khớp từ khóa), **không phải AI**: câu phức tạp sẽ được đề nghị gửi cho dev.
 - Hiệu ứng người que đã xem trên Chromium (máy tính + điện thoại giả lập); chưa thử Safari/Firefox thật.
 
-## Đợt Shop 4 — Skibidi Web, Skias (cái đầu biết nói), Skias AI cho dev, dọn mục cũ, sửa giao diện
+## Đợt Shop 4 — Noxeras, Nox AI (cái đầu biết nói), Nox AI+ cho dev, dọn mục cũ, sửa giao diện
 
 ### Bạn cần làm (theo thứ tự)
 1. **`database.rules.json` KHÔNG đổi** so với Đợt Shop 3 (không cần dán lại nếu bạn đã dán rồi).
 2. Giải nén zip, đẩy lên GitHub, để Vercel deploy.
 3. Đăng nhập tài khoản dev → **Dev → Quản lý dữ liệu → thẻ "Dữ liệu cũ"** → bấm **"Xóa N mục cũ vĩnh viễn"** để dọn hẳn dữ liệu Script / APK / iOS / Link cũ khỏi cơ sở dữ liệu (không thể hoàn tác). Nếu chưa bấm: các mục cũ vẫn nằm trong cơ sở dữ liệu nhưng **không còn hiện ở đâu trên web**.
-4. Google Search Console: gửi lại `https://skibidiscript.vercel.app/sitemap.xml` (đã đổi tên thương hiệu và bỏ các trang cũ).
-5. Muốn thử Skias AI: đăng nhập dev → bấm cái đầu Skias → nút **✨ Skias AI**. Lần đầu Puter có thể hiện cửa sổ nhỏ yêu cầu đăng nhập/đồng ý Puter.
+4. Google Search Console: gửi lại `https://noxeras.xyz/sitemap.xml` (đã đổi tên thương hiệu và bỏ các trang cũ).
+5. Muốn thử Nox AI+: đăng nhập dev → bấm cái đầu Nox AI → nút **✨ Nox AI+**. Lần đầu Puter có thể hiện cửa sổ nhỏ yêu cầu đăng nhập/đồng ý Puter.
 
 ### Mới
-- **Đổi tên thành "Skibidi Web"** (tiêu đề, mô tả, dữ liệu có cấu trúc, thư gửi đi, sơ đồ trang, tìm kiếm trình duyệt…). Từ khóa phụ "Skibidi Shop", "skibidi", "skibidiscript" vẫn có mặt để ai tìm các tên đó có cơ hội thấy web — **không ai đảm bảo được thứ hạng Google**.
-- **Xóa hẳn Script, APK, iOS, Link** khỏi web: không còn danh mục gốc, trang, menu, ô tìm kiếm, sơ đồ trang, cảnh báo APK, mẹo của Skias. Địa chỉ cũ (`/scripts`, `/apk`, `/ios`, `/links`, `/apk-safety`…) tự chuyển hướng về trang chủ/danh mục. Mọi danh mục giờ do dev tạo ở Dev → Danh mục (`/c/<tên>`).
-- **Skias thay Scott**: chỉ còn **cái đầu to hơn**, mắt chớp đầy đủ (có chớp đôi, nhìn quanh, vui/suy nghĩ/nói). Khung nói và khung chat là **kính mờ đục** (làm mờ mạnh + độ đục ≥ 85%) nên chữ phía sau không còn đè lên chữ của Skias. **Đã bỏ toàn bộ gợi ý** (nút câu hỏi gợi ý và mẹo tự hiện); chỉ còn các nút hành động như "Gửi dev". Kho câu trả lời tự động tăng lên ~76 chủ đề (mua hàng, nạp tiền, bảo hành, rút tiền, đổi email, Google, độ tương phản…), không còn từ kỹ thuật.
-- **Skias AI** (dùng puter.js): nút riêng trong khung chat, **bị khóa với tài khoản thường** (hiện 🔒 và thông báo), chỉ tài khoản dev dùng được. puter.js chỉ được tải khi dev bật chế độ này.
+- **Đổi tên thành "Noxeras"** (tiêu đề, mô tả, dữ liệu có cấu trúc, thư gửi đi, sơ đồ trang, tìm kiếm trình duyệt…). Từ khóa phụ "Noxeras", "skibidi", "skibidiscript" vẫn có mặt để ai tìm các tên đó có cơ hội thấy web — **không ai đảm bảo được thứ hạng Google**.
+- **Xóa hẳn Script, APK, iOS, Link** khỏi web: không còn danh mục gốc, trang, menu, ô tìm kiếm, sơ đồ trang, cảnh báo APK, mẹo của Nox AI. Địa chỉ cũ (`/scripts`, `/apk`, `/ios`, `/links`, `/apk-safety`…) tự chuyển hướng về trang chủ/danh mục. Mọi danh mục giờ do dev tạo ở Dev → Danh mục (`/c/<tên>`).
+- **Nox AI thay Scott**: chỉ còn **cái đầu to hơn**, mắt chớp đầy đủ (có chớp đôi, nhìn quanh, vui/suy nghĩ/nói). Khung nói và khung chat là **kính mờ đục** (làm mờ mạnh + độ đục ≥ 85%) nên chữ phía sau không còn đè lên chữ của Nox AI. **Đã bỏ toàn bộ gợi ý** (nút câu hỏi gợi ý và mẹo tự hiện); chỉ còn các nút hành động như "Gửi dev". Kho câu trả lời tự động tăng lên ~76 chủ đề (mua hàng, nạp tiền, bảo hành, rút tiền, đổi email, Google, độ tương phản…), không còn từ kỹ thuật.
+- **Nox AI+** (dùng puter.js): nút riêng trong khung chat, **bị khóa với tài khoản thường** (hiện 🔒 và thông báo), chỉ tài khoản dev dùng được. puter.js chỉ được tải khi dev bật chế độ này.
 - **Từ ngữ kỹ thuật chỉ dành cho dev**: thông báo lỗi chứa từ như Firebase, permission, nox_, token, API… được đổi thành "Có lỗi xảy ra. Vui lòng thử lại." với người dùng thường; dev vẫn thấy nguyên văn. Trang công khai vẫn được test quét từ kỹ thuật.
-- **Sửa giao diện** (theo ảnh bạn gửi): nút chọn Ngôn ngữ/Giao diện trong Cài đặt bị vỡ do một luật CSS của trang dev (`.seg`) ghi đè — đã tách riêng; thanh trên/thanh dưới khi bật Kính mờ đục hơn (≈92%) nên chữ cuộn phía sau không lộ; chấm huy hiệu trên avatar không còn bị cắt; nút Skias nằm cao hơn thanh dưới; nút bấm/ô nhập của Skias cao ≥ 34–42px, chữ ô nhập 16px (iPhone không tự phóng to).
+- **Sửa giao diện** (theo ảnh bạn gửi): nút chọn Ngôn ngữ/Giao diện trong Cài đặt bị vỡ do một luật CSS của trang dev (`.seg`) ghi đè — đã tách riêng; thanh trên/thanh dưới khi bật Kính mờ đục hơn (≈92%) nên chữ cuộn phía sau không lộ; chấm huy hiệu trên avatar không còn bị cắt; nút Nox AI nằm cao hơn thanh dưới; nút bấm/ô nhập của Nox AI cao ≥ 34–42px, chữ ô nhập 16px (iPhone không tự phóng to).
 
 ### Chưa kiểm chứng được (nói thật)
-- **Skias AI chưa thử với Puter thật** (ở đây không gọi được ra ngoài): đã test với bản giả lập `puter.ai.chat`. Puter có thể yêu cầu đăng nhập Puter/tính phí theo người dùng của họ; tên mô hình mặc định do Puter chọn.
-- **Khóa Skias AI là khóa ở giao diện** (nút bị khóa với tài khoản thường, mã không tải puter.js cho họ). Vì puter.js chạy trong trình duyệt nên không thể coi là bảo mật tuyệt đối — một người am hiểu vẫn có thể tự nạp puter.js trên máy mình (khi đó họ dùng tài khoản Puter của chính họ, không đụng tới dữ liệu/ví của web).
+- **Nox AI+ chưa thử với Puter thật** (ở đây không gọi được ra ngoài): đã test với bản giả lập `puter.ai.chat`. Puter có thể yêu cầu đăng nhập Puter/tính phí theo người dùng của họ; tên mô hình mặc định do Puter chọn.
+- **Khóa Nox AI+ là khóa ở giao diện** (nút bị khóa với tài khoản thường, mã không tải puter.js cho họ). Vì puter.js chạy trong trình duyệt nên không thể coi là bảo mật tuyệt đối — một người am hiểu vẫn có thể tự nạp puter.js trên máy mình (khi đó họ dùng tài khoản Puter của chính họ, không đụng tới dữ liệu/ví của web).
 - Chưa chạy với Vercel/Firebase/ngân hàng thật; chưa thử Safari/Firefox thật; ảnh giao diện chỉ xem trên Chromium (máy tính + điện thoại giả lập).
 - Đang giữ nguyên captcha (`turnstile.js`, `verify-captcha.js`) như bạn dặn.
 
-## Đợt Shop 5 — Skias quả cầu vàng, khung chat mới, logo vẽ bằng code, Kính lỏng bo góc, Skias AI cho mọi người
+## Đợt Shop 5 — Nox AI quả cầu vàng, khung chat mới, logo vẽ bằng code, Kính lỏng bo góc, Nox AI+ cho mọi người
 
 ### Bạn cần làm (theo thứ tự)
 1. **`database.rules.json` KHÔNG đổi** (không cần dán lại).
 2. Giải nén zip, đẩy lên GitHub, để Vercel deploy. **Các tệp ảnh logo đã bị xóa hoàn toàn** (`assets/img/*`, `favicon.ico`); logo giờ do `api/logo.js` vẽ ra khi có người truy cập (`/logo.svg`, `/favicon.ico`, `/icons/icon-192.png`…). Vercel cần deploy lại thì mới có các đường dẫn này.
-3. Sau khi deploy, mở thử `https://skibidiscript.vercel.app/favicon.ico` và `/icons/og.png` để chắc chắn logo hiện ra; rồi gửi lại `sitemap.xml` trong Google Search Console (Google cần vài ngày để đổi biểu tượng).
+3. Sau khi deploy, mở thử `https://noxeras.xyz/favicon.ico` và `/icons/og.png` để chắc chắn logo hiện ra; rồi gửi lại `sitemap.xml` trong Google Search Console (Google cần vài ngày để đổi biểu tượng).
 4. Bật **Kính mờ** trong Cài đặt để xem Kính lỏng mới (thanh trên, thanh bên, thanh dưới là khung nổi bo góc).
 
 ### Mới
 - **Logo vẽ bằng code, không còn tệp ảnh**: SVG + PNG (48/96/192/512, maskable, apple-touch, ảnh chia sẻ 1200×630) + ICO đều do `api/logo.js` tạo (tô bằng bộ vẽ riêng, nén zlib). Logo trên thanh trên vốn đã là SVG nhúng trong `index.html`. Có bài test kiểm tra: repo không còn png/jpg/ico nào, mọi đường dẫn đều trả về ảnh hợp lệ.
-- **Skias là quả cầu vàng mặt cười** (theo ảnh bạn gửi): mắt bầu dục đen, nụ cười rộng, bóng đổ dưới đất; chớp mắt (có chớp đôi), nhìn quanh, nói (miệng mở), suy nghĩ (mây ba chấm), vui (mắt cười). Ảnh đại diện trong khung chat cũng là mặt cười vẽ bằng CSS có chớp mắt. Khi cuộn trang Skias nép sang bên cho khỏi che chữ, đứng yên 2 giây thì ló ra lại.
-- **Khung chat làm lại**: tin của bạn là một khung (đã sửa lỗi bị bọc đôi và chữ tối trên nền đỏ), chữ luôn đủ tương phản; ảnh đại diện + giờ gửi; hiệu ứng tin nhắn nảy lên, **gõ chữ dần**, ba chấm chờ; thanh trượt **Tự động / Skias AI**; nút **cuộc trò chuyện mới**; nút **xuống tin mới nhất**; **hiển thị Markdown** (đậm, danh sách, mã, liên kết an toàn — hết cảnh thấy `**` thô).
-- **Ngắt chat AI**: khi Skias đang nghĩ hoặc đang gõ, nút Gửi biến thành **Dừng** (hoặc bấm Esc, hoặc chuyển sang Tự động) → ngưng ngay; kết quả đến muộn bị bỏ.
+- **Nox AI là quả cầu vàng mặt cười** (theo ảnh bạn gửi): mắt bầu dục đen, nụ cười rộng, bóng đổ dưới đất; chớp mắt (có chớp đôi), nhìn quanh, nói (miệng mở), suy nghĩ (mây ba chấm), vui (mắt cười). Ảnh đại diện trong khung chat cũng là mặt cười vẽ bằng CSS có chớp mắt. Khi cuộn trang Nox AI nép sang bên cho khỏi che chữ, đứng yên 2 giây thì ló ra lại.
+- **Khung chat làm lại**: tin của bạn là một khung (đã sửa lỗi bị bọc đôi và chữ tối trên nền đỏ), chữ luôn đủ tương phản; ảnh đại diện + giờ gửi; hiệu ứng tin nhắn nảy lên, **gõ chữ dần**, ba chấm chờ; thanh trượt **Tự động / Nox AI+**; nút **cuộc trò chuyện mới**; nút **xuống tin mới nhất**; **hiển thị Markdown** (đậm, danh sách, mã, liên kết an toàn — hết cảnh thấy `**` thô).
+- **Ngắt chat AI**: khi Nox AI đang nghĩ hoặc đang gõ, nút Gửi biến thành **Dừng** (hoặc bấm Esc, hoặc chuyển sang Tự động) → ngưng ngay; kết quả đến muộn bị bỏ.
 - **Sửa lỗi trong ảnh bạn gửi**: nút Auto sáng sai khi đang ở chế độ AI (nay chế độ AI không tự nhảy về Tự động).
-- **Skias AI mở cho mọi người dùng** (kể cả khách): bấm ✨ Skias AI trong khung chat. Puter có thể hiện cửa sổ nhỏ để đăng nhập Puter lần đầu. puter.js chỉ được tải khi có người bấm dùng AI. Lời dặn hệ thống yêu cầu AI nói dễ hiểu, không dùng từ kỹ thuật.
-- **Kính lỏng làm lại**: bỏ các "ô vuông" bao phủ — thanh trên, thanh bên, thanh dưới là **khung nổi bo góc**; nút và biểu tượng là viên thuốc/hình tròn; thanh trượt Mức đồ họa hết nền vuông; cạnh kính vẽ theo đúng đường bo (trước đây một lớp gradient tràn dưới nền gây vệt trắng chéo trông như ô vuông). Trên điện thoại menu kéo ra cũng bo góc và ẩn nút chat nổi/Skias để không đè lên.
+- **Nox AI+ mở cho mọi người dùng** (kể cả khách): bấm ✨ Nox AI+ trong khung chat. Puter có thể hiện cửa sổ nhỏ để đăng nhập Puter lần đầu. puter.js chỉ được tải khi có người bấm dùng AI. Lời dặn hệ thống yêu cầu AI nói dễ hiểu, không dùng từ kỹ thuật.
+- **Kính lỏng làm lại**: bỏ các "ô vuông" bao phủ — thanh trên, thanh bên, thanh dưới là **khung nổi bo góc**; nút và biểu tượng là viên thuốc/hình tròn; thanh trượt Mức đồ họa hết nền vuông; cạnh kính vẽ theo đúng đường bo (trước đây một lớp gradient tràn dưới nền gây vệt trắng chéo trông như ô vuông). Trên điện thoại menu kéo ra cũng bo góc và ẩn nút chat nổi/Nox AI để không đè lên.
 - **Xóa từ ngữ kỹ thuật ngoài web**: người dùng thường không còn thấy Firebase, máy chủ, băm, IP, tên khóa cookie `ssw_…`, "link https://"… (trang Bảo mật, Quyền riêng tư, Cài đặt, Ví, Gửi bài, Xác minh 2 bước, thư lỗi). Dev vẫn thấy chi tiết ở các thông báo dành cho dev. Có bài test quét 24 trang (khách + thành viên, Việt + English).
 
 ### Chưa kiểm chứng được (nói thật)
-- **Skias AI chưa thử với Puter thật** (ở đây không gọi được ra ngoài): test bằng bản giả lập `puter.ai.chat`. Puter có thể yêu cầu đăng nhập Puter hoặc giới hạn dùng; đó là chính sách của Puter, không phải của web.
+- **Nox AI+ chưa thử với Puter thật** (ở đây không gọi được ra ngoài): test bằng bản giả lập `puter.ai.chat`. Puter có thể yêu cầu đăng nhập Puter hoặc giới hạn dùng; đó là chính sách của Puter, không phải của web.
 - Logo PNG/ICO chưa xem được trên Vercel thật (chỉ chạy thử bằng máy chủ giả lập); chưa thử Safari/Firefox thật; ảnh giao diện chỉ xem trên Chromium.
 - Danh sách "từ kỹ thuật" quét bằng một bộ từ khóa cố định (Firebase, API, token, IP, băm, máy chủ, SDK, webhook…). Nếu bạn thấy từ nào khác còn sót, gửi ảnh để mình xử lý tiếp.
 - Đang giữ nguyên captcha (`turnstile.js`, `verify-captcha.js`) như bạn dặn.
@@ -301,15 +303,15 @@ Website chạy Node trên Vercel (đã dùng `FIREBASE_SERVICE_ACCOUNT` + `fireb
 ### Giao diện / nội dung
 - **Trang chủ `/`** chỉ còn 4 ô: **World · Chat · Group** (*Coming Soon*) và **Share** (mở kho nội dung `/library`). **Cửa hàng chuyển sang `/shop`** (có tab riêng ở thanh dưới).
 - **Share:** mỗi mục có tối đa 3 ảnh minh họa + 1 video (link YouTube hoặc file mp4/webm) do dev đăng; trang danh mục chia thành **các hàng ngang** (Mới nhất, Phổ biến, Có video, Có ảnh, Có code, Có link).
-- **Skias** không còn giới hạn thời gian trả lời; tin nhắn không bị cắt ngắn.
+- **Nox AI** không còn giới hạn thời gian trả lời; tin nhắn không bị cắt ngắn.
 - Trang đang tải hiện **vòng tròn xoay** thay vì trắng tinh. Thông báo (toast) trong chế độ kính được làm đậm/mờ hơn để không bị chữ đè; khi mở menu/popup, phần phía sau được làm mờ.
 - Đã **bỏ nút xóa cookie** trong Cài đặt.
 
 ### Chưa làm / chưa kiểm chứng (nói thật)
-- Skliquid Glass, Skib OS, nhạc/nền riêng và kéo giãn bố cục đã được làm ở **Đợt Shop 7** (bên dưới).
+- Nox Liquid, Nox OS, nhạc/nền riêng và kéo giãn bố cục đã được làm ở **Đợt Shop 7** (bên dưới).
 - Luồng nạp tiền được kiểm thử đầy đủ bằng bản giả lập Firebase (unit + giao diện), **chưa chạy với Firebase/Vercel thật**; hãy tự thử một hóa đơn nhỏ (2.000 ₫) bằng hai tài khoản.
 
-## Đợt Shop 7 — sửa lỗi điện thoại + Skliquid Glass (giọt nước 3D) + Skib OS
+## Đợt Shop 7 — sửa lỗi điện thoại + Nox Liquid (giọt nước 3D) + Nox OS
 
 ### Bạn cần làm (theo thứ tự)
 1. **Dán `database.rules.json` mới** vào Firebase → Realtime Database → Rules → Publish (thêm `nox_theme/lqBgType`, `nox_theme/lqBgData` và cờ `lq` cho `nox_tracks`).
@@ -319,21 +321,57 @@ Website chạy Node trên Vercel (đã dùng `FIREBASE_SERVICE_ACCOUNT` + `fireb
 
 ### Đã sửa
 - Thanh tab dưới điện thoại: 6 nút chia đều, không tràn; nội dung chừa chỗ đủ để không bị che.
-- Skias: kéo thả được, thu nhỏ thành chấm, luôn nằm trong vùng an toàn; khung chat trên điện thoại là một tờ cố định giữa thanh trên và thanh tab (không còn bị cắt).
+- Nox AI: kéo thả được, thu nhỏ thành chấm, luôn nằm trong vùng an toàn; khung chat trên điện thoại là một tờ cố định giữa thanh trên và thanh tab (không còn bị cắt).
 
-### Skliquid Glass — nút bật ở đâu?
-- **Trang chủ** (nút tròn "Dùng Skliquid Glass" dưới 4 ô), **Menu bên** (mục Skliquid Glass), **Cài đặt** (thẻ đầu tiên). Bật/tắt bằng cùng một nút; lựa chọn lưu trong cookie `ssw_ui`.
+### Nox Liquid — nút bật ở đâu?
+- **Trang chủ** (nút tròn "Dùng Nox Liquid" dưới 4 ô), **Menu bên** (mục Nox Liquid), **Cài đặt** (thẻ đầu tiên). Bật/tắt bằng cùng một nút; lựa chọn lưu trong cookie `ssw_ui`.
 - Chất liệu: giọt nước 3D — viền sáng ở mép trên, ánh sáng gom ở đáy, bóng màu bên trong, vệt phản chiếu cong; giọt chất lỏng trôi ở nền và hòa vào nhau, có một giọt đi theo con trỏ.
 - Chuyển động: nút nhún như thạch, công tắc/thanh trượt có "hạt nước" phình ra khi bấm giữ, thấu kính trượt dưới tab và nhóm chọn, ô nghiêng 3D theo con trỏ, popup nở từ một giọt, nổi lơ lửng nhẹ.
 - Khúc xạ thật (SVG) chỉ chạy trên trình duyệt nhân Chromium (Chrome/Edge/Opera/Android); Safari/Firefox tự dùng làm mờ + tăng sắc độ.
-- Khi bật: ẩn mục "Tối ưu" 3 mức đồ họa; nền hình/video chung được thay bằng nền Skliquid.
+- Khi bật: ẩn mục "Tối ưu" 3 mức đồ họa; nền hình/video chung được thay bằng nền Nox Liquid.
 - **Danh mục nổi**: cửa sổ kính kéo được, nút gập / thu nhỏ thành chấm / ẩn; trạng thái được nhớ. Trên điện thoại mở bằng tab Danh mục.
 - **Tùy chỉnh bố cục**: mở từ menu/cài đặt; mỗi phần có thanh trắng (cạnh phải, cạnh dưới, góc) bấm giữ kéo để kéo dài/thu ngắn; "Đặt lại trang" đưa về như cũ; lưu theo từng trang trong cookie.
-- **Skias kiểu Skliquid**: thanh tiêu đề, khung trò chuyện và ô nhập là ba viên kính riêng, thêm nút phóng to.
-- **Skib OS** (`/skibos`, chỉ khi bật Skliquid): Phiên bản 1.00.1, "Cập nhật này có gì?", ảnh vẽ bằng code, "Mô tả:", "Cập nhật ngay" (tiến trình giả lập; lưu phiên bản đã cài trong cookie `ssw_os_ver`).
-- **Dev › Skliquid** (`/dev/liquid`): đặt nền (ảnh/video) và nhạc riêng cho Skliquid. Nhạc riêng thay nhạc chung khi bật Skliquid; chưa có thì nhạc chung vẫn chạy.
+- **Nox AI kiểu Nox Liquid**: thanh tiêu đề, khung trò chuyện và ô nhập là ba viên kính riêng, thêm nút phóng to.
+- **Nox OS** (`/skibos`, chỉ khi bật Nox Liquid): Phiên bản 1.00.1, "Cập nhật này có gì?", ảnh vẽ bằng code, "Mô tả:", "Cập nhật ngay" (tiến trình giả lập; lưu phiên bản đã cài trong cookie `ssw_os_ver`).
+- **Dev › Nox Liquid** (`/dev/liquid`): đặt nền (ảnh/video) và nhạc riêng cho Nox Liquid. Nhạc riêng thay nhạc chung khi bật Nox Liquid; chưa có thì nhạc chung vẫn chạy.
 
 ### Chưa kiểm chứng (nói thật)
 - Hiệu ứng được kiểm bằng Chromium tự động (ảnh chụp + test hành vi); **chưa thử trên Safari/Firefox/máy thật** — đó là nơi khúc xạ tự rơi về làm mờ.
-- Skib OS chỉ mô phỏng tiến trình cập nhật (không tải gì thật).
-- Nhiều giọt nền + khúc xạ có thể nặng ở máy yếu; tắt Skliquid ở Cài đặt nếu thấy giật.
+- Nox OS chỉ mô phỏng tiến trình cập nhật (không tải gì thật).
+- Nhiều giọt nền + khúc xạ có thể nặng ở máy yếu; tắt Nox Liquid ở Cài đặt nếu thấy giật.
+
+## Đợt Shop 9 — Nox Coin, Nhiệm vụ, Nox OS, bảo trì tự động
+
+### Bạn cần làm (theo thứ tự)
+1. **Dán `database.rules.json` mới** vào Firebase → Realtime Database → Rules → Publish. Rules mới thêm `nox_missions`, `nox_mclaim`, ghi `nox_wallet/.../balance` + `nox_txs` khi nhận nhiệm vụ, và bỏ toàn bộ `nox_inv*` (hóa đơn).
+2. Deploy lại lên Vercel (không cần biến môi trường mới; biến SePay/Casso/BANK_* không còn dùng, xóa cũng được).
+3. Vào **Dev › Nhiệm vụ** → "Thêm nhiệm vụ mẫu" (7 nhiệm vụ: điểm danh, xác minh email, bật 2 bước, điền giới thiệu, mua đơn đầu…), chỉnh thưởng/chu kỳ tùy ý.
+4. **Định giá lại sản phẩm bằng coin**: giá cũ được lưu theo VND, nay được hiểu là số coin. Vào Dev › Cửa hàng và sửa giá từng sản phẩm.
+
+### Mới
+- **Nox Coin** thay hết VND/₫ (ký hiệu SC). Ví chỉ còn số dư + lịch sử; **không còn nạp tiền**.
+- **Nhiệm vụ** (`/missions`): hằng ngày (làm mới sau 20 giờ), hằng tuần (≈6,5 ngày), một lần. Điều kiện kiểm tra ở Rules: email đã xác minh, đã bật 2 bước, đã điền giới thiệu, đã có đơn. Mỗi lần nhận là một lệnh ghi duy nhất cập nhật cả số dư và lịch sử nên không thể nhận hụt hay nhận đúp. Thưởng tối đa 10.000 SC/lần.
+- **Dev › Nhiệm vụ**: thêm/sửa/xóa/bật-tắt nhiệm vụ, đặt thưởng, chu kỳ, điều kiện, liên kết và biểu tượng. Tài khoản dev được cấp 1.000.000 SC một lần.
+- **Nox OS** có ở cả giao diện thường lẫn Nox Liquid: trang web không tự cập nhật khi truy cập; người dùng bấm cập nhật trong Nox OS. "Sắp có cập nhật" hiển thị phiên bản hiện tại → phiên bản mới kèm ảnh, thời gian, mô tả.
+- **Bảo trì tự động**: Dev đặt thời gian bắt đầu/kết thúc, web tự vào/ra bảo trì đúng giờ (có đếm giờ, không cần tải lại). Thông báo/banner bảo trì không còn bo góc ở giao diện kính mờ/lỏng.
+- Nền web chỉ còn khung ô vuông như bản thường (đã bỏ hiệu ứng nước ở nền).
+
+### Chưa kiểm chứng được (nói thật)
+- Rules nhận nhiệm vụ (ghi nhiều đường dẫn trong một lệnh `update`) được kiểm bằng bộ mô phỏng Rules tự viết, **chưa chạy trên Firebase thật** — hãy thử nhận một nhiệm vụ sau khi dán Rules, và dùng Rules Playground nếu muốn chắc.
+- Mua hàng/hoàn tiền/giao hàng vẫn do máy chủ (Firebase Admin) thực hiện; thiếu khóa Admin thì không mua được.
+- Chưa thử trên iOS/Android thật.
+
+## Đợt Nox Liquid 10 — logo NX, thanh công cụ kính, kính thật hơn
+
+### Mới
+- **Logo NX**: chữ N và chữ X ghép thành một khối (3 nét: N + hai lưỡi X), vẽ hoàn toàn bằng code (`assets/js/lib/logo-glyph.js`, bản máy chủ trong `api/logo.js`, `index.html`). Không còn nét nào nhô ra khỏi khối; đã kiểm ở 16–512 px. Logo mở đầu dùng cùng hình, có viền loãng + ánh sáng theo kiểu kính.
+- **Thanh trên (header) và thanh tab dưới**: làm mờ nhẹ (khoảng 7 px) kèm khúc xạ nên chữ trang phía sau không còn đè lên chữ trên thanh. Đây là cố ý — chỉ riêng hai thanh nổi này được mờ, các khung khác vẫn trong suốt.
+- **Bấm giữ thanh** (như iPhone): thanh tab phóng to + nhấc lên, header giãn rộng ra; thả ra thì co lại. Trên thanh tab có thể **chạm giữ rồi kéo** để chuyển mục, viên kính trượt theo ngón tay như giọt nước.
+- **Viên kính (lens) ở tab và thanh chọn** (`.seg`): nằm TRÊN chữ, có khúc xạ nhẹ ở mép, bấm giữ thì phình ra. Kích thước đã chỉnh để không che chữ.
+- **Sửa lỗi kính ngả xám ở giao diện sáng**: bộ lọc tách màu trước đây nhân alpha ba lần khi nền phía sau bán trong suốt. Nay mỗi kênh màu được đặt alpha = 1 rồi cắt lại bằng alpha của ảnh lệch. Viên kính không phóng đại chữ nữa (tránh "bóng ma" chữ).
+- Menu bên: cuối danh sách mờ dần thay vì bị cắt cứng ("Back to standard" không còn bị cụt).
+
+### Chưa kiểm chứng (nói thật)
+- Tất cả được kiểm bằng Chromium tự động (ảnh chụp + thao tác chuột giả lập); **chưa thử trên điện thoại/Safari/Firefox thật**. Khúc xạ chỉ có ở nhân Chromium; trình duyệt khác tự rơi về làm mờ nhẹ.
+- Núm công tắc / thanh trượt khi đứng yên vẫn là nút thường (chỉ phình thành kính khi bấm giữ).
+- Cửa sổ Danh mục nổi là cửa sổ kéo được nên có thể che chữ trang — kéo đi chỗ khác hoặc thu nhỏ thành chấm.

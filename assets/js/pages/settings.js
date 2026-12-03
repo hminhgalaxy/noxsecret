@@ -5,7 +5,7 @@ import { esc, toast } from "../lib/util.js";
 import { ICO } from "../lib/icons.js";
 import * as S from "../lib/store.js";
 import { session, onAuth, resendVerification } from "../lib/auth.js";
-import { SKINS, getSkin, setSkin, getThemePref, setThemePref, isMuted, isGlass, setGlass, getGlassBlur, getGlassClear, setGlassBlur, setGlassClear, GLASS_DEF, isBgHidden, setBgHidden, getBgBright, setBgBright, getVolume, setVolume, isReduceMotion, isHighContrast, isCompact, isIntroOff, isCrisp, isSkiasOn, setSkiasOn, setFlag, resetPrefs, getGfx, setGfx, GFX } from "../lib/prefs.js";
+import { SKINS, getSkin, setSkin, getThemePref, setThemePref, isMuted, isGlass, setGlass, getGlassBlur, getGlassClear, setGlassBlur, setGlassClear, GLASS_DEF, isBgHidden, setBgHidden, getBgBright, setBgBright, getVolume, setVolume, isReduceMotion, isHighContrast, isCompact, isIntroOff, isCrisp, isSkiasOn, setSkiasOn, setFlag, resetPrefs, getGfx, setGfx, GFX, getLqMat, getLqBlur, getLqClear, setLqMat, setLqBlur, setLqClear, resetLq } from "../lib/prefs.js";
 import { confirmDialog } from "../lib/confirm.js";
 import { getLang, setLang } from "../lib/i18n.js";
 import { hasMusic, toggleSound, playlist, currentTrack, nextTrack } from "../lib/media.js";
@@ -27,7 +27,11 @@ export function mount(ctx) {
     const pref = getThemePref(), u = session.user;
     const gfx = getGfx(), gi = GFX.indexOf(gfx), onHigh = gfx === "high";
     ctx.el.innerHTML = `<div class="set-grid">
-      <section class="set-card wide lq-card-set" id="lqSet"><h3>${ICO.sparkles || ICO.star}Giao diện Skliquid Glass</h3>${lqCardHTML()}</section>
+      <section class="set-card wide lq-card-set" id="lqSet"><h3>${ICO.sparkles || ICO.star}Giao diện Nox Liquid</h3>${lqCardHTML()}</section>
+      <section class="set-card wide lq-glasscard" id="lqGlass"><h3>${ICO.paint}Chất kính</h3><p class="muted">Trong: kính trong suốt, không làm mờ. Mờ: kính nhám, làm mờ phần phía sau. Đục: màu đặc, che hẳn nền. Độ mờ và độ trong được nhớ riêng cho từng kiểu.</p>
+        <div class="seg" role="radiogroup" aria-label="Chất kính">${[["clear", "Trong"], ["frost", "Mờ"], ["solid", "Đục"]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${getLqMat() === v}" data-lqmat="${v}" class="${getLqMat() === v ? "on" : ""}">${l}</button>`).join("")}</div>
+        <div class="set-fields">${rng("lqBlur", "Độ mờ", 0, 40, getLqBlur(), "px", getLqMat() === "solid")}${rng("lqClear", "Độ trong", 0, 100, getLqClear(), "%")}</div>
+        <div class="acts"><button class="btn ghost sm" id="lqGReset" type="button">Đặt lại kính</button></div></section>
       <section class="set-card wide gfx-card"><h3>${ICO.grid}Mức đồ họa</h3><p class="muted">Mặc định là Tối ưu để web luôn mượt. Kéo thanh để đổi mức; bạn có thể đổi lại bất cứ lúc nào.</p>
         <div class="gfx-top"><span class="gfx-name" id="gfxName">${GFX_INFO[gfx].n}</span><span class="sub-note" id="gfxStep" translate="no">${gi + 1} / 3</span></div>
         <div class="gfx-scale"><input class="rng" type="range" id="gfx" min="0" max="2" step="1" value="${gi}" style="--p:${gi * 50}%" aria-label="Mức đồ họa" aria-valuetext="${GFX_INFO[gfx].n}"></div>
@@ -55,7 +59,7 @@ export function mount(ctx) {
         ${hasMusic() ? `<div class="nowp"><span id="nowp" translate="no">${esc((currentTrack() || playlist()[0]).name)}</span>${playlist().length > 1 ? `<button type="button" class="btn ghost sm" id="nextBtn">Bài tiếp theo</button>` : ""}</div>` : ""}
         <div class="set-fields" aria-disabled="${isMuted()}">${rng("vol", "Âm lượng", 0, 100, getVolume(), "%", isMuted())}</div></section>
       <section class="set-card"><h3>${ICO.eye}Thoải mái khi dùng</h3><p class="muted">Giúp web dễ đọc và dễ chịu hơn.</p>
-        ${sw("rm", "Giảm chuyển động", isReduceMotion())}${sw("hc", "Tương phản cao", isHighContrast())}${sw("dens", "Bố cục gọn", isCompact())}${sw("intro", "Hiện màn hình mở đầu", !isIntroOff())}${sw("skiasOn", "Hiện Skias (cái đầu trợ giúp)", isSkiasOn())}</section>
+        ${sw("rm", "Giảm chuyển động", isReduceMotion())}${sw("hc", "Tương phản cao", isHighContrast())}${sw("dens", "Bố cục gọn", isCompact())}${sw("intro", "Hiện màn hình mở đầu", !isIntroOff())}${sw("skiasOn", "Hiện Nox AI (cái đầu trợ giúp)", isSkiasOn())}</section>
       <section class="set-card wide"><h3>${ICO.user}Tài khoản</h3>${u ? `<p class="muted">Đang đăng nhập với <b>${esc(u.email || "")}</b>${u.emailVerified ? "" : " · email chưa được xác minh"}.</p>
         ${session.devBlocked ? `<p class="form-error">${esc(session.devBlocked)}</p>` : ""}
         <div class="acts"><a class="btn primary" href="/profile">Xem hồ sơ</a>${!u.emailVerified ? `<button class="btn ghost" id="verify" type="button">Gửi lại email xác minh</button>` : ""}<button class="btn ghost" data-act="signout" type="button">${ICO.out}Đăng xuất</button></div>`
@@ -82,9 +86,12 @@ export function mount(ctx) {
     const gl = $q("#glass"); if (gl) gl.addEventListener("change", () => { setGlass(gl.checked); redraw("glass"); });
     bindRng("glBlur", setGlassBlur); bindRng("glClear", setGlassClear);
     $q("#glReset").addEventListener("click", () => { setGlassBlur(GLASS_DEF.blur); setGlassClear(GLASS_DEF.clear); draw(); });
+    ctx.el.querySelectorAll("[data-lqmat]").forEach(b => b.addEventListener("click", () => { setLqMat(b.dataset.lqmat); draw(); const e = ctx.el.querySelector(`[data-lqmat="${b.dataset.lqmat}"]`); if (e) e.focus(); }));
+    bindRng("lqBlur", setLqBlur); bindRng("lqClear", setLqClear);
+    $q("#lqGReset").addEventListener("click", () => { resetLq(); draw(); });
     $q("#bgShow").addEventListener("change", e => { setBgHidden(!e.target.checked); redraw("bgShow"); }); bindRng("bgBright", setBgBright); bindRng("vol", setVolume);
     [["rm", "motion", true], ["hc", "contrast", true], ["dens", "compact", true], ["intro", "intro", true]].forEach(([id, name]) => $q("#" + id).addEventListener("change", e => setFlag(name, e.target.checked)));
-    $q("#skiasOn").addEventListener("change", e => { setSkiasOn(e.target.checked); toast(e.target.checked ? "Skias đã trở lại!" : "Đã ẩn Skias.", "ok"); });
+    $q("#skiasOn").addEventListener("change", e => { setSkiasOn(e.target.checked); toast(e.target.checked ? "Nox AI đã trở lại!" : "Đã ẩn Nox AI.", "ok"); });
     $q("#resetAll").addEventListener("click", async () => { if (await confirmDialog({ kind: "reset", title: "Đặt lại cài đặt hiển thị?", message: "Giao diện, kính mờ, hình nền, âm thanh và trợ năng sẽ về mặc định. Ngôn ngữ giữ nguyên.", ok: "Đặt lại", danger: true })) { resetPrefs(); setAccent(""); draw(); toast("Đã đặt lại cài đặt."); } });
     ctx.el.querySelectorAll("[data-accent]").forEach(b => b.addEventListener("click", () => { setAccent(b.dataset.accent); draw(); const e = ctx.el.querySelector(`[data-accent="${b.dataset.accent}"]`); if (e) e.focus(); }));
     const nb = $q("#nextBtn"); if (nb) nb.addEventListener("click", () => nextTrack());

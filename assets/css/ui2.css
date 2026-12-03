@@ -15,10 +15,11 @@
 @media(max-width:359.98px){.mailbtn{width:36px;height:36px}}
 
 /* ── Dải thông báo bảo trì (dưới thanh trên) ── */
-#mnBanner{position:fixed;top:var(--head-h);left:0;right:0;z-index:66;display:flex;align-items:center;gap:10px;min-height:var(--mn-h,0px);padding:7px 14px;font-size:13px;
-  background:color-mix(in srgb,var(--warn) 14%,var(--bg));border-bottom:1px solid color-mix(in srgb,var(--warn) 34%,transparent);color:var(--text)}
+#mnBanner{position:fixed;top:calc(var(--head-h) + 4px);left:12px;right:12px;z-index:66;display:flex;align-items:center;gap:10px;min-height:46px;padding:7px 10px 7px 12px;font-size:13px;border-radius:22px;
+  background:color-mix(in srgb,var(--warn) 14%,var(--bg));border:1px solid color-mix(in srgb,var(--warn) 38%,transparent);color:var(--text);box-shadow:0 14px 34px -20px rgba(0,0,0,.55);animation:mnbIn .5s var(--ez,ease) both}
+@keyframes mnbIn{from{opacity:0;transform:translateY(-10px) scale(.96)}}
 #mnBanner[hidden]{display:none}
-#mnBanner[data-level="active"]{background:color-mix(in srgb,var(--bad) 13%,var(--bg));border-bottom-color:color-mix(in srgb,var(--bad) 34%,transparent)}
+#mnBanner[data-level="active"]{background:color-mix(in srgb,var(--bad) 13%,var(--bg));border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 .mnb-ico{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
 #mnBanner[data-level="active"] .mnb-ico{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
 .mnb-ico svg{width:16px;height:16px}
@@ -28,9 +29,13 @@
 .mnb-more{height:28px;padding:0 12px;border-radius:99px;font-weight:700;font-size:12px;background:var(--text);color:var(--bg)}
 .mnb-x{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--text-2)}.mnb-x:hover{background:var(--surface-3);color:var(--text)}
 .mnb-x svg{width:14px;height:14px}
-html.has-mn{--mn-h:46px}
+html.has-mn{--mn-h:58px}
 html.has-mn #main{padding-top:calc(var(--head-h) + var(--mn-h))}
-@media(min-width:1024px){html.has-mn #side{top:calc(var(--head-h) + var(--mn-h))}}
+@media(min-width:1024px){html.has-mn #side{top:calc(var(--head-h) + var(--mn-h))}#mnBanner{left:calc(var(--side-w) + 8px)}html.side-off #mnBanner{left:12px}}
+@media(prefers-reduced-motion:reduce){#mnBanner{animation:none}}
+.mn-auto{background:color-mix(in srgb,var(--acc) 18%,transparent);color:var(--text);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent)}
+.sw-sub{display:block;margin-top:3px;font-size:12px;color:var(--text-3);font-weight:500;line-height:1.4;max-width:46ch}
+.mn-autorow{align-items:flex-start;gap:14px}
 
 /* ── Popup riêng của web ── */
 body.pop-lock{overflow:hidden}

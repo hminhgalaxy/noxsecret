@@ -1,7 +1,7 @@
-/* Skias — quả cầu vàng mặt cười biết nói của website (vẽ hoàn toàn bằng code, không dùng tệp ảnh). Chào mỗi lần vào web, trả lời
+/* Nox AI — quả cầu vàng mặt cười biết nói của website (vẽ hoàn toàn bằng code, không dùng tệp ảnh). Chào mỗi lần vào web, trả lời
    câu hỏi (Việt/Anh) từ kho câu trả lời có sẵn, có hiệu ứng "đang suy nghĩ", chớp mắt, gõ chữ; bấm "Dừng" để ngắt bất cứ lúc nào.
-   Khi bạn nhờ (hoặc đồng ý sau khi Skias phát hiện lỗi) Skias xem xét tình trạng rồi gửi thẳng cho dev qua khung chat.
-   Có chế độ "Skias AI" (dùng puter.js) cho mọi người dùng — Puter có thể mở cửa sổ nhỏ để đăng nhập Puter lần đầu. Không có gợi ý/mẹo tự bật ra.
+   Khi bạn nhờ (hoặc đồng ý sau khi Nox AI phát hiện lỗi) Nox AI xem xét tình trạng rồi gửi thẳng cho dev qua khung chat.
+   Có chế độ "Nox AI+" (dùng puter.js) cho mọi người dùng — Puter có thể mở cửa sổ nhỏ để đăng nhập Puter lần đầu. Không có gợi ý/mẹo tự bật ra.
    Toàn bộ nội dung đánh dấu translate="no" vì tự mình có cả hai ngôn ngữ. Tắt/bật trong Cài đặt. */
 import { getLang, onLangChange } from "./i18n.js";
 import { session, onAuth } from "./auth.js";
@@ -69,7 +69,7 @@ const two = (vi, en) => (getLang() === "vi" ? `<span>${esc(vi)}</span><small>${e
 /* Chào mỗi lần vào web: dòng chính theo ngôn ngữ giao diện, dòng nhỏ là bản dịch (Anh ↔ Việt) */
 function greet() {
   if (greeted || !isSkiasOn()) return; greeted = true;
-  bub(two("Xin chào! Mình là Skias, bạn cần gì cứ hỏi mình nhé 👋", "Hi! I'm Skias — ask me anything about the site 👋"), { ms: 8000, st: "wave" });
+  bub(two("Xin chào! Mình là Nox AI, bạn cần gì cứ hỏi mình nhé 👋", "Hi! I'm Nox AI — ask me anything about the site 👋"), { ms: 8000, st: "wave" });
   setState("wave", 3200);
 }
 
@@ -77,7 +77,7 @@ function greet() {
 const clock = () => { try { return new Date().toLocaleTimeString(getLang() === "vi" ? "vi-VN" : "en-US", { hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; } };
 const follow = (force = false) => { if (!logEl) return; if (force) stick = true; if (stick) logEl.scrollTop = logEl.scrollHeight; paintDown(); };
 function paintDown() { if (!downEl || !logEl) return; const far = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight > 90; downEl.hidden = !far; }
-/* who: "bot" (Skias) hoặc "usr" (người dùng). Lưu ý: KHÔNG dùng tên lớp "me"/"sk" vì trùng với CSS của các phần khác của web. */
+/* who: "bot" (Nox AI) hoặc "usr" (người dùng). Lưu ý: KHÔNG dùng tên lớp "me"/"sk" vì trùng với CSS của các phần khác của web. */
 function addMsg(who, html, extra = "") {
   const d = document.createElement("div"); d.className = "sk-m-row " + who;
   d.innerHTML = (who === "bot" ? `<span class="sk-mav" aria-hidden="true"></span>` : "") + `<div class="sk-col"><div class="sk-msg">${html}</div>${extra}<time class="sk-t">${esc(clock())}</time></div>`;
@@ -92,7 +92,7 @@ function setChips(list) {
   chips.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const c = list.find(x => x.k === b.dataset.k); if (c) c.run(); }));
 }
 const devChip = (text = "") => ({ k: "dev", pri: true, label: L("Gửi dev", "Send to dev"), run: () => startReport(text) });
-const typing = () => addMsg("bot", `<span class="sk-dots" role="img" aria-label="${esc(L("Skias đang soạn tin", "Skias is typing"))}"><i></i><i></i><i></i></span>`);
+const typing = () => addMsg("bot", `<span class="sk-dots" role="img" aria-label="${esc(L("Nox AI đang soạn tin", "Nox AI is typing"))}"><i></i><i></i><i></i></span>`);
 
 /* ───── Một "công việc" đang chạy (suy nghĩ, gọi AI, gõ chữ, xem xét lỗi): có thể NGẮT bất cứ lúc nào ───── */
 const alive = j => job === j && !j.dead;
@@ -122,7 +122,7 @@ async function reveal(j, { text, extra = "", tag = "" }) {
   fin(); if (extra) col.querySelector(".sk-msg").insertAdjacentHTML("afterend", extra); follow(); return true;
 }
 
-/* ───── Chế độ Skias AI (puter.js) — dành cho mọi người dùng ───── */
+/* ───── Chế độ Nox AI+ (puter.js) — dành cho mọi người dùng ───── */
 let puterP = null;
 function loadPuter() {
   if (window.puter && window.puter.ai) return Promise.resolve(window.puter);
@@ -136,10 +136,10 @@ function loadPuter() {
   });
   return puterP;
 }
-const SYS = "You are Skias, the friendly assistant of the website Skibidi Web (also called Skibidi Shop): a digital shop where users top up a wallet by bank transfer (the admin sends a QR code for each top-up invoice, minimum 2,000 VND, processed manually) and buy products delivered instantly in their order, plus a free content library. Answer briefly and kindly in the same language as the user (Vietnamese or English). You may use simple Markdown (bold, short lists). Speak plainly: do not use technical jargon (no talk of databases, servers, APIs, tokens, code or developer tools). Never ask for passwords or one-time codes, and never reveal or guess other people's information.";
+const SYS = "You are Nox AI, the friendly assistant of the website Noxeras. Users complete Missions to earn Nox Coin (the only currency on the site; there is no real-money top-up) and spend it on products that are delivered instantly in their order, and there is also a free content library. Answer briefly and kindly in the same language as the user (Vietnamese or English). You may use simple Markdown (bold, short lists). Speak plainly: do not use technical jargon (no talk of databases, servers, APIs, tokens, code or developer tools). Never ask for passwords or one-time codes, and never reveal or guess other people's information.";
 const textOf = r => { if (r == null) return ""; if (typeof r === "string") return r; const c = r.message ? r.message.content : r.content != null ? r.content : r.text; if (typeof c === "string") return c; if (Array.isArray(c)) return c.map(x => (typeof x === "string" ? x : x && x.text) || "").join(""); return typeof r.toString === "function" && r.toString !== Object.prototype.toString ? String(r) : ""; };
 async function askAI(text) {
-  const j = begin(L("Skias AI đang nghĩ…", "Skias AI is thinking…")), ty = typing(); j.onStop = () => ty.remove(); setState("think");
+  const j = begin(L("Nox AI+ đang nghĩ…", "Nox AI+ is thinking…")), ty = typing(); j.onStop = () => ty.remove(); setState("think");
   let out = "";
   try {
     const p = await loadPuter();
@@ -150,31 +150,31 @@ async function askAI(text) {
   } catch (e) {
     if (!alive(j)) return;
     ty.remove(); end(j); setState("idle");
-    addMsg("bot", `⚠️ ${esc(L("Skias AI chưa trả lời được. Có thể Puter cần bạn đăng nhập Puter (cửa sổ nhỏ hiện ra) hoặc đang bị chặn/mất mạng. Bạn thử lại hoặc chuyển về chế độ Tự động.", "Skias AI couldn't answer. Puter may need you to sign in to Puter (a small window opens), or it is blocked/offline. Try again or switch back to Auto mode."))}`);
+    addMsg("bot", `⚠️ ${esc(L("Nox AI+ chưa trả lời được. Có thể Puter cần bạn đăng nhập Puter (cửa sổ nhỏ hiện ra) hoặc đang bị chặn/mất mạng. Bạn thử lại hoặc chuyển về chế độ Tự động.", "Nox AI+ couldn't answer. Puter may need you to sign in to Puter (a small window opens), or it is blocked/offline. Try again or switch back to Auto mode."))}`);
     return;
   }
   if (!alive(j)) return;
   ty.remove(); hist.push({ role: "user", content: text }, { role: "assistant", content: out });
-  const done = await reveal(j, { text: out, tag: `<div class="sk-tag">✨ Skias AI</div>` });
+  const done = await reveal(j, { text: out, tag: `<div class="sk-tag">✨ Nox AI+</div>` });
   end(j); setState("talk", done ? 1800 : 0);
 }
-function paintSub(s) { if (!subEl) return; subEl.querySelector(".sk-subt").textContent = s || (ai ? L("Đang dùng Skias AI", "Using Skias AI") : L("Trợ lý của Skibidi Web", "Skibidi Web assistant")); subEl.classList.toggle("busy", !!s); }
+function paintSub(s) { if (!subEl) return; subEl.querySelector(".sk-subt").textContent = s || (ai ? L("Đang dùng Nox AI+", "Using Nox AI+") : L("Trợ lý của Noxeras", "Noxeras assistant")); subEl.classList.toggle("busy", !!s); }
 function paintModes() {
   if (!btnAuto) return;
     modesEl.dataset.m = ai ? "ai" : "auto";
   btnAuto.classList.toggle("on", !ai); btnAuto.setAttribute("aria-pressed", String(!ai));
   btnAI.classList.toggle("on", ai); btnAI.setAttribute("aria-pressed", String(ai)); btnAI.classList.remove("locked"); btnAI.removeAttribute("aria-disabled");
   btnAuto.innerHTML = `<span aria-hidden="true">💬</span> ${esc(L("Tự động", "Auto"))}`;
-  btnAI.innerHTML = `<span aria-hidden="true">✨</span> Skias AI`;
+  btnAI.innerHTML = `<span aria-hidden="true">✨</span> Nox AI+`;
   btnAI.title = L("Trò chuyện với trí tuệ nhân tạo", "Chat with the AI");
   root.classList.toggle("ai", ai); paintSub(busy && job ? subEl.querySelector(".sk-subt").textContent : "");
-  input.placeholder = ai ? L("Hỏi Skias AI bất cứ điều gì…", "Ask Skias AI anything…") : L("Hỏi Skias điều gì đó…", "Ask Skias something…");
+  input.placeholder = ai ? L("Hỏi Nox AI+ bất cứ điều gì…", "Ask Nox AI+ anything…") : L("Hỏi Nox AI điều gì đó…", "Ask Nox AI something…");
 }
 function pickMode(wantAI) {
   if (!!wantAI === ai) return;
   if (busy && !stop()) return;
   ai = !!wantAI; paintModes();
-  note(ai ? L("✨ Đã bật Skias AI — hỏi mình bất cứ điều gì.", "✨ Skias AI is on — ask me anything.") : L("💬 Đã về chế độ Tự động.", "💬 Back to Auto mode."));
+  note(ai ? L("✨ Đã bật Nox AI+ — hỏi mình bất cứ điều gì.", "✨ Nox AI+ is on — ask me anything.") : L("💬 Đã về chế độ Tự động.", "💬 Back to Auto mode."));
   input.focus({ preventScroll: true });
 }
 
@@ -184,7 +184,7 @@ async function ask(text) {
   if (mode === "report") { mode = ""; return sendReport(text); }
   if (ai) return askAI(text);
   const r = answer(text, { ui: getLang() });
-  const j = begin(L("Skias đang nghĩ…", "Skias is thinking…")), ty = typing(); j.onStop = () => ty.remove(); setState("think");
+  const j = begin(L("Nox AI đang nghĩ…", "Nox AI is thinking…")), ty = typing(); j.onStop = () => ty.remove(); setState("think");
   await wait(Math.min(1500, 450 + text.length * 14));
   if (!alive(j)) return;
   ty.remove();
@@ -208,8 +208,8 @@ async function collect(desc, err) {
   else if (srv && srv.ok === false) hints.push("Máy chủ /api trả lỗi khi kiểm tra trạng thái.");
   else if (!srv) hints.push("Không kiểm tra được trạng thái máy chủ (chậm hoặc không phản hồi).");
   const d = document.documentElement.dataset, flag = v => (v === true ? "✓" : v === false ? "✗" : "?");
-  const lines = ["👀 Skias báo từ người dùng", "Nội dung: " + String(desc || "(không có mô tả)").slice(0, 700),
-    "Trang: " + location.pathname, "Nhận định của Skias: " + (hints.length ? hints.map(x => "• " + x).join(" ") : "chưa thấy dấu hiệu lỗi rõ ràng phía trình duyệt/máy chủ."),
+  const lines = ["👀 Nox AI báo từ người dùng", "Nội dung: " + String(desc || "(không có mô tả)").slice(0, 700),
+    "Trang: " + location.pathname, "Nhận định của Nox AI: " + (hints.length ? hints.map(x => "• " + x).join(" ") : "chưa thấy dấu hiệu lỗi rõ ràng phía trình duyệt/máy chủ."),
     errs.length || err ? "Lỗi gần đây: " + (err ? [err] : errs.map(e => e.msg)).concat(err ? errs.map(e => e.msg) : []).slice(0, 4).map(x => "[" + String(x).slice(0, 140) + "]").join(" ") : "",
     "Môi trường: " + (navigator.onLine ? "online" : "offline") + " · " + innerWidth + "×" + innerHeight + "@" + (devicePixelRatio || 1) + " · lang " + getLang() + " · skin " + (d.skin || "-") + " · gfx " + (d.gfx || "-"),
     srv && srv.ok ? "Máy chủ: mail " + flag(srv.mail) + " · 2FA " + flag(srv.twofa) + " · admin " + flag(srv.admin) + " · shop " + flag(srv.shop) + " · hook " + flag(srv.hook) : "",
@@ -257,7 +257,7 @@ function onErr() {
 }
 
 /* ───── Mở / đóng khung, cuộc trò chuyện mới ───── */
-const welcome = () => addMsg("bot", `<p>${esc(L("Chào bạn! Mình là Skias 👋 Hỏi mình về nạp tiền, đơn hàng, tài khoản, cài đặt… hoặc nhờ mình gửi vấn đề cho dev.", "Hi! I'm Skias 👋 Ask me about top-ups, orders, your account, settings… or have me send a problem to the dev."))}</p><p><small>${esc(L("Mình hiểu cả tiếng Việt lẫn English.", "I understand both English and Vietnamese."))}</small></p>`);
+const welcome = () => addMsg("bot", `<p>${esc(L("Chào bạn! Mình là Nox AI 👋 Hỏi mình về nhiệm vụ, đơn hàng, tài khoản, cài đặt… hoặc nhờ mình gửi vấn đề cho dev.", "Hi! I'm Nox AI 👋 Ask me about missions, orders, your account, settings… or have me send a problem to the dev."))}</p><p><small>${esc(L("Mình hiểu cả tiếng Việt lẫn English.", "I understand both English and Vietnamese."))}</small></p>`);
 function openPanel() {
   if (open) return; open = true; hideBub(); panel.hidden = false; requestAnimationFrame(() => panel.classList.add("on")); root.classList.add("open"); root.classList.remove("peek"); fig.setAttribute("aria-expanded", "true"); paintModes();
   if (!opened) { opened = true; welcome(); }
@@ -275,8 +275,8 @@ function apply() { if (!root) return; if (move) move.sync(); const on = isSkiasO
 export function initSkias() {
   if (wired) return; wired = true;
   root = document.createElement("div"); root.id = "sk"; root.setAttribute("translate", "no"); root.dataset.st = "idle"; root.hidden = true;
-  root.innerHTML = `<section class="sk-panel" role="dialog" aria-label="Skias" hidden>
-      <header class="sk-hd"><span class="sk-mav big" aria-hidden="true"></span><div class="sk-who"><b>Skias</b><small class="sk-sub"><i class="sk-dot"></i><span class="sk-subt"></span></small></div>
+  root.innerHTML = `<section class="sk-panel" role="dialog" aria-label="Nox AI" hidden>
+      <header class="sk-hd"><span class="sk-mav big" aria-hidden="true"></span><div class="sk-who"><b>Nox AI</b><small class="sk-sub"><i class="sk-dot"></i><span class="sk-subt"></span></small></div>
         <button class="sk-ic sk-new" type="button">${ICON.neu}</button><button class="sk-ic sk-off" type="button">${ICON.off}</button><button class="sk-ic sk-dock" type="button">${ICON.dock}</button><button class="sk-ic sk-min" type="button">${ICON.min}</button></header>
       <div class="sk-modes" role="group" data-m="auto"><i class="sk-pill" aria-hidden="true"></i><button type="button" class="sk-mode sk-auto on"></button><button type="button" class="sk-mode sk-ai locked"></button></div>
       <div class="sk-logwrap"><div class="sk-log" role="log" aria-live="polite"></div><button class="sk-down" type="button" hidden>${ICON.down}</button></div>
@@ -289,9 +289,9 @@ export function initSkias() {
   const q = s => root.querySelector(s);
   fig = q(".sk-fig"); bubble = q(".sk-bubble"); panel = q(".sk-panel"); logEl = q(".sk-log"); chips = q(".sk-chips"); form = q(".sk-form"); input = q(".sk-in"); subEl = q(".sk-sub"); btnAuto = q(".sk-auto"); btnAI = q(".sk-ai"); btnSend = q(".sk-send"); modesEl = q(".sk-modes"); downEl = q(".sk-down");
   const labels = () => {
-    fig.dataset.label = L("Trò chuyện với Skias", "Chat with Skias"); if (!root.classList.contains("mini")) fig.setAttribute("aria-label", fig.dataset.label); input.setAttribute("aria-label", L("Câu hỏi cho Skias", "Question for Skias"));
+    fig.dataset.label = L("Trò chuyện với Nox AI", "Chat with Nox AI"); if (!root.classList.contains("mini")) fig.setAttribute("aria-label", fig.dataset.label); input.setAttribute("aria-label", L("Câu hỏi cho Nox AI", "Question for Nox AI"));
     const set = (sel, t) => { const b = q(sel); b.title = t; b.setAttribute("aria-label", t); };
-    set(".sk-new", L("Cuộc trò chuyện mới", "New conversation")); set(".sk-off", L("Ẩn Skias (bật lại trong Cài đặt)", "Hide Skias (turn back on in Settings)")); set(".sk-min", L("Đóng khung chat", "Close chat")); set(".sk-dock", L("Thu nhỏ thành chấm (kéo Skias để đổi chỗ)", "Shrink to a dot (drag Skias to move it)")); set(".sk-down", L("Xuống tin mới nhất", "Jump to latest"));
+    set(".sk-new", L("Cuộc trò chuyện mới", "New conversation")); set(".sk-off", L("Ẩn Nox AI (bật lại trong Cài đặt)", "Hide Nox AI (turn back on in Settings)")); set(".sk-min", L("Đóng khung chat", "Close chat")); set(".sk-dock", L("Thu nhỏ thành chấm (kéo Nox AI để đổi chỗ)", "Shrink to a dot (drag Nox AI to move it)")); set(".sk-down", L("Xuống tin mới nhất", "Jump to latest"));
     setBusy(busy, job ? q(".sk-subt").textContent : ""); paintModes();
   };
   move = initSkiasMove(root, fig, { onDragStart: () => hideBub() });
@@ -304,7 +304,7 @@ export function initSkias() {
   q(".sk-min").addEventListener("click", () => closePanel());
   q(".sk-dock").addEventListener("click", () => { closePanel(false); hideBub(); move.setMini(true); });
   q(".sk-new").addEventListener("click", newChat);
-  q(".sk-off").addEventListener("click", () => { setSkiasOn(false); toast(L("Đã ẩn Skias. Bật lại trong Cài đặt.", "Skias is hidden. Turn it back on in Settings."), "ok"); });
+  q(".sk-off").addEventListener("click", () => { setSkiasOn(false); toast(L("Đã ẩn Nox AI. Bật lại trong Cài đặt.", "Nox AI is hidden. Turn it back on in Settings."), "ok"); });
   const sendIt = () => { if (busy) { stop(); return; } const v = input.value; input.value = ""; ask(v); };
   form.addEventListener("submit", e => { e.preventDefault(); sendIt(); });
   input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (!busy) sendIt(); } });
@@ -313,7 +313,7 @@ export function initSkias() {
   downEl.addEventListener("click", () => { follow(true); input.focus({ preventScroll: true }); });
   logEl.addEventListener("click", e => { const a = e.target.closest("[data-sk-go]"); if (!a) return; e.preventDefault(); const h = a.getAttribute("href"); if (h === "/inbox/chat") { import("./chatwidget.js").then(m => m.openChat()); } else { closePanel(false); navigate(h); } });
   addEventListener("keydown", e => { if (e.key === "Escape" && open && !document.querySelector(".pop-root .pop")) { if (busy && stop()) return; closePanel(); } });
-  /* Khi cuộn trang: Skias nép sang trái một chút để không che chữ đang đọc, đứng yên 2 giây thì ló ra lại */
+  /* Khi cuộn trang: Nox AI nép sang trái một chút để không che chữ đang đọc, đứng yên 2 giây thì ló ra lại */
   addEventListener("scroll", () => { if (open || !root) return; root.classList.add("peek"); clearTimeout(peekT); peekT = setTimeout(() => root.classList.remove("peek"), 1600); }, { passive: true, capture: true });
   document.addEventListener("prefs-change", apply);
   onLog(onErr);
@@ -322,7 +322,7 @@ export function initSkias() {
   const splashGone = () => { const e = document.getElementById("splash"); if (!e || !e.isConnected) return true; const c = getComputedStyle(e); return c.display === "none" || c.visibility === "hidden" || +c.opacity === 0; };
   const first = () => { if (!isSkiasOn()) return; if (splashGone() || ++tries > 12) greet(); else setTimeout(first, 600); };
   setTimeout(first, 1800);
-  /* cho các nơi khác (lệnh) mở khung Skias */
+  /* cho các nơi khác (lệnh) mở khung Nox AI */
   addEventListener("skias:open", () => { if (isSkiasOn()) openPanel(); });
 }
 export { detectLang };

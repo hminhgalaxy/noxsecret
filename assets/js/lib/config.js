@@ -23,3 +23,4 @@ export const THEME_PUBLIC_KEYS = ["bgType", "bgData", "audioName", "lqBgType", "
 export const TRACKS_NODE = "nox_tracks", TRACKDATA_NODE = "nox_trackdata";
 export const MAX_TRACKS = 30;
 export const LIKES_NODE = "nox_likes", SAVED_NODE = "nox_saved", MAINTNOTES_NODE = "nox_maintnotes";
+export const OSREL_NODE = "nox_osrel", OSIMG_NODE = "nox_osimg"; /* Nox OS: danh sách bản cập nhật do DEV đăng + ảnh đi kèm (ảnh để riêng cho nhẹ) */

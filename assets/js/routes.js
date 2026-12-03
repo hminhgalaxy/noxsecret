@@ -10,30 +10,31 @@ const catNeeds = extra => p => extra.catId ? ["data:" + extra.catId] : ["cats", 
 
 /* Tải sẵn các trang hay dùng lúc trình duyệt rảnh, để bấm vào là mở ngay (không chờ tải mã) */
 export function prefetchPages(devToo = false) {
-  const go = () => ["auth/login", "auth/register", "settings", "inbox", "categories", "items/list", "items/detail", "search", "profile", "landing", "shop/home", "shop/product", "shop/wallet", "shop/topup"].concat(devToo ? ["dev/index", "dev/updates", "dev/records", "dev/system", "dev/test"] : [])
+  const go = () => ["auth/login", "auth/register", "settings", "inbox", "categories", "items/list", "items/detail", "search", "profile", "landing", "shop/home", "shop/product", "shop/wallet", "missions"].concat(devToo ? ["dev/index", "dev/updates", "dev/records", "dev/system", "dev/test"] : [])
     .forEach((p, i) => setTimeout(() => import("./pages/" + p + ".js").catch(() => {}), i * 120));
   "requestIdleCallback" in window ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 2000);
 }
 
 export function registerRoutes() {
-  define("/", { load: L("landing"), guard: "public", title: null, desc: "Skibidi Web — World, Chat, Group và Share. Sắp ra mắt.", needs: [] });
+  define("/", { load: L("landing"), guard: "public", title: null, desc: "Noxeras — World, Chat, Group và Share. Sắp ra mắt.", needs: [] });
   define("/shop", { load: L("shop/home"), guard: "public", needs: [] });
-  define("/library", { load: L("home"), guard: "public", title: "Kho nội dung", desc: "Kho nội dung miễn phí trên Skibidi Web: các bài đã được kiểm duyệt trước khi đăng, chia theo danh mục.", needs: [...ALL, "updates"] });
+  define("/library", { load: L("home"), guard: "public", title: "Kho nội dung", desc: "Kho nội dung miễn phí trên Noxeras: các bài đã được kiểm duyệt trước khi đăng, chia theo danh mục.", needs: [...ALL, "updates"] });
   define("/shop/c/:cat", { load: L("shop/home"), guard: "public", needs: [] });
   define("/shop/:id", { load: L("shop/product"), guard: "public", needs: [] });
-  define("/topup", { load: L("shop/topup"), guard: "real", title: "Nạp tiền", noindex: true, needs: [] });
+  define("/missions", { load: L("missions"), guard: "real", title: "Nhiệm vụ", noindex: true, needs: [] });
   define("/wallet", { load: L("shop/wallet"), guard: "real", title: "Ví của tôi", noindex: true, needs: [] });
   define("/orders", { load: L("shop/orders"), guard: "real", title: "Lịch sử mua hàng", noindex: true, needs: [] });
-  define("/login", { load: L("auth/login"), guard: "guest", title: "Đăng nhập", desc: "Đăng nhập để dùng đầy đủ tính năng của Skibidi Web." });
-  define("/register", { load: L("auth/register"), guard: "guest", title: "Đăng ký", desc: "Tạo tài khoản miễn phí trên Skibidi Web." });
+  define("/login", { load: L("auth/login"), guard: "guest", title: "Đăng nhập", desc: "Đăng nhập để dùng đầy đủ tính năng của Noxeras." });
+  define("/register", { load: L("auth/register"), guard: "guest", title: "Đăng ký", desc: "Tạo tài khoản miễn phí trên Noxeras." });
   define("/forgot-password", { load: L("auth/forgot"), guard: "guest", title: "Quên mật khẩu", desc: "Đặt lại mật khẩu tài khoản của bạn." });
   define("/two-step", { load: L("auth/twofa"), guard: "twofa", title: "Xác minh 2 bước", noindex: true });
   define("/auth/action", { load: L("auth/action"), guard: "open", title: "Xác nhận từ email", noindex: true });
   define("/profile", { load: L("profile"), guard: "auth", title: "Hồ sơ", needs: [] });
   define("/search", { load: L("search"), guard: "public", title: "Tìm kiếm", noindex: true, needs: ALL });
-  define("/categories", { load: L("categories"), guard: "public", title: "Danh mục", desc: "Tất cả danh mục nội dung trên Skibidi Web.", needs: ALL });
+  define("/categories", { load: L("categories"), guard: "public", title: "Danh mục", desc: "Tất cả danh mục nội dung trên Noxeras.", needs: ALL });
   define("/notifications", { load: L("redirect"), guard: "public", to: "/", open: "updates", title: "Thông báo", noindex: true, needs: ["notice", "updates"] });
-  [["skibidiscript", "/skibidiscript"], ["about", "/about"], ["guide", "/guide"], ["security", "/security"], ["terms", "/terms"], ["privacy", "/privacy"]].forEach(([k, p]) => define(p, { load: L("info"), guard: "public", info: k, needs: [] }));
+  [["noxeras", "/noxeras"], ["about", "/about"], ["guide", "/guide"], ["security", "/security"], ["terms", "/terms"], ["privacy", "/privacy"]].forEach(([k, p]) => define(p, { load: L("info"), guard: "public", info: k, needs: [] }));
+  define("/skibidiscript", { load: L("redirect"), guard: "public", to: "/noxeras", title: "Noxeras", noindex: true, needs: [] }); /* địa chỉ cũ → trang mới */
   define("/favorites", { load: L("favorites"), guard: "public", title: "Yêu thích", noindex: true, needs: ALL });
   define("/help", { load: L("redirect"), guard: "public", to: "/", title: "Trợ giúp", noindex: true, needs: [] });
   define("/help/support", { load: L("redirect"), guard: "real", to: "/", open: "chat", title: "Nhắn tin với dev", needs: [] });
@@ -44,7 +45,7 @@ export function registerRoutes() {
   define("/inbox/:tid", { load: L("inbox"), guard: "real", title: "Hộp thư", noindex: true, needs: () => (session.isDev ? ["users"] : []) });
   define("/help/messages/:tid", { load: L("redirect"), guard: "real", to: "/inbox/:tid", title: "Hộp thư", needs: [] });
   define("/help/submit", { load: L("help/submit"), guard: "real", title: "Đăng nội dung", needs: ["cats"] });
-  define("/skibos", { load: L("skibos"), guard: "public", title: "Skib OS", noindex: true, needs: [] });
+  define("/skibos", { load: L("skibos"), guard: "public", title: "Nox OS", noindex: true, needs: ["osrel"] });
   define("/settings", { load: L("settings"), guard: "public", title: "Cài đặt", noindex: true, needs: ["theme"] });
   define("/404", notFoundDef);
 
@@ -62,14 +63,15 @@ export function registerRoutes() {
   define("/dev/data", { load: L("dev/data"), guard: "dev", title: "Quản lý dữ liệu", needs: ALL });
   BASE_PATHS.forEach(([seg, catId]) => define("/dev/data/" + seg, { load: L("dev/records"), guard: "dev", catId, needs: catNeeds({ catId }) }));
   define("/dev/data/c/:node", { load: L("dev/records"), guard: "dev", custom: true, needs: catNeeds({ custom: true }) });
-  define("/dev/topup", { load: L("dev/topup"), guard: "dev", title: "Nạp tiền", needs: ["users"] });
+  define("/dev/missions", { load: L("dev/missions"), guard: "dev", title: "Nhiệm vụ", needs: [] });
   define("/dev/shop", { load: L("dev/shop"), guard: "dev", title: "Quản lý cửa hàng", needs: ["users"] });
   define("/dev/categories", { load: L("dev/categories"), guard: "dev", title: "Danh mục", needs: ["cats"] });
   define("/dev/inbox", { load: L("redirect"), guard: "dev", to: "/inbox", title: "Hộp thư", needs: [] });
   define("/dev/review", { load: L("dev/review"), guard: "dev", title: "Duyệt bài", needs: ["cats", "users"] });
   define("/dev/users", { load: L("dev/users"), guard: "dev", title: "Người dùng", needs: ["users"] });
   define("/dev/mail", { load: L("dev/mail"), guard: "dev", title: "Gửi thư", needs: ["users"] });
-  define("/dev/liquid", { load: L("dev/liquid"), guard: "dev", title: "Skliquid Glass", needs: ["theme"] });
+  define("/dev/os", { load: L("dev/os"), guard: "dev", title: "Nox OS", needs: ["osrel"] });
+  define("/dev/liquid", { load: L("dev/liquid"), guard: "dev", title: "Nox Liquid", needs: ["theme"] });
   define("/dev/theme", { load: L("dev/theme"), guard: "dev", title: "Giao diện", needs: ["theme"] });
   define("/dev/updates", { load: L("dev/updates"), guard: "dev", title: "Cập nhật", needs: ["updates"] });
   define("/dev/test", { load: L("dev/test"), guard: "dev", title: "Kiểm tra hệ thống", needs: [] });

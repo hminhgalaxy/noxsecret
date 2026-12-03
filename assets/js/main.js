@@ -37,10 +37,13 @@ S.subscribe((type) => {
   else if (type === "maint") { resetMaintClock(); applyMaint(); }
   else if (type === "notice") { renderNotifDot(); maybeNotice(); }
   else if (type === "updates") { const grew = renderNotifDot(); if (grew && updEmits > 0 && location.pathname !== "/notifications") toast("Có cập nhật mới.", "ok"); updEmits++; if (location.pathname === "/notifications") markSeen(); }
-  else if (type === "maintnotes") renderMnBanner();
+  else if (type === "maintnotes") { renderMnBanner(); renderNotifDot(); }
+  else if (type === "osrel") { renderNav(true); renderNotifDot(); }
   else if (type === "theme" || type === "tracks") applyMedia();
 });
 let updEmits = 0;
+/* Tới mốc giờ bảo trì tự động (bắt đầu/kết thúc) → vẽ lại dải thông báo và chấm chuông */
+document.addEventListener("time-edge", () => { renderMnBanner(); renderNotifDot(); });
 onAuth(() => { S.syncDevListeners(); S.syncLikesOwner(); syncSaved(); renderNav(); renderAccount(); applyMaint(); });
 
 /* Khởi động */
@@ -50,8 +53,9 @@ import { initPerf } from "./lib/perf.js"; initPerf();
 initLayout(); initNav(); initHeader(); initMedia(); initNotice(); initActions();
 import { initPalette } from "./lib/palette.js"; import { initNetStatus } from "./lib/netstatus.js"; import { initBackTop } from "./lib/backtop.js"; import { initBadges } from "./lib/badges.js";
 import { initNotifPanel } from "./lib/notifpanel.js";
+import { initOsNotify } from "./lib/osnotify.js";
 import { renderMnBanner } from "./lib/mnbanner.js";
-initPalette(); initNetStatus(); initBackTop(); initBadges(); initNotifPanel();
+initPalette(); initNetStatus(); initBackTop(); initBadges(); initNotifPanel(); initOsNotify();
 import { initShopHeader } from "./lib/walletchip.js"; initShopHeader();
 import { initChatWidget } from "./lib/chatwidget.js"; initChatWidget();
 import { initMailPanel } from "./lib/mailpanel.js"; initMailPanel();

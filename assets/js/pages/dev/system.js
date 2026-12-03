@@ -38,7 +38,7 @@ export function mount(ctx) {
     S.setNotice({ title, body, enabled: !(S.store.notice && S.store.notice.enabled === false) }).then(() => toast("Đã cập nhật thông báo.")).catch(x => ($("#nE").textContent = friendly(x))); });
   /* Thông báo bảo trì: danh sách + cửa sổ thêm/sửa riêng */
   const toLocal = ms => { if (!ms) return ""; const d = new Date(ms), z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes()); };
-  const drawNotes = () => { const l = S.store.maintNotes; $("#mnList").innerHTML = l.length ? l.map(n => `<div class="mn-row mn-${esc(n.level)}"><span class="badge mn-tag">${esc(S.MNOTE_LEVELS[n.level])}</span><span class="mn-t" translate="no"><b>${esc(n.title)}</b>${n.start ? `<small>${esc(fmtTime(n.start))}${n.end ? " → " + esc(fmtTime(n.end)) : ""}</small>` : ""}</span>
+  const drawNotes = () => { const l = S.store.maintNotes.map(n => (n.auto ? { ...n, level: S.effLevel(n) } : n)); $("#mnList").innerHTML = l.length ? l.map(n => `<div class="mn-row mn-${esc(n.level)}"><span class="badge mn-tag">${esc(S.MNOTE_LEVELS[n.level])}</span>${n.auto ? `<span class="badge mn-auto">Tự động</span>` : ""}<span class="mn-t" translate="no"><b>${esc(n.title)}</b>${n.start ? `<small>${esc(fmtTime(n.start))}${n.end ? " → " + esc(fmtTime(n.end)) : ""}</small>` : ""}</span>
       <button class="btn ghost sm" type="button" data-e="${esc(n.key)}">${ICO.pencil}Sửa</button><button class="ib del" type="button" data-d="${esc(n.key)}" aria-label="Xóa">${ICO.trash}</button></div>`).join("") : `<div class="statebox sm"><p>Chưa có thông báo bảo trì nào.</p></div>`; };
   const editNote = n => {
     const lv = n ? n.level : "planned";
@@ -47,13 +47,14 @@ export function mount(ctx) {
         <div class="field"><label for="mnT">Tiêu đề</label><input id="mnT" maxlength="120" autocomplete="off" value="${esc(n ? n.title : "")}" placeholder="Ví dụ: Bảo trì máy chủ lúc 22:00"></div>
         <div class="field"><label for="mnB">Nội dung</label><textarea id="mnB" rows="4" maxlength="2000" placeholder="Ảnh hưởng gì, kéo dài bao lâu…">${esc(n ? n.body : "")}</textarea></div>
         <div class="two"><div class="field"><label for="mnS">Bắt đầu</label><input id="mnS" type="datetime-local" value="${toLocal(n && n.start)}"></div><div class="field"><label for="mnE">Kết thúc</label><input id="mnE" type="datetime-local" value="${toLocal(n && n.end)}"></div></div>
+        <div class="switch-row mn-autorow"><span>Tự động bảo trì theo giờ này<small class="sw-sub">Tới giờ bắt đầu website tự khóa với mọi người (trừ DEV), tới giờ kết thúc tự mở lại. Tình trạng cũng tự đổi theo đồng hồ.</small></span><label class="sw"><input type="checkbox" id="mnAuto" aria-label="Tự động bảo trì"${n && n.auto ? " checked" : ""}><i></i></label></div>
         <p class="form-error" id="mnX" role="alert"></p><div class="form-acts"><button class="btn ghost" type="button" id="mnC">Hủy</button><button class="btn primary" type="submit">${ICO.check}Lưu</button></div></form>` });
     const f = h.el.querySelector("#mnf"); let cur = lv;
     f.querySelector("#mnLv").addEventListener("click", e => { const b = e.target.closest("[data-lv]"); if (!b) return; cur = b.dataset.lv; f.querySelectorAll("[data-lv]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); }); });
     f.querySelector("#mnC").addEventListener("click", () => h.close());
     f.addEventListener("submit", async e => { e.preventDefault(); const er = f.querySelector("#mnX"); er.textContent = "";
       const ms = id => { const v = f.querySelector(id).value; return v ? new Date(v).getTime() : 0; };
-      try { await S.saveMaintNote(n && n.key, { title: f.querySelector("#mnT").value, body: f.querySelector("#mnB").value, level: cur, start: ms("#mnS"), end: ms("#mnE") }); toast("Đã lưu thông báo bảo trì."); h.close(); } catch (x) { er.textContent = friendly(x); } });
+      try { await S.saveMaintNote(n && n.key, { title: f.querySelector("#mnT").value, body: f.querySelector("#mnB").value, level: cur, start: ms("#mnS"), end: ms("#mnE"), auto: f.querySelector("#mnAuto").checked }); toast("Đã lưu thông báo bảo trì."); h.close(); } catch (x) { er.textContent = friendly(x); } });
   };
   $("#mnAdd").onclick = () => editNote(null);
   $("#mnList").addEventListener("click", e => { const b = e.target.closest("[data-e],[data-d]"); if (!b) return;

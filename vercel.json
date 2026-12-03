@@ -4,6 +4,23 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "skibidiscript.vercel.app" }],
+      "destination": "https://noxeras.xyz/:path",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "www.noxeras.xyz" }],
+      "destination": "https://noxeras.xyz/:path",
+      "permanent": true
+    },
+    {
+      "source": "/skibidiscript",
+      "destination": "/noxeras",
+      "permanent": true
+    },
+    {
       "source": "/scripts/:path*",
       "destination": "/",
       "permanent": true

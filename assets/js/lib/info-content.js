@@ -2,39 +2,39 @@
 const P = (vi, en) => ({ vi, en });
 
 export const INFO = {
-  skibidiscript: {
-    path: "/skibidiscript", icon: "home",
-    title: P("Skibidi Web là gì?", "What is Skibidi Web?"),
-    desc: P("Skibidi Web (còn gọi là Skibidi Shop, skibidiscript) là cửa hàng số: nạp ví bằng chuyển khoản, mua và nhận hàng ngay. Địa chỉ: skibidiscript.vercel.app.", "Skibidi Web (also called Skibidi Shop or skibidiscript) is a digital shop: top up your wallet by bank transfer, buy and receive instantly. Address: skibidiscript.vercel.app."),
-    lead: P("Skibidi Web, còn gọi là Skibidi Shop hay skibidiscript, là cửa hàng số: nạp tiền vào ví bằng chuyển khoản, mua hàng và nhận ngay trong đơn của bạn.", "Skibidi Web, also called Skibidi Shop or skibidiscript, is a digital shop: top up your wallet by bank transfer, buy goods and receive them right in your order."),
+  noxeras: {
+    path: "/noxeras", icon: "home",
+    title: P("Noxeras là gì?", "What is Noxeras?"),
+    desc: P("Noxeras là website có thư viện nội dung miễn phí, nhiệm vụ nhận Nox Coin, trợ lý Nox AI và cập nhật qua Nox OS. Địa chỉ: noxeras.xyz.", "Noxeras is a website with a free content library, missions that earn Nox Coin, the Nox AI assistant and updates through Nox OS. Address: noxeras.xyz."),
+    lead: P("Noxeras là nơi duyệt nội dung đã được kiểm duyệt, làm nhiệm vụ nhận Nox Coin và dùng coin cho các vật phẩm số.", "Noxeras is where you browse reviewed content, complete missions to earn Nox Coin and spend coins on digital items."),
     sections: [
-      { h: P("Địa chỉ chính thức", "Official address"), p: [P("Skibidi Web hoạt động tại skibidiscript.vercel.app. Hãy kiểm tra kỹ địa chỉ trước khi đăng nhập hoặc nhập thông tin; chúng tôi không bao giờ hỏi mật khẩu hay mã xác minh của bạn qua tin nhắn.", "Skibidi Web runs at skibidiscript.vercel.app. Check the address carefully before signing in or entering information; we never ask for your password or verification code in a message.")] },
-      { h: P("Bạn làm được gì ở Skibidi Web", "What you can do on Skibidi Web"), ul: [P("Nạp tiền vào ví bằng chuyển khoản ngân hàng, quét mã QR là xong.", "Top up your wallet by bank transfer, just scan the QR code."), P("Mua hàng trong cửa hàng bằng số dư ví và nhận hàng ngay sau khi thanh toán.", "Buy from the shop with your wallet balance and receive your goods right after paying."), P("Xem lại mọi đơn hàng, mã đơn, thời gian và số tiền trong Lịch sử mua.", "See every order, its code, time and amount in your purchase history."), P("Tài khoản có xác minh 2 bước, mã xác nhận qua email và nhận diện đăng nhập lạ.", "Accounts with 2-step verification, email confirmation codes and unfamiliar sign-in detection."), P("Giao diện sáng/tối, tiếng Việt và tiếng Anh, nhiều chủ đề màu và trợ lý Skias.", "Light/dark mode, Vietnamese and English, several colour themes and the Skias helper.")] },
-      { h: P("Bắt đầu nhanh", "Quick start"), p: [P("Đăng ký tài khoản, nạp tiền trong mục Ví, rồi chọn sản phẩm ở Cửa hàng. Cần giúp đỡ? Hỏi Skias ở góc màn hình hoặc đọc Hướng dẫn sử dụng.", "Register an account, top up in the Wallet, then pick a product in the Shop. Need help? Ask Skias in the corner of the screen or read the User guide.")] }
+      { h: P("Địa chỉ chính thức", "Official address"), p: [P("Noxeras hoạt động tại noxeras.xyz. Hãy kiểm tra kỹ địa chỉ trước khi đăng nhập hoặc nhập thông tin; chúng tôi không bao giờ hỏi mật khẩu hay mã xác minh của bạn qua tin nhắn.", "Noxeras runs at noxeras.xyz. Check the address carefully before signing in or entering information; we never ask for your password or verification code in a message.")] },
+      { h: P("Bạn làm được gì ở Noxeras", "What you can do on Noxeras"), ul: [P("Làm nhiệm vụ hằng ngày, hằng tuần hoặc một lần để nhận Nox Coin.", "Complete daily, weekly or one-time missions to earn Nox Coin."), P("Dùng Nox Coin trong ví để lấy vật phẩm số và nhận ngay trong đơn của bạn.", "Spend the Nox Coin in your wallet on digital items and receive them right in your order."), P("Xem lại mọi đơn, mã đơn và lịch sử coin trong Ví và Lịch sử mua.", "See every order, its code and your coin history in the Wallet and purchase history."), P("Tài khoản có xác minh 2 bước, mã xác nhận qua email và nhận diện đăng nhập lạ.", "Accounts with 2-step verification, email confirmation codes and unfamiliar sign-in detection."), P("Giao diện sáng/tối, tiếng Việt và tiếng Anh, giao diện Nox Liquid, trợ lý Nox AI và cập nhật qua Nox OS.", "Light/dark mode, Vietnamese and English, the Nox Liquid look, the Nox AI assistant and updates through Nox OS.")] },
+      { h: P("Bắt đầu nhanh", "Quick start"), p: [P("Đăng ký tài khoản, xác minh email, mở mục Nhiệm vụ để nhận coin. Cần giúp đỡ? Hỏi Nox AI ở góc màn hình hoặc đọc Hướng dẫn sử dụng.", "Register an account, verify your email and open Missions to earn coins. Need help? Ask Nox AI in the corner of the screen or read the User guide.")] }
     ],
     faq: [
-      [P("Skibidi Web là gì?", "What is Skibidi Web?"), P("Skibidi Web, còn gọi là Skibidi Shop hay skibidiscript, là cửa hàng số: nạp ví bằng chuyển khoản, mua và nhận hàng ngay.", "Skibidi Web, also called Skibidi Shop or skibidiscript, is a digital shop: top up your wallet by bank transfer, buy and receive instantly.")],
-      [P("Địa chỉ chính thức của Skibidi Web là gì?", "What is the official Skibidi Web address?"), P("skibidiscript.vercel.app.", "skibidiscript.vercel.app.")],
-      [P("Skibidi Shop có miễn phí không?", "Is Skibidi Shop free?"), P("Xem cửa hàng và tìm kiếm là miễn phí, không cần tài khoản. Mua hàng cần đăng nhập và có số dư trong ví.", "Browsing the shop and searching is free and needs no account. Buying needs a signed-in account with wallet balance.")],
-      [P("Skibidi Web có an toàn không?", "Is Skibidi Web safe?"), P("Tài khoản có xác minh 2 bước và mã xác nhận qua email; nạp tiền là chuyển khoản ngân hàng qua mã QR do quản trị viên gửi. Hãy luôn kiểm tra kỹ số tiền trước khi xác nhận chuyển khoản.", "Accounts have 2-step verification and email confirmation codes; payment is a bank transfer through a QR code. Always double-check the amount before you confirm a transfer.")],
-      [P("Nạp tiền vào Skibidi Web như thế nào?", "How do I top up my Skibidi Web wallet?"), P("Mở Ví, bấm Nạp tiền và nhập số tiền (tối thiểu 2.000đ). Hóa đơn sẽ được tạo; quay lại sau ít tiếng để nhận mã QR, chuyển tiền rồi gửi ảnh bill. Hóa đơn được xử lý trong ít phút sau khi bạn gửi bill.", "Open the Wallet, press Top up and enter an amount (minimum 2,000). An invoice is created; come back a few hours later to get the QR code, make the transfer and send a photo of the receipt. The invoice is processed within a few minutes after you send the receipt.")]
+      [P("Noxeras là gì?", "What is Noxeras?"), P("Noxeras là website có thư viện nội dung đã kiểm duyệt, nhiệm vụ nhận Nox Coin và trợ lý Nox AI.", "Noxeras is a website with a reviewed content library, missions that earn Nox Coin and the Nox AI assistant.")],
+      [P("Địa chỉ chính thức của Noxeras là gì?", "What is the official Noxeras address?"), P("noxeras.xyz.", "noxeras.xyz.")],
+      [P("Noxeras có miễn phí không?", "Is Noxeras free?"), P("Duyệt nội dung và tìm kiếm là miễn phí, không cần tài khoản. Nhiệm vụ và ví cần đăng nhập.", "Browsing content and searching is free and needs no account. Missions and the wallet need a signed-in account.")],
+      [P("Noxeras có an toàn không?", "Is Noxeras safe?"), P("Tài khoản có xác minh 2 bước và mã xác nhận qua email. Coin chỉ được cộng qua nhiệm vụ hoặc do hệ thống ghi nhận, không bao giờ qua tin nhắn hay liên kết lạ.", "Accounts have 2-step verification and email confirmation codes. Coins are only credited through missions or recorded by the system, never through messages or unfamiliar links.")],
+      [P("Làm sao để có Nox Coin?", "How do I get Nox Coin?"), P("Mở mục Nhiệm vụ và bấm Nhận ở những nhiệm vụ đã hoàn thành. Nhiệm vụ hằng ngày làm mới sau 20 giờ, hằng tuần sau khoảng 6,5 ngày, nhiệm vụ một lần chỉ nhận một lần.", "Open Missions and press Claim on the ones you have completed. Daily missions refresh after 20 hours, weekly ones after about 6.5 days, and one-time missions can be claimed once.")]
     ]
   },
   about: {
     path: "/about", icon: "home",
     title: P("Giới thiệu", "About"),
-    desc: P("Skibidi Web (Skibidi Shop) là cửa hàng số: nạp ví bằng chuyển khoản, mua hàng và nhận ngay, ưu tiên bảo mật và minh bạch.", "Skibidi Web (Skibidi Shop) is a digital shop: top up your wallet by bank transfer, buy and receive instantly, with security and transparency first."),
-    lead: P("Cửa hàng số đơn giản, nhanh và minh bạch, đặt bảo mật lên hàng đầu.", "A simple, fast and transparent digital shop that puts security first."),
+    desc: P("Noxeras: nội dung đã kiểm duyệt, nhiệm vụ nhận Nox Coin, ưu tiên bảo mật và minh bạch.", "Noxeras: reviewed content, missions that earn Nox Coin, with security and transparency first."),
+    lead: P("Một website đơn giản, nhanh và minh bạch, đặt bảo mật lên hàng đầu.", "A simple, fast and transparent website that puts security first."),
     sections: [
-      { h: P("Chúng tôi làm gì", "What we do"), p: [P("Skibidi Web là cửa hàng số: bạn nạp tiền vào ví bằng chuyển khoản, chọn sản phẩm và nhận hàng ngay sau khi thanh toán.", "Skibidi Web is a digital shop: you top up your wallet by bank transfer, pick a product and receive it right after paying."), P("Mỗi đơn có mã, thời gian, số tiền và trạng thái rõ ràng để bạn xem lại bất cứ lúc nào.", "Every order has a clear code, time, amount and status so you can look it up any time.")] },
-      { h: P("Giá trị cốt lõi", "Core values"), ul: [P("Bảo mật: tài khoản có xác minh 2 bước, mã xác nhận gửi qua email, nhận diện đăng nhập lạ.", "Security: accounts support 2-step verification, email confirmation codes and unfamiliar sign-in detection."), P("Minh bạch: số dư và lịch sử giao dịch luôn rõ ràng, không phí ẩn.", "Transparency: your balance and transaction history are always clear, with no hidden fees."), P("Tôn trọng người dùng: không bán dữ liệu, không quảng cáo theo dõi.", "Respect for users: we don't sell data and don't run tracking ads.")] },
-      { h: P("Liên hệ", "Contact"), p: [P("Cần hỗ trợ? Hỏi Skias ở góc màn hình hoặc dùng khung chat với dev sau khi đăng nhập; dev sẽ trả lời ngay trong Hộp thư.", "Need help? Ask Skias in the corner of the screen or use the chat with the dev after signing in; the dev replies right in your Inbox.")] }
+      { h: P("Chúng tôi làm gì", "What we do"), p: [P("Noxeras cung cấp thư viện nội dung đã kiểm duyệt, hệ thống nhiệm vụ nhận Nox Coin và ví để bạn dùng coin cho vật phẩm số.", "Noxeras offers a reviewed content library, a missions system that earns Nox Coin and a wallet where you spend coins on digital items."), P("Mỗi đơn có mã, thời gian, số coin và trạng thái rõ ràng để bạn xem lại bất cứ lúc nào.", "Every order has a clear code, time, coin amount and status so you can look it up any time.")] },
+      { h: P("Giá trị cốt lõi", "Core values"), ul: [P("Bảo mật: tài khoản có xác minh 2 bước, mã xác nhận gửi qua email, nhận diện đăng nhập lạ.", "Security: accounts support 2-step verification, email confirmation codes and unfamiliar sign-in detection."), P("Minh bạch: số dư và lịch sử coin luôn rõ ràng, không phí ẩn.", "Transparency: your balance and coin history are always clear, with no hidden fees."), P("Tôn trọng người dùng: không bán dữ liệu, không quảng cáo theo dõi.", "Respect for users: we don't sell data and don't run tracking ads.")] },
+      { h: P("Liên hệ", "Contact"), p: [P("Cần hỗ trợ? Hỏi Nox AI ở góc màn hình hoặc dùng khung chat với dev sau khi đăng nhập; dev sẽ trả lời ngay trong Hộp thư.", "Need help? Ask Nox AI in the corner of the screen or use the chat with the dev after signing in; the dev replies right in your Inbox.")] }
     ]
   },
   security: {
     path: "/security", icon: "shield",
     title: P("Bảo mật & an toàn", "Security & safety"),
-    desc: P("Cách Skibidi Web bảo vệ tài khoản và dữ liệu: xác minh 2 bước, mã xác nhận, nhận diện đăng nhập lạ, kiểm duyệt nội dung.", "How Skibidi Web protects accounts and data: 2-step verification, confirmation codes, unfamiliar sign-in detection and content moderation."),
+    desc: P("Cách Noxeras bảo vệ tài khoản và dữ liệu: xác minh 2 bước, mã xác nhận, nhận diện đăng nhập lạ, kiểm duyệt nội dung.", "How Noxeras protects accounts and data: 2-step verification, confirmation codes, unfamiliar sign-in detection and content moderation."),
     lead: P("Những lớp bảo vệ bạn nhận được khi dùng website.", "The layers of protection you get when using the website."),
     sections: [
       { h: P("Bảo vệ tài khoản", "Account protection"), ul: [P("Xác minh 2 bước bằng mã gửi qua email, bật hoặc tắt trong Hồ sơ.", "2-step verification with a code sent by email, which you can turn on or off in Profile."), P("Đổi mật khẩu và quên mật khẩu đều yêu cầu mã 6 số, có hiệu lực 10 phút và chỉ dùng một lần.", "Changing or resetting a password needs a 6-digit code that is valid for 10 minutes and works once."), P("Đổi email cần mật khẩu hiện tại và xác nhận qua liên kết gửi tới địa chỉ mới.", "Changing your email needs your current password and confirmation through a link sent to the new address."), P("Đăng nhập từ thiết bị hoặc mạng lạ sẽ được hỏi thêm một mã.", "Signing in from an unfamiliar device or network asks for an extra code.")] },
@@ -46,12 +46,12 @@ export const INFO = {
   guide: {
     path: "/guide", icon: "box",
     title: P("Hướng dẫn sử dụng", "User guide"),
-    desc: P("Hướng dẫn dùng Skibidi Web: tạo tài khoản, nạp ví, mua hàng, xem đơn, bật xác minh 2 bước và đổi giao diện.", "A guide to using Skibidi Web: creating an account, topping up, buying, finding your orders, enabling 2-step verification and changing the look."),
-    lead: P("Làm quen với cửa hàng chỉ trong vài phút.", "Get to know the shop in just a few minutes."),
+    desc: P("Hướng dẫn dùng Noxeras: tạo tài khoản, làm nhiệm vụ nhận Nox Coin, lấy vật phẩm, xem đơn, bật xác minh 2 bước và đổi giao diện.", "A guide to using Noxeras: creating an account, completing missions to earn Nox Coin, getting items, finding your orders, enabling 2-step verification and changing the look."),
+    lead: P("Làm quen với Noxeras chỉ trong vài phút.", "Get to know Noxeras in just a few minutes."),
     sections: [
       { h: P("1. Tạo tài khoản", "1. Create an account"), p: [P("Đăng ký bằng email hoặc Google. Hãy xác minh email để dùng ví và mua hàng.", "Sign up with email or Google. Verify your email to use the wallet and buy things.")] },
-      { h: P("2. Nạp tiền vào ví", "2. Top up your wallet"), p: [P("Mở Ví, bấm Nạp tiền và nhập số tiền (từ 2.000đ đến 50.000.000đ, làm tròn nghìn). Trang hóa đơn sẽ báo hóa đơn đang được tạo; khi có mã QR, hãy chuyển đúng số tiền rồi gửi ảnh bill. Quản trị viên kiểm tra và cộng tiền vào ví của bạn, thường trong ít phút sau khi nhận bill.", "Open the Wallet, press Top up and enter an amount (from 2,000 to 50,000,000 VND, rounded to the thousand). The invoice page shows that your invoice is being created; when the QR code appears, transfer the exact amount and send a photo of the receipt. The administrator checks it and credits your wallet, usually within a few minutes after receiving the receipt.")] },
-      { h: P("3. Mua hàng", "3. Buy something"), p: [P("Chọn sản phẩm trong Cửa hàng, bấm Thêm vào giỏ rồi thanh toán bằng số dư. Hàng được giao ngay và lưu trong Lịch sử mua.", "Pick a product in the Shop, press Add to cart and pay with your balance. Goods are delivered instantly and kept in your purchase history.")] },
+      { h: P("2. Nhận Nox Coin", "2. Earn Nox Coin"), p: [P("Mở mục Nhiệm vụ, hoàn thành yêu cầu rồi bấm Nhận. Nhiệm vụ hằng ngày làm mới sau 20 giờ, hằng tuần sau khoảng 6,5 ngày, nhiệm vụ một lần chỉ nhận một lần. Coin vào ví ngay và có trong lịch sử ví.", "Open Missions, complete the requirement and press Claim. Daily missions refresh after 20 hours, weekly ones after about 6.5 days, and one-time missions can be claimed once. Coins land in your wallet right away and appear in your wallet history.")] },
+      { h: P("3. Dùng coin", "3. Spend coins"), p: [P("Chọn vật phẩm, bấm Thêm vào giỏ rồi thanh toán bằng Nox Coin. Hàng được giao ngay và lưu trong Lịch sử mua.", "Pick an item, press Add to cart and pay with Nox Coin. Goods are delivered instantly and kept in your purchase history.")] },
       { h: P("4. Bảo vệ tài khoản", "4. Protect your account"), p: [P("Vào Hồ sơ → Bảo mật để bật xác minh 2 bước, thêm email khôi phục và đổi mật khẩu bằng mã.", "Go to Profile → Security to turn on 2-step verification, add a recovery email and change your password with a code.")] },
       { h: P("5. Tùy chỉnh giao diện", "5. Customize the look"), p: [P("Trong Cài đặt, chọn mức đồ họa (Tối ưu, Trung bình, Cao), chế độ sáng/tối, kính mờ, ngôn ngữ và âm thanh. Nhạc nền phát nối tiếp nhiều bài và bạn có thể bấm Bài tiếp theo.", "In Settings choose the graphics level (Optimized, Medium, High), light/dark mode, frosted glass, language and sound. Background music plays several tracks in a row and you can press Next track.")] }
     ]
@@ -59,7 +59,7 @@ export const INFO = {
   terms: {
     path: "/terms", icon: "lock",
     title: P("Điều khoản sử dụng", "Terms of use"),
-    desc: P("Điều khoản sử dụng Skibidi Web: quy tắc đăng bài, trách nhiệm của người dùng và các giới hạn của website.", "Terms of use for Skibidi Web: posting rules, user responsibilities and the website's limits."),
+    desc: P("Điều khoản sử dụng Noxeras: quy tắc đăng bài, trách nhiệm của người dùng và các giới hạn của website.", "Terms of use for Noxeras: posting rules, user responsibilities and the website's limits."),
     lead: P("Bằng việc dùng website, bạn đồng ý với các điều khoản dưới đây.", "By using the website you agree to the terms below."),
     sections: [
       { h: P("Sử dụng hợp lệ", "Acceptable use"), ul: [P("Không gửi mã độc, lừa đảo hoặc nội dung vi phạm pháp luật.", "Do not submit malware, scams or content that breaks the law."), P("Không cố truy cập trái phép, làm quá tải hoặc phá hoại website.", "Do not attempt unauthorized access, overload or damage the website."), P("Không dùng website để gian lận hoặc gây hại cho người khác.", "Do not use the website to cheat or harm other people.")] },
@@ -71,7 +71,7 @@ export const INFO = {
   privacy: {
     path: "/privacy", icon: "lock",
     title: P("Chính sách riêng tư", "Privacy policy"),
-    desc: P("Chính sách riêng tư của Skibidi Web: dữ liệu chúng tôi thu thập, cách bảo vệ và quyền của bạn.", "Privacy policy of Skibidi Web: the data we collect, how we protect it and your rights."),
+    desc: P("Chính sách riêng tư của Noxeras: dữ liệu chúng tôi thu thập, cách bảo vệ và quyền của bạn.", "Privacy policy of Noxeras: the data we collect, how we protect it and your rights."),
     lead: P("Chúng tôi chỉ thu thập những gì cần cho tài khoản của bạn.", "We only collect what your account needs."),
     sections: [
       { h: P("Dữ liệu thu thập", "Data we collect"), ul: [P("Email, tên hiển thị và ảnh đại diện (nếu bạn đặt).", "Email, display name and avatar (if you set one)."), P("Cài đặt giao diện lưu ngay trên trình duyệt của bạn.", "Appearance settings are stored in your own browser."), P("Một dấu nhận dạng đã làm mờ của kết nối để phát hiện đăng nhập lạ; địa chỉ thật không được lưu.", "A blurred fingerprint of your connection to spot unfamiliar sign-ins; the real address is not stored."), P("Tin nhắn bạn gửi tới quản trị viên qua mục Hỗ trợ và Báo cáo.", "Messages you send to an administrator through Support and Report.")] },
@@ -81,4 +81,4 @@ export const INFO = {
     ]
   }
 };
-export const INFO_ORDER = ["skibidiscript", "about", "guide", "security", "terms", "privacy"];
+export const INFO_ORDER = ["noxeras", "about", "guide", "security", "terms", "privacy"];

@@ -16,7 +16,7 @@ export function setSkin(id) { set("ssw_skin", id === "midnight" ? null : id); ap
 export const getThemePref = () => { const v = get(K_THEME); return v === "light" || v === "system" ? v : "dark"; };
 export const resolveTheme = (pref = getThemePref()) => pref === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : pref;
 export function applyThemePref() {
-  const r = resolveTheme(); document.documentElement.dataset.theme = r; applySkin(); if (isGlass()) applyGlass();
+  const r = resolveTheme(); document.documentElement.dataset.theme = r; applySkin(); if (isGlass()) applyGlass(); if (isLiquid()) applyLq();
   const m = document.querySelector('meta[name="theme-color"]'); if (m) { const sk = SKINS.find(x => x.id === getSkin()); m.content = r === "light" ? "#fafafa" : (sk ? sk.a : "#0a0a0a"); }
   return r;
 }
@@ -27,7 +27,7 @@ export const setMuted = m => set(K_MUTE, m ? "1" : null);
 /* ── Số đo lưu trình duyệt ── */
 const num = (k, d, lo, hi) => { const v = parseFloat(get(k)); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
 const emit = () => document.dispatchEvent(new CustomEvent("prefs-change"));
-export const K_ALL = ["ssw_ui", "ssw_lq_layout", "ssw_lq_cats", "ssw_lq_skbig", "ssw_skin", "ssw_gfx", "ssw_theme", "ssw_muted", "ssw_glass", "ssw_gl_blur", "ssw_gl_clear", "ssw_bg", "ssw_bg_bright", "ssw_vol", "ssw_rm", "ssw_hc", "ssw_dens", "ssw_nosplash", "ssw_side", "ssw_crisp", "ssw_skias", "ssw_scott", "ssw_sk_pos", "ssw_sk_mini"];
+export const K_ALL = ["ssw_ui", "ssw_lq_mat", "ssw_lq_blur", "ssw_lq_clear", "ssw_lq_layout", "ssw_lq_cats", "ssw_lq_skbig", "ssw_skin", "ssw_gfx", "ssw_theme", "ssw_muted", "ssw_glass", "ssw_gl_blur", "ssw_gl_clear", "ssw_bg", "ssw_bg_bright", "ssw_vol", "ssw_rm", "ssw_hc", "ssw_dens", "ssw_nosplash", "ssw_side", "ssw_crisp", "ssw_skias", "ssw_scott", "ssw_sk_pos", "ssw_sk_mini"];
 
 /* Kính mờ: tắt (mặc định) = khung đặc theo giao diện; bật = khung trong suốt, chỉ còn viền.
    Hai thanh chỉnh: Độ mờ (làm mờ phần phía sau khung) và Độ trong (khung trong tới mức nào). */
@@ -53,6 +53,34 @@ export function applyGlass() {
   /* Trên kính trong suốt chữ phụ sáng hơn một chút để vẫn rõ khi nền phía sau thay đổi */
   if (!light) { st.setProperty("--text-2", "#c4c4c4"); st.setProperty("--text-3", "#a8a8a8"); } else { st.removeProperty("--text-2"); st.removeProperty("--text-3"); }
 }
+/* ── Chất liệu kính Liquid: Trong (mặc định) · Mờ · Đục, cùng hai thanh chỉnh Độ mờ (0–40px) và Độ trong (0–100%) ──
+   Trong: không làm mờ, thân kính gần như không màu. Mờ: làm mờ nền phía sau + thân kính trắng đục nhẹ. Đục: màu đặc, không nhìn xuyên.
+   Chọn chất liệu thì hai thanh về giá trị mặc định của chất liệu đó; kéo thanh thì chỉnh tiếp trên chất liệu đang chọn. */
+export const LQ_MATS = ["clear", "frost", "solid"];
+export const LQ_DEF = { clear: { blur: 0, clr: 80 }, frost: { blur: 16, clr: 45 }, solid: { blur: 0, clr: 10 } };
+export const getLqMat = () => { const m = get("ssw_lq_mat"); return LQ_MATS.includes(m) ? m : "clear"; };
+export const getLqBlur = () => num("ssw_lq_blur", LQ_DEF[getLqMat()].blur, 0, 40);
+export const getLqClear = () => num("ssw_lq_clear", LQ_DEF[getLqMat()].clr, 0, 100);
+export function setLqMat(m) { set("ssw_lq_mat", m === "clear" || !LQ_MATS.includes(m) ? null : m); set("ssw_lq_blur", null); set("ssw_lq_clear", null); applyLq(); emit(); }
+export function setLqBlur(v) { set("ssw_lq_blur", Math.round(v)); applyLq(); }
+export function setLqClear(v) { set("ssw_lq_clear", Math.round(v)); applyLq(); }
+export function resetLq() { set("ssw_lq_blur", null); set("ssw_lq_clear", null); applyLq(); }
+const LQ_PROPS = ["--lq-blur", "--lq-fa", "--lq-fb", "--lq-fs", "--lq-sat", "--lq-bright"];
+export function applyLq() {
+  const d = document.documentElement, st = d.style;
+  if (!isLiquid()) { delete d.dataset.lqMat; LQ_PROPS.forEach(p => st.removeProperty(p)); return; }
+  const mat = getLqMat(), blur = getLqBlur(), c = getLqClear() / 100, light = d.dataset.theme === "light", f = x => x.toFixed(3), inv = 1 - c;
+  d.dataset.lqMat = mat;
+  /* fa: độ đậm của thân kính ở góc trên-trái; fb: góc dưới-phải; fs: lớp khói (giữ chữ phía trước dễ đọc khi kính rất trong) */
+  let fa, fb, fs;
+  if (mat === "solid") { fa = 0.84 + 0.16 * inv; fb = 0.78 + 0.16 * inv; fs = 0; }
+  else if (mat === "frost") { fa = (light ? 0.3 : 0.07) + 0.5 * inv; fb = fa * 0.55; fs = (light ? 0.02 : 0.1) * (0.4 + inv); }
+  else { fa = (light ? 0.1 : 0.015) + (light ? 0.62 : 0.5) * Math.pow(inv, 1.7); fb = fa * 0.36; fs = (light ? 0.035 : 0.24) * (0.3 + inv * 0.9); }
+  st.setProperty("--lq-blur", blur + "px");
+  st.setProperty("--lq-fa", f(Math.min(fa, 1))); st.setProperty("--lq-fb", f(Math.min(fb, 1))); st.setProperty("--lq-fs", f(fs));
+  st.setProperty("--lq-sat", String(mat === "frost" ? (light ? 1.5 : 1.7) : (light ? 1.2 : 1.25)));
+  st.setProperty("--lq-bright", String(mat === "frost" ? (light ? 1.04 : 1.08) : (light ? 1.02 : 1.06)));
+}
 /* ── Mức đồ họa: low (Tối ưu, mặc định) · mid (Trung bình) · high (Cao) ──
    low: bố cục gọn, không animation, nền ô vuông đứng yên, có âm thanh.
    mid: animation hiện tại + nền ô vuông chuyển động nhẹ, có âm thanh, KHÔNG hiện nền website.
@@ -73,7 +101,7 @@ export function setVolume(v) { set("ssw_vol", Math.round(v)); emit(); }
 const flag = k => get(k) === "1";
 export const isReduceMotion = () => flag("ssw_rm"), isHighContrast = () => flag("ssw_hc"), isCompact = () => get("ssw_dens") === "compact", isIntroOff = () => flag("ssw_nosplash");
 export const isCrisp = () => flag("ssw_crisp");
-/* Skias (cái đầu trợ giúp): bật mặc định, tắt được trong Cài đặt. Khóa cũ ssw_scott vẫn được dọn khi đặt lại */
+/* Nox AI (cái đầu trợ giúp): bật mặc định, tắt được trong Cài đặt. Khóa cũ ssw_scott vẫn được dọn khi đặt lại */
 export const isSkiasOn = () => get("ssw_skias") !== "0" && get("ssw_scott") !== "0";
 export const setSkiasOn = on => { set("ssw_skias", on ? null : "0"); if (on) set("ssw_scott", null); emit(); };
 export function setFlag(name, on) {
@@ -91,11 +119,11 @@ export function applyComfort() {
   isCompact() ? d.dataset.density = "compact" : delete d.dataset.density;
 }
 /* Đưa mọi tuỳ chỉnh hiển thị về mặc định (không đổi ngôn ngữ) */
-export function resetPrefs() { K_ALL.forEach(k => set(k, null)); applyThemePref(); applyGlass(); applyBgPrefs(); applyComfort(); emit(); }
-export function applyAllPrefs() { applyGlass(); applyBgPrefs(); applyComfort(); }
+export function resetPrefs() { K_ALL.forEach(k => set(k, null)); applyThemePref(); applyLq(); applyGlass(); applyBgPrefs(); applyComfort(); emit(); }
+export function applyAllPrefs() { applyLq(); applyGlass(); applyBgPrefs(); applyComfort(); }
 
-/* ── Giao diện Skliquid Glass (kính lỏng): "liquid" = bật, mặc định = giao diện chuẩn ──
+/* ── Giao diện Nox Liquid (kính lỏng): "liquid" = bật, mặc định = giao diện chuẩn ──
    Chỉ ghi lựa chọn; phần nạp CSS + khởi động nằm ở lib/lq-boot.js và lib/liquid/ (nạp theo nhu cầu). */
 export const isLiquid = () => get("ssw_ui") === "liquid";
-export function applyUi() { const d = document.documentElement; isLiquid() ? d.dataset.ui = "liquid" : delete d.dataset.ui; applyGlass(); applyBgPrefs(); applyComfort(); }
+export function applyUi() { const d = document.documentElement; isLiquid() ? d.dataset.ui = "liquid" : delete d.dataset.ui; applyLq(); applyGlass(); applyBgPrefs(); applyComfort(); }
 export function setLiquid(on) { set("ssw_ui", on ? "liquid" : null); emit(); }

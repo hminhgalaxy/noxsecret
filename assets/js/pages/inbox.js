@@ -83,13 +83,13 @@ export function mount(ctx) {
     cv.innerHTML = ""; offConv = mountConversation(cv, { uid, tid, asDev: dev, peer: { name: dev ? who(uid) : "" }, extra, onExtra, onBack: () => select(null) });
     drawList();
   }
-  /* ───── Tab "Hoạt động": đơn hàng, hóa đơn nạp, hoàn tiền; dev thêm "việc cần xử lý" ───── */
-  const actBox = ctx.el.querySelector("#mbAct"), msgBox = ctx.el.querySelector("#mbMsg"); let actF = "all", todo = { manual: 0, topup: 0, pending: 0 };
+  /* ───── Tab "Hoạt động": đơn hàng, nhiệm vụ đã nhận, hoàn coin; dev thêm "việc cần xử lý" ───── */
+  const actBox = ctx.el.querySelector("#mbAct"), msgBox = ctx.el.querySelector("#mbMsg"); let actF = "all", todo = { manual: 0, pending: 0 };
   const drawAct = () => {
     const L = buildActivity().filter(a => actF === "all" || a.k === actF);
-    actBox.innerHTML = `${dev ? `<div class="act-todo" aria-label="Việc cần xử lý"><a href="/dev/shop" class="todo${todo.manual ? " hot" : ""}"><b>${todo.manual}</b><span>Đơn cần giao tay</span></a><a href="/dev/topup" class="todo${todo.topup ? " hot" : ""}"><b>${todo.topup}</b><span>Yêu cầu nạp tiền</span></a><a href="/dev/review" class="todo${todo.pending ? " hot" : ""}"><b>${todo.pending}</b><span>Bài chờ duyệt</span></a></div>` : ""}
+    actBox.innerHTML = `${dev ? `<div class="act-todo" aria-label="Việc cần xử lý"><a href="/dev/shop" class="todo${todo.manual ? " hot" : ""}"><b>${todo.manual}</b><span>Đơn cần giao tay</span></a><a href="/dev/review" class="todo${todo.pending ? " hot" : ""}"><b>${todo.pending}</b><span>Bài chờ duyệt</span></a></div>` : ""}
       <div class="chips" id="actChips" role="tablist">${ACT_F.map(([v, l]) => `<button type="button" role="tab" data-f="${v}" class="${v === actF ? "on" : ""}">${l}</button>`).join("")}</div>
-      ${shop.orders === null && shop.invs === null ? '<div class="ld-row"><span class="ld-spin" aria-hidden="true"></span><span>Đang tải…</span></div>' : activityHTML(L, "Chưa có hoạt động nào. Hãy nạp tiền hoặc mua hàng để bắt đầu.")}`;
+      ${shop.orders === null && shop.txs === null ? '<div class="ld-row"><span class="ld-spin" aria-hidden="true"></span><span>Đang tải…</span></div>' : activityHTML(L, "Chưa có hoạt động nào. Hãy làm nhiệm vụ hoặc mua hàng để bắt đầu.")}`;
     actBox.querySelectorAll("#actChips [data-f]").forEach(b => b.addEventListener("click", () => { actF = b.dataset.f; drawAct(); }));
   };
   const showTab = v => { const a = v === "act"; msgBox.hidden = a; actBox.hidden = !a; ctx.el.querySelectorAll("#mbT [data-v]").forEach(b => { const on = b.dataset.v === v; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); }); if (a) drawAct(); };
@@ -101,7 +101,7 @@ export function mount(ctx) {
   tl.addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) select(b.dataset.k); });
   const route = () => { const k = ctx.params.tid ? (ctx.params.tid) : ""; if (k) select(k, false); else placeholder(); };
   const first = () => { if (!loaded) { loaded = true; drawList(); route(); } else drawList(); };
-  const offs = [subscribeShop(t => { if (!actBox.hidden && (t === "orders" || t === "invs" || t === "txs")) drawAct(); })].concat(dev ? [H.listenAllPending(v => { todo.pending = (v || []).filter(p => p.status === "pending").length; if (!actBox.hidden) drawAct(); }), (() => { const r1 = db.ref("nox_orders"), h1 = r1.on("value", sn => { const v = sn.val() || {}; todo.manual = Object.values(v).reduce((n, o) => n + Object.values(o || {}).filter(x => x.status === "paid" && x.manual && !x.delivered).length, 0); if (!actBox.hidden) drawAct(); }, () => {}); return () => r1.off("value", h1); })(), (() => { const r2 = db.ref("nox_invq"), h2 = r2.on("value", sn => { todo.topup = Object.values(sn.val() || {}).filter(x => x && (x.status === "creating" || x.status === "bill")).length; if (!actBox.hidden) drawAct(); }, () => {}); return () => r2.off("value", h2); })()] : []).concat(dev ? [H.listenAllThreads(v => { all = v; first(); }), H.listenPerms(v => { perms = v; }), S.subscribe(t => { if (t === "users") drawList(); })]
+  const offs = [subscribeShop(t => { if (!actBox.hidden && (t === "orders" || t === "txs")) drawAct(); })].concat(dev ? [H.listenAllPending(v => { todo.pending = (v || []).filter(p => p.status === "pending").length; if (!actBox.hidden) drawAct(); }), (() => { const r1 = db.ref("nox_orders"), h1 = r1.on("value", sn => { const v = sn.val() || {}; todo.manual = Object.values(v).reduce((n, o) => n + Object.values(o || {}).filter(x => x.status === "paid" && x.manual && !x.delivered).length, 0); if (!actBox.hidden) drawAct(); }, () => {}); return () => r1.off("value", h1); })()] : []).concat(dev ? [H.listenAllThreads(v => { all = v; first(); }), H.listenPerms(v => { perms = v; }), S.subscribe(t => { if (t === "users") drawList(); })]
     : [H.listenMyThreads(v => { all = v.map(t => ({ ...t, uid: me, tid: t.key })); first(); })]);
   return () => { offs.forEach(f => f()); if (offConv) offConv(); };
 }

@@ -2,20 +2,20 @@
    thay vì mọi địa chỉ đều trả về cùng một index.html (khiến Google coi các trang con là bản sao của trang chủ).
    Giao diện thật vẫn do JavaScript dựng lại như cũ — hàm này chỉ thêm thông tin cho công cụ tìm kiếm. */
 const fs = require("fs"), path = require("path");
-const SITE = "https://skibidiscript.vercel.app";
+const SITE = "https://noxeras.xyz";
 const DB = "https://noxgalaxy-2cd71-default-rtdb.asia-southeast1.firebasedatabase.app";
-const NAME = "Skibidi Web";
+const NAME = "Noxeras";
 const BASE = {}; /* các danh mục gốc cũ (Script/APK/iOS/Link) đã bị xóa khỏi web */
 const PAGES = {
   "/": null,
-  "/skibidiscript": ["What is Skibidi Web (skibidiscript)? — Skibidi Shop", "Skibidi Web, also called Skibidi Shop or skibidiscript, is a digital shop: top up your wallet by bank transfer, buy and receive instantly."],
-  "/library": ["Content library — Skibidi Web", "Browse the free content library on Skibidi Web: posts reviewed before publishing, grouped by category."],
-  "/categories": ["All categories — Skibidi Web", "Browse every category of reviewed content on Skibidi Web."],
-  "/about": ["About Skibidi Web — Skibidi Shop", "Who runs Skibidi Web (skibidiscript), what the Skibidi shop offers and how payments and delivery work."],
-  "/guide": ["User guide — Skibidi Web", "How to top up your wallet, buy from the Skibidi shop, find your orders and keep your account safe on Skibidi Web."],
-  "/security": ["Security — Skibidi Web", "How Skibidi Web protects accounts and payments: 2-step verification, email codes and safe wallet top-ups."],
-  "/terms": ["Terms of use — Skibidi Web", "The rules for using Skibidi Web."],
-  "/privacy": ["Privacy policy — Skibidi Web", "What data Skibidi Web keeps, why, and how you can control it."],
+  "/noxeras": ["What is Noxeras? — Noxeras", "Noxeras is a community website: the Nox AI assistant, the Nox OS update system, the Nox Liquid glass interface, missions that earn Nox Coin and a free reviewed content library."],
+  "/library": ["Content library — Noxeras", "Browse the free content library on Noxeras: posts reviewed before publishing, grouped by category."],
+  "/categories": ["All categories — Noxeras", "Browse every category of reviewed content on Noxeras."],
+  "/about": ["About Noxeras", "Who runs Noxeras, what it offers and how Nox Coin and missions work."],
+  "/guide": ["User guide — Noxeras", "How to earn Nox Coin from missions, use Nox AI and Nox OS, switch to the Nox Liquid interface and keep your account safe on Noxeras."],
+  "/security": ["Security — Noxeras", "How Noxeras protects accounts: 2-step verification, email codes and a recovery email."],
+  "/terms": ["Terms of use — Noxeras", "The rules for using Noxeras."],
+  "/privacy": ["Privacy policy — Noxeras", "What data Noxeras keeps, why, and how you can control it."],
 };
 const PRIVATE = /^\/(dev|login|register|forgot-password|two-step|auth|profile|settings|search|favorites|inbox|wallet|orders|help\/|notifications)/;
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -59,12 +59,12 @@ async function items(node) {
   return v && typeof v === "object" ? Object.entries(v).map(([k, it]) => [k, norm(it)]).filter(([, it]) => it && typeof it === "object" && it.name).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0)) : [];
 }
 
-const LAND_T = "Skibidi Web — World, Chat, Group and Share";
-const LAND_D = "Skibidi Web: World, Chat and Group are coming soon. Share is open — browse the free content library, reviewed before publishing. The Skibidi shop lives at /shop.";
-const HOME_T = "Skibidi Web — Skibidi Shop: digital goods & instant delivery";
-const HOME_D = "Skibidi Web (skibidiscript) is a digital shop: top up your wallet by bank transfer, buy digital goods and receive them instantly. Browse the Skibidi shop.";
+const LAND_T = "Noxeras — World, Chat, Group and Share";
+const LAND_D = "Noxeras: World, Chat and Group are coming soon. Share is open — browse the free content library, reviewed before publishing.";
+const HOME_T = "Noxeras — Nox Coin store";
+const HOME_D = "Earn Nox Coin from missions and spend it in the Noxeras store.";
 const IDOK = /^[A-Za-z0-9_-]{1,40}$/;
-const vnd = n => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString("en-US") + " VND";
+const coin = n => Math.max(0, Math.floor(Number(n) || 0)).toLocaleString("en-US") + " NC";
 /* Chỉ mục nhẹ của cửa hàng (nox_shopseo, do máy chủ ghi) + mục lục. Trả về null nếu Firebase lỗi. */
 async function shopIndex() {
   const [ix, cs] = await Promise.all([getJson("nox_shopseo.json", 3000), getJson("nox_shop/cats.json", 3000)]);
@@ -76,26 +76,26 @@ async function shopIndex() {
   return { list, cats };
 }
 const imgUrl = id => SITE + "/img/shop/" + encodeURIComponent(id) + ".jpg";
-const prodList = list => list.length ? `<ul>${list.slice(0, 60).map(x => `<li><a href="/shop/${encodeURIComponent(x.id)}">${esc(clip(x.name, 120))}</a> — ${vnd(x.price)}${x.stock !== null && x.stock <= 0 ? " (out of stock)" : ""}${x.desc ? " — " + esc(clip(x.desc, 140)) : ""}</li>`).join("")}</ul>` : "";
+const prodList = list => list.length ? `<ul>${list.slice(0, 60).map(x => `<li><a href="/shop/${encodeURIComponent(x.id)}">${esc(clip(x.name, 120))}</a> — ${coin(x.price)}${x.stock !== null && x.stock <= 0 ? " (out of stock)" : ""}${x.desc ? " — " + esc(clip(x.desc, 140)) : ""}</li>`).join("")}</ul>` : "";
 const catNav = cats => cats.length ? `<p>${cats.map(c => `<a href="/shop/c/${encodeURIComponent(c.id)}">${esc(c.name)}</a>`).join(" · ")}</p>` : "";
 const itemListLd = (list, id) => ({ "@type": "ItemList", "@id": id, itemListElement: list.slice(0, 30).map((x, i) => ({ "@type": "ListItem", position: i + 1, url: SITE + "/shop/" + encodeURIComponent(x.id), name: x.name })) });
 async function resolve(p) {
   const seg = p.split("/").filter(Boolean).map(s => { try { return decodeURIComponent(s); } catch (_) { return s; } });
-  if (p === "/") return { ok: true, title: LAND_T, desc: LAND_D, url: SITE + "/", body: `<h1>Skibidi Web</h1><ul><li>World — Coming Soon</li><li>Chat — Coming Soon</li><li>Group — Coming Soon</li><li><a href="/library">Share</a></li></ul><p>${esc(LAND_D)}</p>${nav}`, ld: null };
+  if (p === "/") return { ok: true, title: LAND_T, desc: LAND_D, url: SITE + "/", body: `<h1>Noxeras</h1><ul><li>World — Coming Soon</li><li>Chat — Coming Soon</li><li>Group — Coming Soon</li><li><a href="/library">Share</a></li></ul><p>${esc(LAND_D)}</p>${nav}`, ld: null };
   if (p === "/shop") {
     const sx = await shopIndex(), list = sx ? sx.list : [], cats = sx ? sx.cats : [];
     return { ok: true, title: HOME_T, desc: HOME_D, url: SITE + "/shop",
-      body: `<h1>Skibidi Web — Skibidi Shop</h1><p>${esc(HOME_D)}</p>${catNav(cats)}${prodList(list)}${nav}`,
+      body: `<h1>Noxeras</h1><p>${esc(HOME_D)}</p>${catNav(cats)}${prodList(list)}${nav}`,
       ld: list.length ? { "@context": "https://schema.org", "@graph": [itemListLd(list, SITE + "/shop#shop")] } : null };
   }
   if (PAGES[p]) { const e = PAGES[p]; return { ok: true, title: e ? e[0] : null, desc: e ? e[1] : null, url: SITE + (p === "/" ? "/" : p), body: e ? `<h1>${esc(e[0].split(" — ")[0])}</h1><p>${esc(e[1])}</p>${nav}` : null, ld: e ? { "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "@id": SITE + p + "#page", url: SITE + p, name: e[0], description: e[1], isPartOf: { "@id": SITE + "/#site" }, publisher: { "@id": SITE + "/#org" } }, crumbs([["Home", SITE + "/"], [e[0].split(" — ")[0], SITE + p]])] } : null }; }
-  if (PRIVATE.test(p)) return { ok: true, noindex: true, title: NAME, desc: "Skibidi Web — Skibidi Shop.", url: SITE + "/" };
+  if (PRIVATE.test(p)) return { ok: true, noindex: true, title: NAME, desc: "Noxeras — Nox AI, Nox OS and Nox Liquid.", url: SITE + "/" };
   if (seg[0] === "shop" && seg[1] === "c" && seg.length === 3 && IDOK.test(seg[2])) {
     const sx = await shopIndex(); if (!sx) throw new Error("upstream");
     const c = sx.cats.find(x => x.id === seg[2]); if (!c) return { ok: false };
     const list = sx.list.filter(x => x.cat === c.id), url = SITE + "/shop/c/" + encodeURIComponent(c.id);
     const from = list.length ? Math.min(...list.map(x => x.price)) : 0;
-    const t = `${clip(c.name, 60)} — Skibidi Web`, d = clip(list.length ? `Buy ${c.name} on Skibidi Web: ${list.length} product${list.length === 1 ? "" : "s"} from ${vnd(from)}. Pay with your wallet balance and get instant delivery.` : `${c.name} on Skibidi Web — products coming soon.`, 160);
+    const t = `${clip(c.name, 60)} — Noxeras`, d = clip(list.length ? `Buy ${c.name} on Noxeras: ${list.length} product${list.length === 1 ? "" : "s"} from ${coin(from)}. Pay with your wallet balance and get instant delivery.` : `${c.name} on Noxeras — products coming soon.`, 160);
     return { ok: true, title: t, desc: d, url, image: list.find(x => x.img) ? imgUrl(list.find(x => x.img).id) : null,
       body: `<h1>${esc(c.name)}</h1><p>${esc(d)}</p>${catNav(sx.cats)}${prodList(list)}<p><a href="/shop">Shop</a></p>${nav}`,
       ld: { "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", "@id": url + "#page", url, name: t, description: d, isPartOf: { "@id": SITE + "/#site" } }, ...(list.length ? [itemListLd(list, url + "#list")] : []), crumbs([["Home", SITE + "/"], [c.name, url]])] } };
@@ -106,18 +106,18 @@ async function resolve(p) {
     if (!it || typeof it !== "object" || !it.name || it.active === false) return { ok: false };
     const hasImg = !!(it.img || (it.imgs && (it.imgs.a || it.imgs.b || it.imgs.c))), im = hasImg ? imgUrl(seg[1]) : null;
     const url = SITE + "/shop/" + encodeURIComponent(seg[1]), price = Math.max(0, Math.floor(Number(it.price) || 0)), inStock = typeof it.stock !== "number" || it.stock > 0;
-    const d = clip(it.desc || `${it.name} — buy with your wallet balance on Skibidi Web. Instant delivery after payment.`, 160), t = `${clip(it.name, 70)} — Skibidi Web`;
+    const d = clip(it.desc || `${it.name} — buy with your wallet balance on Noxeras. Instant delivery after payment.`, 160), t = `${clip(it.name, 70)} — Noxeras`;
     return { ok: true, title: t, desc: d, url, image: im,
-      body: `<h1>${esc(it.name)}</h1>${im ? `<img src="${esc(im)}" alt="${esc(clip(it.name, 120))}" width="480" height="480">` : ""}<p>${esc(clip(it.desc, 600))}</p><p>${price.toLocaleString("en-US")} VND — ${inStock ? "In stock" : "Out of stock"}</p><p><a href="/">Shop</a>${it.cat && IDOK.test(String(it.cat)) ? ` · <a href="/shop/c/${encodeURIComponent(String(it.cat))}">More in this category</a>` : ""}</p>${nav}`,
+      body: `<h1>${esc(it.name)}</h1>${im ? `<img src="${esc(im)}" alt="${esc(clip(it.name, 120))}" width="480" height="480">` : ""}<p>${esc(clip(it.desc, 600))}</p><p>${coin(price)} — ${inStock ? "In stock" : "Out of stock"}</p><p><a href="/">Shop</a>${it.cat && IDOK.test(String(it.cat)) ? ` · <a href="/shop/c/${encodeURIComponent(String(it.cat))}">More in this category</a>` : ""}</p>${nav}`,
       ld: { "@context": "https://schema.org", "@graph": [{ "@type": "Product", "@id": url + "#product", name: String(it.name), description: d, url, sku: seg[1], ...(im ? { image: [im] } : {}),
-        offers: { "@type": "Offer", url, priceCurrency: "VND", price: String(price), availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", seller: { "@type": "Organization", name: NAME } } }, crumbs([["Home", SITE + "/"], [String(it.name), url]])] } };
+        additionalProperty: { "@type": "PropertyValue", name: "Price (Nox Coin)", value: price }, ...(inStock ? {} : { description: d + " (out of stock)" }) }, crumbs([["Home", SITE + "/"], [String(it.name), url]])] } };
   }
   let node = null, label = null, root = null;
   if (BASE[seg[0]]) { node = BASE[seg[0]][0]; label = BASE[seg[0]][1]; root = "/" + seg[0]; }
   else if (seg[0] === "c" && /^[a-z0-9-]+$/.test(seg[1] || "")) { node = seg[1]; root = "/c/" + seg[1]; const cats = await getJson("nox_categories.json"); const c = cats && Object.values(cats).find(x => x && String(x.node || "").toLowerCase() === node); if (!c) return { ok: false }; label = String(c.label || node); }
   if (!node) return { ok: false };
   if (seg.length === (seg[0] === "c" ? 2 : 1)) {
-    const list = await items(node), t = `${label} — Skibidi Web`, d = `Browse ${label} on Skibidi Web: reviewed content, clear warnings, copy code or open links in one tap.`;
+    const list = await items(node), t = `${label} — Noxeras`, d = `Browse ${label} on Noxeras: reviewed content, clear warnings, copy code or open links in one tap.`;
     return { ok: true, title: t, desc: d, url: SITE + root, body: `<h1>${esc(label)}</h1><p>${esc(d)}</p>${listHtml(root.slice(1), list)}${nav}`,
       ld: { "@context": "https://schema.org", "@graph": [{ "@type": "CollectionPage", url: SITE + root, name: t, description: d, isPartOf: { "@id": SITE + "/#site" } }, crumbs([["Home", SITE + "/"], [label, SITE + root]])] } };
   }
@@ -126,13 +126,13 @@ async function resolve(p) {
     if (raw === undefined) throw new Error("upstream");
     const it = norm(raw);
     if (!it || typeof it !== "object" || !it.name) return { ok: false };
-    const url = SITE + root + "/" + encodeURIComponent(key), d = clip(it.desc || `${it.name} on Skibidi Web — reviewed before publishing.`, 160), t = `${clip(it.name, 70)} — ${label} · Skibidi Web`;
+    const url = SITE + root + "/" + encodeURIComponent(key), d = clip(it.desc || `${it.name} on Noxeras — reviewed before publishing.`, 160), t = `${clip(it.name, 70)} — ${label} · Noxeras`;
     const img = /^https:\/\//.test(it.img || "") ? it.img : null;
     return { ok: true, title: t, desc: d, url, image: img,
       body: `<h1>${esc(it.name)}</h1><p>${esc(clip(it.desc, 600))}</p><p><a href="${esc(root)}">${esc(label)}</a></p>${nav}`,
       ld: { "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "@id": url + "#page", url, name: String(it.name), description: d, ...(it.ts ? { datePublished: new Date(it.ts).toISOString() } : {}), ...(img ? { primaryImageOfPage: { "@type": "ImageObject", url: img } } : {}), isPartOf: { "@id": SITE + "/#site" }, publisher: { "@id": SITE + "/#org" } }, crumbs([["Home", SITE + "/"], [label, SITE + root], [String(it.name), url]])] } };
   }
-  return { ok: true, noindex: true, title: NAME, desc: "Skibidi Web — Skibidi Shop.", url: SITE + "/" };
+  return { ok: true, noindex: true, title: NAME, desc: "Noxeras — Nox AI, Nox OS and Nox Liquid.", url: SITE + "/" };
 }
 module.exports = async (req, res) => {
   let p = "";
@@ -145,7 +145,7 @@ module.exports = async (req, res) => {
     /* Firebase tạm lỗi: trả 503 (không lưu cache, không gắn noindex) để Google tự thử lại, thay vì đánh dấu trang là noindex/404 */
     res.statusCode = 503; res.setHeader("Content-Type", "text/html; charset=utf-8"); res.setHeader("Retry-After", "120"); res.setHeader("Cache-Control", "no-store");
     return res.end("<!doctype html><meta charset=utf-8><title>Temporarily unavailable</title><p>The page is temporarily unavailable. Please try again in a moment.</p>"); }
-  if (!m.ok) { h = head(h, { title: "Page not found — Skibidi Web", desc: "This page does not exist.", url: SITE + "/", noindex: true }); res.statusCode = 404; }
+  if (!m.ok) { h = head(h, { title: "Page not found — Noxeras", desc: "This page does not exist.", url: SITE + "/", noindex: true }); res.statusCode = 404; }
   else { res.statusCode = 200; if (m.title || m.noindex) h = head(h, m); }
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", m.ok && !m.noindex ? "public, s-maxage=300, stale-while-revalidate=3600" : "public, s-maxage=60");

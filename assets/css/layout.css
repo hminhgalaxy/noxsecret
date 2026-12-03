@@ -207,7 +207,7 @@ a.me:hover{border-color:var(--line-strong);background:var(--surface-2)}
   #pagehead{padding-top:34px}
 }
 
-/* Màn hình rất hẹp (≤ 359px): thu gọn nút để tên Skibidi Web vẫn ở chính giữa và không đè lên nút hai bên */
+/* Màn hình rất hẹp (≤ 359px): thu gọn nút để tên Noxeras vẫn ở chính giữa và không đè lên nút hai bên */
 @media(max-width:359.98px){
   #hdr{padding:0 8px;gap:4px}
   .hd-r,#hdrAcc{gap:4px}
@@ -217,7 +217,7 @@ a.me:hover{border-color:var(--line-strong);background:var(--surface-2)}
   .brand .word b{font-size:13.5px;letter-spacing:.04em}.brand .word span{font-size:10.5px;letter-spacing:.1em}
 }
 
-/* Khi ngăn kéo menu mở trên điện thoại: ẩn nút chat nổi và Skias để không đè lên menu */
+/* Khi ngăn kéo menu mở trên điện thoại: ẩn nút chat nổi và Nox AI để không đè lên menu */
 @media(max-width:1023.98px){body:has(#side.open) :is(#cwFab,#sk){visibility:hidden}}
 
 @media(max-width:420px){.tab{font-size:10.5px;letter-spacing:-.01em}.tab svg{width:20px;height:20px}}

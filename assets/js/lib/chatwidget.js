@@ -4,7 +4,7 @@ import { session, onAuth } from "./auth.js";
 import * as H from "./help.js";
 import { mountConversation } from "./chatui.js";
 import { ICO } from "./icons.js";
-import { subscribeShop, balance, money, shop } from "./shop.js";
+import { subscribeShop, balance, coin, shop } from "./shop.js";
 import { navigate } from "./router.js";
 import { toast, esc } from "./util.js";
 import { friendly } from "./messages.js";
@@ -21,7 +21,7 @@ function paintFab() {
   fab.classList.toggle("has-dot", unread && !isOpen);
   fab.setAttribute("aria-expanded", String(isOpen));
 }
-function paintBal() { if (balEl) { balEl.hidden = !real(); balEl.querySelector("b").textContent = shop.wallet ? money(balance()) : "…"; } }
+function paintBal() { if (balEl) { balEl.hidden = !real(); balEl.querySelector("b").textContent = shop.wallet ? coin(balance()) : "…"; } }
 
 function startForm() {
   offConv(); offConv = () => {};
@@ -70,7 +70,7 @@ export function initChatWidget() {
   if (wired) return; wired = true;
   root = document.createElement("div"); root.id = "cw"; root.hidden = true;
   root.innerHTML = `<section class="cw-panel" id="cwPanel" role="dialog" aria-label="Nhắn tin với dev" hidden>
-      <header class="cw-head"><span class="cv-av dev" aria-hidden="true">D</span><div class="cw-who"><b>Nhắn với dev</b><small>skibidiscript</small></div>
+      <header class="cw-head"><span class="cv-av dev" aria-hidden="true">D</span><div class="cw-who"><b>Nhắn với dev</b><small>Noxeras</small></div>
         <a class="cw-bal" id="cwBal" href="/wallet" hidden title="Số dư ví">${ICO.wallet}<b>…</b></a>
         <button class="cw-x" type="button" aria-label="Thu nhỏ khung trò chuyện">${ICO.x}</button></header>
       <div class="cw-body" id="cwBody"></div></section>

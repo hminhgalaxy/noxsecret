@@ -1,4 +1,4 @@
-/* Nhạc nền riêng cho Skliquid (do dev tải lên ở Dev › Skliquid). Khi bật Skliquid và có bài riêng thì phát danh sách này; nếu chưa có thì nhạc nền chung vẫn chạy như cũ. */
+/* Nhạc nền riêng cho Nox Liquid (do dev tải lên ở Dev › Nox Liquid). Khi bật Nox Liquid và có bài riêng thì phát danh sách này; nếu chưa có thì nhạc nền chung vẫn chạy như cũ. */
 import { store, subscribe, loadTrackData } from "../store.js";
 import { isMuted, setMuted, getVolume } from "../prefs.js";
 import { esc } from "../util.js";
@@ -37,7 +37,7 @@ async function sync() {
 }
 export function initMusic() {
   if (box) return; au = document.createElement("audio"); au.id = "lqAudio"; au.preload = "none"; au.volume = getVolume() / 100; document.body.appendChild(au);
-  box = document.createElement("div"); box.id = "lqMusic"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Nhạc Skliquid");
+  box = document.createElement("div"); box.id = "lqMusic"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Nhạc Nox Liquid");
   box.innerHTML = `<button type="button" data-a="open" aria-label="Trình nhạc" title="Trình nhạc">${SVG.eq}</button><span class="lqm-name" translate="no"></span><button class="lqm-x" type="button" data-a="play" aria-label="Phát / tạm dừng"></button><button class="lqm-x" type="button" data-a="next" aria-label="Bài tiếp theo">${SVG.next}</button>`;
   document.body.appendChild(box);
   box.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; const a = b.dataset.a;

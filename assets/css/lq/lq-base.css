@@ -1,21 +1,16 @@
 /* Nền, chữ, bo tròn toàn bộ, ô nhập, đường cuộn */
-html[data-ui="liquid"] #bg,html[data-ui="liquid"] #themeLayer{display:none}
+/* Nền: CHỈ khoảng trống có ô vuông giống giao diện thường (không còn nước/aurora/giọt). Ảnh/video dev đặt riêng nằm trên lưới. */
+html[data-ui="liquid"] #themeLayer{display:none}
+html[data-ui="liquid"] #bg{display:block;background:none;--gs:56px;--gl:color-mix(in srgb,var(--text) 12%,transparent)}
+html[data-ui="liquid"] #bg::after{display:none}
+html[data-ui="liquid"] #bg::before{content:"";position:absolute;inset:calc(var(--gs) * -1);animation:none;
+  background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:var(--gs) var(--gs);
+  -webkit-mask-image:radial-gradient(ellipse 110% 100% at 50% 34%,#000 38%,transparent 100%);mask-image:radial-gradient(ellipse 110% 100% at 50% 34%,#000 38%,transparent 100%)}
+html[data-ui="liquid"] body.lq-has-bg #bg{opacity:0}
 #lqBg{display:none}
-html[data-ui="liquid"] #lqBg{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
-  background:radial-gradient(120% 90% at 20% 0%,color-mix(in srgb,var(--lq-a) 26%,var(--bg)),var(--bg) 70%)}
-#lqBg .lqb{position:absolute;width:56vmax;height:56vmax;border-radius:50%;filter:blur(70px);opacity:.62;will-change:transform;mix-blend-mode:screen}
-html[data-ui="liquid"][data-theme="light"] #lqBg .lqb{mix-blend-mode:multiply;opacity:.5}
-#lqBg .b1{left:-14vmax;top:-18vmax;background:radial-gradient(circle at 40% 40%,var(--lq-a),transparent 66%);animation:lqf1 26s ease-in-out infinite alternate}
-#lqBg .b2{right:-18vmax;top:6vmax;background:radial-gradient(circle at 50% 50%,var(--lq-b),transparent 66%);animation:lqf2 31s ease-in-out infinite alternate}
-#lqBg .b3{left:8vmax;bottom:-26vmax;background:radial-gradient(circle at 50% 50%,var(--lq-c),transparent 66%);animation:lqf3 28s ease-in-out infinite alternate}
-#lqBg .b4{right:-6vmax;bottom:-22vmax;width:44vmax;height:44vmax;background:radial-gradient(circle at 50% 50%,var(--lq-d),transparent 66%);animation:lqf1 34s ease-in-out infinite alternate-reverse}
+html[data-ui="liquid"] #lqBg{display:block;position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #lqBg .lqmedia{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.9}
 #lqBg .lqshade{position:absolute;inset:0;background:var(--bg);opacity:.42}
-@keyframes lqf1{from{transform:translate(0,0) scale(1)}to{transform:translate(9vmax,7vmax) scale(1.18)}}
-@keyframes lqf2{from{transform:translate(0,0) scale(1.05)}to{transform:translate(-10vmax,9vmax) scale(.92)}}
-@keyframes lqf3{from{transform:translate(0,0) scale(.95)}to{transform:translate(8vmax,-8vmax) scale(1.14)}}
-html[data-motion="reduced"] #lqBg .lqb{animation:none}
-html.lite[data-ui="liquid"] #lqBg .lqb{filter:blur(46px);animation:none}
 
 html[data-ui="liquid"] body{color:var(--text)}
 html[data-ui="liquid"] #main,html[data-ui="liquid"] #footer{position:relative;z-index:1}

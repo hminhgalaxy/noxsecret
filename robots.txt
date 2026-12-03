@@ -19,4 +19,4 @@ Allow: /img/
 Allow: /feed.xml
 Allow: /opensearch.xml
 
-Sitemap: https://skibidiscript.vercel.app/sitemap.xml
+Sitemap: https://noxeras.xyz/sitemap.xml

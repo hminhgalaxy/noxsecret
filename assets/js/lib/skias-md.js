@@ -1,4 +1,4 @@
-/* Trình hiển thị Markdown nhỏ và AN TOÀN cho khung chat Skias (đáp án AI thường có **đậm**, danh sách, `mã`, liên kết…).
+/* Trình hiển thị Markdown nhỏ và AN TOÀN cho khung chat Nox AI (đáp án AI thường có **đậm**, danh sách, `mã`, liên kết…).
    Luôn thoát HTML trước rồi mới đổi cú pháp nên không thể chèn thẻ/thuộc tính lạ. Chỉ cho liên kết http(s) hoặc đường dẫn nội bộ "/…". */
 const E = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const SAFE = u => /^(https?:\/\/[^\s<>"']+|\/[A-Za-z0-9_\-./?=&%#]*)$/.test(u);

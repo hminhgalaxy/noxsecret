@@ -1,9 +1,9 @@
 import { t, onLangChange, getLang } from "./i18n.js";
 /* SEO cho từng trang: tiêu đề, mô tả, canonical, Open Graph, chặn lập chỉ mục trang riêng tư. */
-export const SITE = "https://skibidiscript.vercel.app";
-export const NAME = "Skibidi Web";
-export const DEFAULT_TITLE = NAME + " — Skibidi Shop: hàng số, nạp ví và nhận hàng ngay";
-export const DEFAULT_DESC = "Skibidi Web (skibidiscript) là cửa hàng số: nạp ví bằng chuyển khoản, mua hàng và nhận ngay. Xem Skibidi Shop.";
+export const SITE = "https://noxeras.xyz";
+export const NAME = "Noxeras";
+export const DEFAULT_TITLE = NAME + " — Nox AI, Nox OS và Nox Liquid";
+export const DEFAULT_DESC = "Noxeras là website cộng đồng với Nox AI, hệ thống cập nhật Nox OS, giao diện kính Nox Liquid, nhiệm vụ kiếm Nox Coin và thư viện nội dung miễn phí đã kiểm duyệt.";
 const cut = (s, n) => { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s; };
 function meta(sel, attr, val) {
   const el = document.head.querySelector(sel); if (!el) return;

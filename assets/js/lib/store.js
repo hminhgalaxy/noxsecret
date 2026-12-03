@@ -1,6 +1,6 @@
 /* Kho dữ liệu realtime dùng chung: mỗi node chỉ có MỘT listener cho cả ứng dụng. */
 import { db, TS } from "./firebase.js";
-import { DATA_ROOT, CATS_NODE, MAINT_NODE, NOTICE_NODE, THEME_NODE, TRACKS_NODE, TRACKDATA_NODE, MAX_TRACKS, USERS_NODE, UPDATES_NODE, ADMIN_NODE, THEME_PUBLIC_KEYS, LIKES_NODE, MAINTNOTES_NODE } from "./config.js";
+import { DATA_ROOT, CATS_NODE, MAINT_NODE, NOTICE_NODE, THEME_NODE, TRACKS_NODE, TRACKDATA_NODE, MAX_TRACKS, USERS_NODE, UPDATES_NODE, ADMIN_NODE, THEME_PUBLIC_KEYS, LIKES_NODE, MAINTNOTES_NODE, OSREL_NODE, OSIMG_NODE } from "./config.js";
 import { session } from "./auth.js";
 import { pick, vi, validUrl } from "./util.js";
 import { isLocalImg } from "./avatar.js";
@@ -16,7 +16,7 @@ export const MNOTE_LEVELS = { info: "Thông tin", planned: "Sắp bảo trì", a
 export const NEEDS = { code: "Cần code", url: "Cần link", any: "Link hoặc code" };
 export const riskOf = c => (c && RISKS[c.risk || ""] && c.risk) || "";
 export const store = {
-  cats: BASE_CATS.slice(), data: {}, status: {}, live: {}, maint: null, notice: null, updates: [], maintNotes: [], likes: {}, tracks: [], theme: {}, connected: false,
+  cats: BASE_CATS.slice(), data: {}, status: {}, live: {}, maint: null, notice: null, updates: [], maintNotes: [], osrel: [], likes: {}, tracks: [], theme: {}, connected: false,
   users: null, admins: {}, catsLoaded: false, started: false, removedBase: []
 };
 const subs = new Set();
@@ -167,7 +167,7 @@ export function toggleLike(c, k) {
 export function start() {
   if (store.started) return; store.started = true;
   hydrate();
-  if (!db) { BASE_CATS.forEach(c => attachCat(c.id)); store.catsLoaded = true; catsResolve(); ["cats", "maint", "notice", "updates", "theme"].forEach(mark); return; }
+  if (!db) { BASE_CATS.forEach(c => attachCat(c.id)); store.catsLoaded = true; catsResolve(); ["cats", "maint", "notice", "updates", "theme", "osrel"].forEach(mark); return; }
   db.ref(".info/connected").on("value", s => { store.connected = !!s.val(); dlog(s.val() ? "ok" : "er", "Database " + (s.val() ? "kết nối." : "mất kết nối.")); emit("conn"); });
   db.ref(MAINT_NODE).on("value", s => { store.maint = s.val() || null; mark("maint"); emit("maint"); }, () => mark("maint"));
   db.ref(NOTICE_NODE).on("value", s => { store.notice = s.val() || null; mark("notice"); emit("notice"); }, () => mark("notice"));
@@ -187,10 +187,17 @@ export function start() {
   }, () => { store.tracks = []; emit("tracks"); });
   db.ref(MAINTNOTES_NODE).on("value", s => {
     const v = s.val() || {};
-    store.maintNotes = Object.keys(v).map(k => ({ key: k, title: String((v[k] && v[k].title) || ""), body: String((v[k] && v[k].body) || ""), level: MNOTE_LEVELS[v[k] && v[k].level] ? v[k].level : "info", start: Number(v[k] && v[k].start) || 0, end: Number(v[k] && v[k].end) || 0, ts: Number(v[k] && v[k].ts) || 0 }))
+    store.maintNotes = Object.keys(v).map(k => ({ key: k, title: String((v[k] && v[k].title) || ""), body: String((v[k] && v[k].body) || ""), level: MNOTE_LEVELS[v[k] && v[k].level] ? v[k].level : "info", start: Number(v[k] && v[k].start) || 0, end: Number(v[k] && v[k].end) || 0, auto: !!(v[k] && v[k].auto === true), ts: Number(v[k] && v[k].ts) || 0 }))
       .filter(x => x.title).sort((a, b) => b.ts - a.ts);
     emit("maintnotes");
   }, () => { store.maintNotes = []; emit("maintnotes"); });
+  /* Nox OS: các bản cập nhật do DEV đăng (ảnh nằm ở nox_osimg, chỉ tải khi cần xem) */
+  db.ref(OSREL_NODE).on("value", s => {
+    const v = s.val() || {};
+    store.osrel = Object.keys(v).map(k => { const o = v[k] || {}; return { id: k, ver: String(o.ver || ""), title: String(o.title || ""), body: String(o.body || ""), changes: String(o.changes || ""), at: Number(o.at) || 0, ts: Number(o.ts) || 0, hasImg: o.hasImg === true }; })
+      .filter(x => OS_VER_RE.test(x.ver) && x.title);
+    mark("osrel"); emit("osrel");
+  }, () => { store.osrel = []; mark("osrel"); emit("osrel"); });
   /* Lượt thích: một listener cho cả web (nox_likes/<danh mục>/<mục>/<uid>); đếm ngay trong trình duyệt */
   db.ref(LIKES_NODE).on("value", s => { likesRaw = s.val() || {}; rebuildLikes(); }, () => { likesRaw = {}; rebuildLikes(); });
   db.ref(CATS_NODE).on("value", s => { rebuildCats(s.val() || {}); dlog("in", "Danh mục tùy chỉnh: " + Object.keys(s.val() || {}).length); }, () => rebuildCats({}));
@@ -328,10 +335,45 @@ export function saveMaintNote(key, f) {
   if (!title) return Promise.reject(new Error("Vui lòng nhập tiêu đề."));
   if (title.length > 120) return Promise.reject(new Error("Tiêu đề tối đa 120 ký tự."));
   if (body.length > 2000) return Promise.reject(new Error("Nội dung tối đa 2000 ký tự."));
-  const o = { title, body, level: MNOTE_LEVELS[f.level] ? f.level : "info", start: Number(f.start) || null, end: Number(f.end) || null };
+  const o = { title, body, level: MNOTE_LEVELS[f.level] ? f.level : "info", start: Number(f.start) || null, end: Number(f.end) || null, auto: f.auto === true ? true : null };
   if (o.start && o.end && o.end < o.start) return Promise.reject(new Error("Giờ kết thúc phải sau giờ bắt đầu."));
+  if (o.auto && !(o.start && o.end)) return Promise.reject(new Error("Bảo trì tự động cần có cả giờ bắt đầu và giờ kết thúc."));
+  if (o.auto && o.end - o.start < 60000) return Promise.reject(new Error("Bảo trì tự động phải kéo dài ít nhất 1 phút."));
   return wrap(key ? db.ref(MAINTNOTES_NODE + "/" + key).update(o) : db.ref(MAINTNOTES_NODE).push(Object.assign(o, { ts: TS() })));
 }
 export const deleteMaintNote = key => { guardDev(); return wrap(db.ref(MAINTNOTES_NODE + "/" + key).remove()); };
 /* Bản ghi còn hiệu lực: chưa hoàn tất, hoặc vừa hoàn tất trong 24 giờ */
-export const liveMaintNotes = () => store.maintNotes.filter(n => n.level !== "done" || Date.now() - (n.end || n.ts) < 864e5);
+/* Mức hiệu lực theo đồng hồ: bản ghi "tự động" tự chuyển sắp bảo trì → đang bảo trì → đã hoàn tất theo giờ DEV đặt, không cần ai bấm. */
+export const effLevel = (n, now = Date.now()) => (n && n.auto && n.start && n.end ? (now < n.start ? "planned" : now < n.end ? "active" : "done") : n ? n.level : "info");
+const eff = (n, now) => (n.auto ? Object.assign({}, n, { level: effLevel(n, now) }) : n);
+export const liveMaintNotes = (now = Date.now()) => store.maintNotes.map(n => eff(n, now)).filter(n => n.level !== "done" || now - (n.end || n.ts) < 864e5);
+/* Cửa sổ bảo trì tự động đang chạy lúc này (nếu có) → khóa website với người dùng thường */
+export const scheduledMaint = (now = Date.now()) => store.maintNotes.filter(n => n.auto && n.start && n.end && now >= n.start && now < n.end).sort((a, b) => b.end - a.end)[0] || null;
+/* Mốc giờ kế tiếp cần làm mới giao diện (bắt đầu/kết thúc của bản ghi tự động) */
+export const nextMaintEdge = (now = Date.now()) => store.maintNotes.filter(n => n.auto && n.start && n.end).flatMap(n => [n.start, n.end]).filter(t => t > now).sort((a, b) => a - b)[0] || 0;
+
+/* ───── Nox OS: đăng / sửa / xóa bản cập nhật (DEV) ───── */
+export const OS_VER_RE = /^\d{1,3}(\.\d{1,3}){1,3}$/, OS_IMG_MAX = 260000;
+export function saveOsRelease(id, f) {
+  guardDev(); const ver = String(f.ver || "").trim(), title = String(f.title || "").trim(), body = String(f.body || "").trim(), changes = String(f.changes || "").trim(), at = Number(f.at) || 0;
+  if (!OS_VER_RE.test(ver)) return Promise.reject(new Error("Số phiên bản không hợp lệ (ví dụ 1.00.2)."));
+  if (store.osrel.some(r => r.ver === ver && r.id !== id)) return Promise.reject(new Error("Phiên bản " + ver + " đã có rồi."));
+  if (!title) return Promise.reject(new Error("Vui lòng nhập tiêu đề."));
+  if (title.length > 120) return Promise.reject(new Error("Tiêu đề tối đa 120 ký tự."));
+  if (body.length > 2000) return Promise.reject(new Error("Mô tả tối đa 2000 ký tự."));
+  if (changes.length > 2000) return Promise.reject(new Error("Danh sách thay đổi tối đa 2000 ký tự."));
+  const img = f.img === undefined ? undefined : String(f.img || "");
+  if (img && (!/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > OS_IMG_MAX)) return Promise.reject(new Error("Ảnh không hợp lệ hoặc quá lớn."));
+  const key = id || db.ref(OSREL_NODE).push().key, up = {};
+  const prev = store.osrel.find(r => r.id === id);
+  up[OSREL_NODE + "/" + key] = { ver, title, body, changes, at: at || null, ts: prev ? prev.ts || TS() : TS(), hasImg: img === undefined ? !!(prev && prev.hasImg) : !!img };
+  if (img !== undefined) up[OSIMG_NODE + "/" + key] = img || null;
+  return wrap(db.ref().update(up)).then(() => key);
+}
+export function deleteOsRelease(id) { guardDev(); const up = {}; up[OSREL_NODE + "/" + id] = null; up[OSIMG_NODE + "/" + id] = null; return wrap(db.ref().update(up)); }
+const osImgCache = {};
+export function loadOsImage(id) {
+  if (osImgCache[id] !== undefined) return Promise.resolve(osImgCache[id]); if (!db) return Promise.resolve("");
+  return db.ref(OSIMG_NODE + "/" + id).once("value").then(s => (osImgCache[id] = String(s.val() || ""))).catch(() => "");
+}
+export const forgetOsImage = id => { delete osImgCache[id]; };

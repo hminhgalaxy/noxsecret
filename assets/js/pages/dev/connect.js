@@ -21,7 +21,7 @@ export async function checkPrivateKey(pem) {
 
 export async function mount(ctx) {
   if (locked(ctx)) return;
-  ctx.setPage({ title: "Kết nối máy chủ", crumbs: devCrumb, sub: "Bật Firebase Admin (ví, cửa hàng, nạp tiền) và các dịch vụ khác cho website.", noindex: true });
+  ctx.setPage({ title: "Kết nối máy chủ", crumbs: devCrumb, sub: "Bật Firebase Admin (ví Nox Coin, cửa hàng) và các dịch vụ khác cho website.", noindex: true });
   ctx.el.innerHTML = `
     <section class="formcard" id="cnStat"><span class="dsec">Máy chủ đang thấy gì?</span><div id="cnSt"><p class="sub-note">Đang kiểm tra…</p></div>
       <div class="form-acts"><button class="btn ghost" id="cnRe" type="button">Kiểm tra lại</button></div></section>

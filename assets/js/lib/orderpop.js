@@ -2,7 +2,7 @@
 import { openPopup } from "./popup.js";
 import { esc, toast, copyText, copyFx, fmtTime } from "./util.js";
 import { ICO } from "./icons.js";
-import { money } from "./shop.js";
+import { coin } from "./shop.js";
 import { deliveryHTML, wireCopy } from "./cart.js";
 
 export const ORDER_ST = { paid: ["Thành công", "ok"], pending: ["Đang xử lý", "warn"], refunded: ["Đã hoàn tiền", "bad"] };
@@ -13,7 +13,7 @@ export const contentOf = d => (!d ? "" : d.lines ? d.lines.join("\n") : d.text ?
 export const canOpen = (o, it) => o.status === "paid" && !!contentOf(deliveryOf(o, it.id));
 export function receiptText(o, it) {
   const [st] = ORDER_ST[o.status] || [""];
-  return ["Đơn hàng " + orderCode(o) + " — Skibidi Web", (it ? it.name + " × " + it.qty + " — " + money(it.price * it.qty) : (o.items || []).map(i => i.name + " × " + i.qty).join(", ") + " — " + money(o.total)), "Thời gian: " + fmtTime(o.paidAt || o.ts), "Trạng thái: " + st, location.origin + "/"].join("\n");
+  return ["Đơn hàng " + orderCode(o) + " — Noxeras", (it ? it.name + " × " + it.qty + " — " + coin(it.price * it.qty) : (o.items || []).map(i => i.name + " × " + i.qty).join(", ") + " — " + coin(o.total)), "Thời gian: " + fmtTime(o.paidAt || o.ts), "Trạng thái: " + st, location.origin + "/"].join("\n");
 }
 export function downloadItem(o, it) {
   const c = contentOf(deliveryOf(o, it.id)); if (!c) return false;
@@ -41,10 +41,10 @@ export function openOrder(o) {
   const [lab, tone] = ORDER_ST[o.status] || ["", ""];
   const h = openPopup({ id: "order", variant: "sheet", wide: true, title: "Đơn hàng " + orderCode(o), icon: "receipt" });
   const row = it => { const ok = canOpen(o, it), manual = o.status === "paid" && (deliveryOf(o, it.id) || {}).manual;
-    return `<li class="oi" data-id="${esc(it.id)}"><div class="oi-h"><b translate="no">${esc(it.name)}</b><em>× ${it.qty}</em><span>${money(it.price * it.qty)}</span></div>
+    return `<li class="oi" data-id="${esc(it.id)}"><div class="oi-h"><b translate="no">${esc(it.name)}</b><em>× ${it.qty}</em><span>${coin(it.price * it.qty)}</span></div>
       <div class="oi-acts">${ok ? `<button class="btn primary sm" type="button" data-live>${ICO.eye}Xem trực tiếp</button><button class="btn soft sm" type="button" data-dl>${ICO.download2}Tải file về</button>` : manual ? `<span class="oi-wait">${ICO.info}Dev sẽ giao tay qua Hộp thư</span>` : ""}<button class="btn ghost sm" type="button" data-share>${ICO.share}Chia sẻ</button></div></li>`; };
   h.setBody(`<div class="od-pop"><div class="od-sum"><div><small>Mã đơn hàng</small><b translate="no">${esc(orderCode(o))}</b><button class="btn soft sm tp-copy" type="button" data-code>${ICO.copy}<span>Sao chép</span></button></div>
-      <div><small>Thời gian mua</small><b>${esc(fmtTime(o.paidAt || o.ts))}</b></div><div><small>Số tiền</small><b>${money(o.total)}</b></div><div><small>Trạng thái</small><span class="od-st ${tone}">${lab}</span></div></div>
+      <div><small>Thời gian mua</small><b>${esc(fmtTime(o.paidAt || o.ts))}</b></div><div><small>Số tiền</small><b>${coin(o.total)}</b></div><div><small>Trạng thái</small><span class="od-st ${tone}">${lab}</span></div></div>
     <ul class="oi-list">${(o.items || []).map(row).join("")}</ul>
     <div class="form-acts"><button class="btn ghost" type="button" data-sh>${ICO.share}Chia sẻ biên lai</button><button class="btn primary" type="button" data-x>Xong</button></div></div>`);
   const b = h.body, it = id => (o.items || []).find(x => x.id === id);

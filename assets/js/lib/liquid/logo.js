@@ -1,16 +1,20 @@
-/* Logo kính lỏng vẽ bằng code: viên kính bo tròn, ánh sáng cong ở viền, chữ S là một giọt chất lỏng. Thay nội dung symbol #logo; tắt Skliquid thì khôi phục y nguyên. */
+/* Logo kính lỏng vẽ bằng code: viên kính bo tròn, ánh sáng cong ở viền, chữ N+X bằng kính trắng, viền sáng lấy từ HÌNH HỢP (filter) nên không có đường nội bộ. Thay nội dung symbol #logo; tắt Nox Liquid thì khôi phục y nguyên.
+   Mọi lớp sáng nằm TRONG clipPath của ô nên không có nét nào thò ra ngoài; viền sáng của chữ vẽ bằng filter (không dùng stroke) nên mũi nhọn không bị kéo thành gai. */
 let backup = null;
 const ART = `<defs>
   <linearGradient id="lqlA" x1="12" y1="6" x2="88" y2="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9fc0ff"/><stop offset=".5" stop-color="#b98cff"/><stop offset="1" stop-color="#ff9ccf"/></linearGradient>
-  <radialGradient id="lqlB" cx=".3" cy=".18" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="lqlC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#e6edff" stop-opacity=".78"/></linearGradient>
+  <radialGradient id="lqlB" cx=".28" cy=".16" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lqlD" cx=".78" cy=".92" r=".6"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="lqlC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".98"/><stop offset="1" stop-color="#e6edff" stop-opacity=".8"/></linearGradient>
+  <linearGradient id="lqlE" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".08"/><stop offset=".6" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".7"/></linearGradient>
+  <clipPath id="lqlK"><rect x="4" y="4" width="92" height="92" rx="34"/></clipPath>
+  <filter id="lqlR" x="-8%" y="-8%" width="116%" height="116%" color-interpolation-filters="sRGB"><feOffset in="SourceAlpha" dx="1.1" dy="1.3" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="e1"/><feOffset in="SourceAlpha" dx="-.9" dy="-1" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="e2"/><feColorMatrix in="e1" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .95 0" result="c1"/><feColorMatrix in="e2" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 0" result="c2"/><feMerge><feMergeNode in="c1"/><feMergeNode in="c2"/></feMerge></filter>
   <filter id="lqlS" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.4"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-  <rect x="4" y="4" width="92" height="92" rx="34" fill="url(#lqlA)"/>
-  <rect x="4" y="4" width="92" height="92" rx="34" fill="url(#lqlB)"/>
-  <rect x="5.2" y="5.2" width="89.6" height="89.6" rx="33" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>
-  <path d="M10 30C14 14 30 8 50 8c-14 6-24 14-30 30z" fill="#fff" opacity=".45"/>
-  <path d="M67 34c-2-8-9-12-18-12-10 0-17 5-17 13 0 8 6 11 18 14 12 3 18 7 18 16 0 8-8 13-18 13-9 0-16-4-18-12" fill="none" stroke="url(#lqlC)" stroke-width="10" stroke-linecap="round" filter="url(#lqlS)"/>
-  <ellipse cx="42" cy="26" rx="9" ry="3.2" fill="#fff" opacity=".8" transform="rotate(-24 42 26)"/>`;
+  <g clip-path="url(#lqlK)"><rect x="4" y="4" width="92" height="92" fill="url(#lqlA)"/><rect x="4" y="4" width="92" height="92" fill="url(#lqlB)"/><rect x="4" y="4" width="92" height="92" fill="url(#lqlD)"/>
+  <path d="M10 30C14 14 30 8 50 8c-14 6-24 14-30 30z" fill="#fff" opacity=".4"/></g>
+  <rect x="4.9" y="4.9" width="90.2" height="90.2" rx="33.2" fill="none" stroke="url(#lqlE)" stroke-width="1.8"/>
+  <path d="M21.9 26L40.9 54.5L45.1 20L51.4 29.5L46.1 74L27 45.5L22.9 80L16.5 70.5ZM53.5 20.8L77.7 68.8L76.5 79.3L52.2 31.3ZM47.7 68.8L83.5 20.8L82.2 31.3L46.5 79.3Z" fill="url(#lqlC)" filter="url(#lqlS)"/>
+  <path d="M21.9 26L40.9 54.5L45.1 20L51.4 29.5L46.1 74L27 45.5L22.9 80L16.5 70.5ZM53.5 20.8L77.7 68.8L76.5 79.3L52.2 31.3ZM47.7 68.8L83.5 20.8L82.2 31.3L46.5 79.3Z" fill="#000" filter="url(#lqlR)"/>`;
 export function initLogo() {
   const s = document.querySelector("symbol#logo"); if (!s || backup != null) return; backup = s.innerHTML; s.innerHTML = ART;
   document.body.addEventListener("pointerdown", wob, true);

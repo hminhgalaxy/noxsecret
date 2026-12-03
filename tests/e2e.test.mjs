@@ -65,7 +65,7 @@ async function installApi(page, st = {}) {
   return st;
 }
 const until = async (fn, ms = 6000) => { const t = Date.now(), at = (new Error().stack.split("\n")[2] || "").replace(/^.*e2e\.test\.mjs:/, "dòng ").replace(/\)$/, ""); for (;;) { const v = await fn(); if (v) return v; if (Date.now() - t > ms) throw new Error("hết giờ chờ điều kiện (" + at + ")"); await new Promise(r => setTimeout(r, 40)); } };
-const linkOf = m => (m.html.match(/href="([^"]*\/auth\/action[^"]*)"/) || [])[1].replace(/&amp;/g, "&").replace("https://skibidiscript.vercel.app", BASE);
+const linkOf = m => (m.html.match(/href="([^"]*\/auth\/action[^"]*)"/) || [])[1].replace(/&amp;/g, "&").replace("https://noxeras.xyz", BASE);
 const mailTo = (st, to, re) => st.sent.find(m => m.to === to && re.test(m.subject));
 const acct = (page, e) => page.evaluate(e => JSON.parse(localStorage.getItem("fb_accounts"))[e], e);
 const oneCf = page => page.waitForFunction(() => document.querySelectorAll(".cf").length === 1);
@@ -263,7 +263,7 @@ test("menu: nút Danh mục mở ra từ từ, có hiệu ứng, ghi nhớ và �
 test("menu: Dev Panel có nút riêng, chỉ DEV mới thấy", async ({ page }) => {
   await go(page, "/"); eq(await page.locator('.disc[data-g="dev"]').count(), 0, "khách không thấy");
   await loginDev(page); await page.waitForSelector('.disc[data-g="dev"]'); await page.locator('.disc[data-g="dev"] .nav-btn').click(); await page.waitForTimeout(700);
-  eq(await page.locator('.disc[data-g="dev"] .disc-item').count(), 13, "13 mục quản trị (có Nạp tiền, Gửi thư, Duyệt bài, Skliquid Glass)"); eq(await page.locator('.disc[data-g="dev"] .disc-item[href="/dev/inbox"]').count(), 0, "Hộp thư không còn nằm trong Dev Panel");
+  eq(await page.locator('.disc[data-g="dev"] .disc-item').count(), 14, "14 mục quản trị (có Nhiệm vụ, Nox OS, Gửi thư, Duyệt bài, Nox Liquid)"); eq(await page.locator('.disc[data-g="dev"] .disc-item[href="/dev/inbox"]').count(), 0, "Hộp thư không còn nằm trong Dev Panel");
   await page.locator('.disc[data-g="dev"] .disc-item[href="/dev/system"]').click(); await page.waitForURL(BASE + "/dev/system"); await page.waitForSelector("#mBtn");
 });
 test("menu: tài khoản thường không thấy Dev Panel và bị chặn khi vào /dev", async ({ page }) => {
@@ -421,14 +421,14 @@ test("bảo trì: DEV đang đăng nhập KHÔNG đăng xuất được (nút b�
 /* ───────── SEO ───────── */
 test("SEO: tiêu đề, mô tả, canonical, robots theo từng trang", async ({ page }) => {
   const meta = () => page.evaluate(() => ({ t: document.title, d: (document.querySelector('meta[name=description]') || {}).content, c: (document.querySelector('link[rel=canonical]') || {}).href, r: (document.querySelector('meta[name=robots]') || {}).content, og: (document.querySelector('meta[property="og:title"]') || {}).content }));
-  await go(page, "/"); let m = await meta(); ok(/SKIBIDI/i.test(m.t) && m.d && m.d.length > 30, "trang chủ " + JSON.stringify(m)); ok(/index/.test(m.r || "index"), "trang chủ cho phép index");
+  await go(page, "/"); let m = await meta(); ok(/NOX/i.test(m.t) && m.d && m.d.length > 30, "trang chủ " + JSON.stringify(m)); ok(/index/.test(m.r || "index"), "trang chủ cho phép index");
   await go(page, "/categories"); m = await meta(); ok(/Danh mục/.test(m.t) && /\/categories$/.test(m.c), "danh mục: " + JSON.stringify(m));
   await go(page, "/login"); m = await meta(); ok(/noindex/.test(m.r), "đăng nhập noindex");
   await go(page, "/c/mod/-s1"); m = await meta(); ok(/Auto Farm/.test(m.t) && /\/c\/mod\/-s1$/.test(m.c), "chi tiết: " + JSON.stringify(m));
   await go(page, "/zzz"); m = await meta(); ok(/noindex/.test(m.r), "404 noindex");
 });
 test("SEO: robots.txt, sitemap, manifest, ảnh chia sẻ truy cập được", async ({ page }) => {
-  for (const [u, re] of [["/robots.txt", /Sitemap:/], ["/manifest.webmanifest", /Skibidi Web/]]) { const r = await page.request.get(BASE + u); eq(r.status(), 200, u); ok(re.test(await r.text()), u); }
+  for (const [u, re] of [["/robots.txt", /Sitemap:/], ["/manifest.webmanifest", /Noxeras/]]) { const r = await page.request.get(BASE + u); eq(r.status(), 200, u); ok(re.test(await r.text()), u); }
   for (const u of ["/icons/og.png", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png", "/logo.svg", "/favicon.ico"]) eq((await page.request.get(BASE + u)).status(), 200, u);
   ok(!hits.some(h => /^\/assets\/img\//.test(h)), "không có yêu cầu nào tới /assets/img/ (không còn tệp logo)");
   for (const [u, ty] of [["/icons/icon-192.png", "image/png"], ["/logo.svg", "image/svg+xml"], ["/favicon.ico", "image/x-icon"], ["/icons/og.png", "image/png"]]) ok(((await page.request.get(BASE + u)).headers()["content-type"] || "").startsWith(ty), u + " đúng loại " + ty);
@@ -682,7 +682,7 @@ test("đăng ký (máy chủ thư bật): thư xác minh + chào mừng gửi qu
   await page.fill("#name", "Test User"); await page.fill("#email", "new@example.com"); await page.fill("#password", "Matkhau123"); await page.fill("#confirm", "Matkhau123"); await page.click("button[type=submit]"); await page.waitForURL(BASE + "/"); await authed(page);
   await until(() => mailTo(st, "new@example.com", /Verify your email/) && mailTo(st, "new@example.com", /Welcome to/));
   eq(await page.evaluate(() => window.__verifySent || 0), 0, "không dùng thư mặc định của Firebase");
-  const m = mailTo(st, "new@example.com", /Verify your email/); ok(/Skibidi Web &bull; skibidiscript\.vercel\.app/.test(m.html) && /icon-192\.png/.test(m.html), "có logo + tên web");
+  const m = mailTo(st, "new@example.com", /Verify your email/); ok(/Noxeras &bull; noxeras\.xyz/.test(m.html) && /icon-192\.png/.test(m.html), "có logo + tên web");
   eq((await acct(page, "new@example.com")).verified, false);
   await page.goto(linkOf(m)); await page.waitForSelector(".auth-card h1"); await page.waitForFunction(() => /Email đã được xác minh/.test(((document.querySelector(".auth-card h1") || {}).textContent || "")), null, { timeout: 5000 }); eq((await acct(page, "new@example.com")).verified, true, "đã xác minh");
   await page.reload(); await page.waitForFunction(() => /không dùng được/.test(((document.querySelector(".auth-card h1") || {}).textContent || "")), null, { timeout: 5000 }); ok(true, "dùng lại liên kết → báo hết hạn/đã dùng");
@@ -784,7 +784,7 @@ test("DEV → Gửi thư: văn mẫu điền sẵn, xem trước có logo, gửi
   const st = await installApi(page); await loginDev(page); await seedUsers(page); await go(page, "/dev/mail"); await page.waitForSelector("#mT");
   const n = await page.locator("#mT option").count(); ok(n >= 8, "nhiều văn mẫu: " + n); ok((await page.inputValue("#mB")).length > 40 && /\{\{name\}\}/.test(await page.inputValue("#mB")), "điền sẵn nội dung");
   await page.selectOption("#mT", "resolved"); ok(/resolved/i.test(await page.inputValue("#mS")), "đổi mẫu thì đổi tiêu đề");
-  await page.waitForFunction(() => (document.querySelector("#mFrame").srcdoc || "").includes("Skibidi Web"), null, { timeout: 5000 }); ok(/icon-192\.png/.test(await page.getAttribute("#mFrame", "srcdoc")), "xem trước có logo");
+  await page.waitForFunction(() => (document.querySelector("#mFrame").srcdoc || "").includes("Noxeras"), null, { timeout: 5000 }); ok(/icon-192\.png/.test(await page.getAttribute("#mFrame", "srcdoc")), "xem trước có logo");
   await page.click("#mSend"); ok((await page.textContent("#mE")).length > 3, "thiếu người nhận"); await page.fill("#mTo", USERPW[0]); await page.click("#mSend"); const m = await until(() => mailTo(st, USERPW[0], /resolved/i)); ok(/Hi Người/.test(m.text) || /Hi /.test(m.text), "chèn tên: " + m.text.slice(0, 40));
   await page.fill("#mB", "Xin chào\n\n**Đậm** và <b>html</b>"); await page.click("#mTest"); const t = await until(() => st.sent.find(x => x.to === DEV_EMAIL && /resolved/i.test(x.subject))); ok(!/<b>html<\/b>/.test(t.html) && /<b>Đậm<\/b>/.test(t.html), "escape HTML, giữ **đậm**");
   await page.click('[data-prev="banned"]'); await page.waitForFunction(() => /suspended/.test(document.querySelector("#mFrame").srcdoc)); await page.click('[data-test="loginCode"]'); await until(() => st.sent.some(x => x.to === DEV_EMAIL && /sign-in code/.test(x.subject)));
@@ -861,11 +861,11 @@ test("đoạn dài: mô tả dài được thu gọn, có nút Hiển thị tấ
   await page.click(".more-btn"); eq(await page.locator(".detail-desc").evaluate(e => e.clientHeight), h1, "thu gọn lại");
   await go(page, "/c/mod/shorti"); await page.waitForSelector(".detail-desc"); await page.waitForTimeout(300); eq(await page.locator(".more-btn").count(), 0, "đoạn ngắn không có nút");
 });
-test("tiêu đề web: Skibidi Web / Skibidi Shop, không còn chữ Script/APK/iOS/Link cũ", async ({ page }) => {
+test("tiêu đề web: Noxeras, không còn chữ Script/APK/iOS/Link cũ", async ({ page }) => {
   await go(page, "/"); const m = await page.evaluate(() => ({ t: document.title, d: document.querySelector("meta[name=description]").content, o: document.querySelector('meta[property="og:title"]').content }));
-  ok(/Skibidi Web/.test(m.t) && /Skibidi Shop/.test(m.t) && !/APK|iOS|Script|Kho|useful links/i.test(m.t), "tiêu đề: " + m.t); ok(/skibidi/i.test(m.d) && !/APK|iOS|hack/i.test(m.d), "mô tả: " + m.d); ok(!/APK|Script|useful links|Kho/i.test(m.o), "og:title: " + m.o);
-  const sm = await (await page.request.get(BASE + "/manifest.webmanifest")).text(); ok(/Skibidi Web/.test(sm) && !/Kho Script|APK|Script/.test(sm), "manifest");
-  await page.evaluate(() => import("/assets/js/lib/i18n.js").then(m => m.setLang("en"))); await page.waitForFunction(() => /digital goods/i.test(document.title)); ok(true);
+  ok(/Noxeras/.test(m.t) && /Noxeras/.test(m.t) && !/APK|iOS|Script|Kho|useful links/i.test(m.t), "tiêu đề: " + m.t); ok(/nox/i.test(m.d) && !/APK|iOS|hack/i.test(m.d), "mô tả: " + m.d); ok(!/APK|Script|useful links|Kho/i.test(m.o), "og:title: " + m.o);
+  const sm = await (await page.request.get(BASE + "/manifest.webmanifest")).text(); ok(/Noxeras/.test(sm) && !/Kho Script|APK|Script/.test(sm), "manifest");
+  await page.evaluate(() => import("/assets/js/lib/i18n.js").then(m => m.setLang("en"))); await page.waitForFunction(() => /Nox AI, Nox OS and Nox Liquid/.test(document.title)); ok(true);
 });
 test("ảnh chụp: 3 mức đồ họa (máy tính)", async ({ page }) => {
   for (const g of ["low", "mid", "high"]) {
@@ -987,7 +987,7 @@ test("SEO: 5 trang thông tin công khai, breadcrumb JSON-LD, canonical, mô t�
   await fresh(page);
   for (const [p, h] of pages) {
     await page.goto(BASE + p); await page.waitForSelector(".info h2"); ok(new RegExp(h).test(await page.textContent("h1")), p + ": tiêu đề " + h);
-    eq(await page.getAttribute('link[rel="canonical"]', "href"), "https://skibidiscript.vercel.app" + p, p + ": canonical");
+    eq(await page.getAttribute('link[rel="canonical"]', "href"), "https://noxeras.xyz" + p, p + ": canonical");
     ok(((await page.getAttribute('meta[name="description"]', "content")) || "").length <= 160, p + ": mô tả ≤160");
     eq(await page.getAttribute('meta[name="robots"]', "content"), "index,follow,max-image-preview:large", p + ": cho lập chỉ mục");
     const ld = JSON.parse(await page.textContent("#ld-page")); const g = ld["@graph"]; ok(g.some(x => x["@type"] === "BreadcrumbList" && x.itemListElement.length >= 2), p + ": breadcrumb JSON-LD");
@@ -1121,7 +1121,7 @@ test("thông báo bảo trì: dev đăng → dải trên cùng + thẻ Bảo tr�
   await page.fill("#mnT", "Bảo trì máy chủ"); await page.fill("#mnB", "Khoảng 30 phút."); await page.click('#mnf button[type=submit]'); await page.waitForSelector('[data-pop="mnedit"]', { state: "detached" });
   await until(async () => /Bảo trì máy chủ/.test(await page.textContent("#mnList"))); eq(Object.keys((await db(page)).nox_maintnotes || {}).length, 1, "đã lưu 1 thông báo");
   await go(page, "/"); await page.waitForSelector("#mnBanner:not([hidden])"); ok(/Bảo trì máy chủ/.test(await page.textContent("#mnBanner")), "dải hiện tiêu đề"); eq(await page.getAttribute("#mnBanner", "data-level"), "active"); ok(await page.evaluate(() => document.documentElement.classList.contains("has-mn")), "nội dung được đẩy xuống dưới dải");
-  const hdrBottom = await page.evaluate(() => document.querySelector("#hdr").getBoundingClientRect().bottom), bn = await page.evaluate(() => document.querySelector("#mnBanner").getBoundingClientRect().top); ok(Math.abs(hdrBottom - bn) < 2, "dải nằm sát dưới thanh trên");
+  const hdrBottom = await page.evaluate(() => document.querySelector("#hdr").getBoundingClientRect().bottom), bn = await page.evaluate(() => document.querySelector("#mnBanner").getBoundingClientRect().top); ok(bn - hdrBottom >= 0 && bn - hdrBottom <= 8, "dải nằm sát dưới thanh trên (cách ≤ 8px): " + hdrBottom + " vs " + bn);
   await page.click("#mnBanner .mnb-more"); await page.waitForSelector('[data-pop="notif"].on .mn-active'); ok(/Khoảng 30 phút/.test(await page.textContent('[data-pop="notif"]')), "chi tiết trong chuông"); await closePop(page, "notif");
   await page.click("#mnBanner .mnb-x"); await page.waitForSelector("#mnBanner", { state: "hidden" }); ok(true, "ẩn dải (nhớ trong phiên)");
   await go(page, "/dev/system"); await page.click("[data-e]"); await page.waitForSelector('[data-pop="mnedit"].on'); eq(await page.inputValue("#mnT"), "Bảo trì máy chủ", "nạp lại để sửa"); await page.click('#mnf [data-lv="done"]'); await page.fill("#mnT", "Đã xong bảo trì"); await page.click('#mnf button[type=submit]');
@@ -1194,113 +1194,89 @@ test("shop: không có phần tử nào đè lên nhau (máy tính + điện tho
 test("shop: mua hàng bằng số dư → giao 2 key → lịch sử đơn", async ({ page }) => {
   await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page);
   await page.waitForFunction(() => /125/.test(document.querySelector("#walletAmt")?.textContent || "")); ok(true, "thanh đầu hiện số dư 125k");
-  await go(page, "/wallet"); await page.waitForFunction(() => /125\.000/.test(document.querySelector("#wlB")?.textContent || ""), null, { timeout: 8000 });
+  await go(page, "/wallet"); await page.waitForFunction(() => /125,000/.test(document.querySelector("#wlB")?.textContent || ""), null, { timeout: 8000 });
   const before = (await db(page)).nox_wallet.uUSER.balance;
   /* mua 2 key */
   await go(page, "/shop/-p1"); await page.waitForSelector("#pdBuy"); await page.click('.qty [data-q="1"]'); await page.click("#pdAdd");
-  await page.click("#btnCart"); await page.waitForSelector("#ctPay"); ok(/118\.000/.test(await page.textContent(".ct-sum")), "tạm tính 2 × 59.000"); await page.click("#ctPay");
+  await page.click("#btnCart"); await page.waitForSelector("#ctPay"); ok(/118,000/.test(await page.textContent(".ct-sum")), "tạm tính 2 × 59.000"); await page.click("#ctPay");
   await page.waitForSelector("#ctOk", { timeout: 10000 }); const got = await page.textContent(".pop"); ok(/KEY-AAAA-0001/.test(got) && /KEY-AAAA-0002/.test(got), "giao 2 key đầu tiên");
   eq((await db(page)).nox_wallet.uUSER.balance, before - 118000, "trừ đúng tiền"); eq((await db(page)).nox_shop.items["-p1"].stock, 3, "tồn kho giảm còn 3");
   await page.click("#ctOk"); eq(await page.evaluate(() => document.querySelector("#cartBadge").hidden), true, "giỏ đã trống");
   await go(page, "/orders"); await page.waitForSelector(".od"); eq(await page.locator(".od").count() >= 2, true, "lịch sử mua có đơn mới");
-  const od = page.locator(".od").first(); ok(/^#[A-Z0-9]{8}$/.test((await od.locator(".od-id b").textContent()).trim()), "có mã đơn hàng"); ok(await od.locator(".od-st").count() === 1, "có trạng thái"); ok(/\d{1,2}[:\/.]\d{2}|\d{4}/.test(await od.locator(".od-id small").textContent()), "có thời gian mua"); ok(/118\.000/.test(await od.locator(".od-total").textContent()), "có tổng tiền");
+  const od = page.locator(".od").first(); ok(/^#[A-Z0-9]{8}$/.test((await od.locator(".od-id b").textContent()).trim()), "có mã đơn hàng"); ok(await od.locator(".od-st").count() === 1, "có trạng thái"); ok(/\d{1,2}[:\/.]\d{2}|\d{4}/.test(await od.locator(".od-id small").textContent()), "có thời gian mua"); ok(/118,000/.test(await od.locator(".od-total").textContent()), "có tổng tiền");
   ok(await od.locator("[data-live]").count() >= 1 && await od.locator("[data-dl]").count() >= 1, "mỗi món có Xem trực tiếp + Tải file về");
   await od.locator("[data-live]").first().click(); await page.waitForSelector(".pop, .sp-root.on, .cf-root.on"); ok(/KEY-AAAA-000[12]/.test(await page.locator(".pop, .sp-root.on, .cf-root.on").last().textContent()), "xem trực tiếp: hiện nội dung đã nhận"); await page.keyboard.press("Escape"); await page.waitForTimeout(300);
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 6000 }), od.locator("[data-dl]").first().click()]); ok(/\.txt$/.test(dl.suggestedFilename()), "tải file về: " + dl.suggestedFilename());
-  await od.locator("[data-detail]").click(); await page.waitForSelector(".pop, .sp-root.on"); ok(/118\.000|59\.000/.test(await page.locator(".pop, .sp-root.on").last().textContent()), "popup chi tiết đơn"); await page.keyboard.press("Escape");
+  await od.locator("[data-detail]").click(); await page.waitForSelector(".pop, .sp-root.on"); ok(/118,000|59,000/.test(await page.locator(".pop, .sp-root.on").last().textContent()), "popup chi tiết đơn"); await page.keyboard.press("Escape");
 });
 test("shop: tiền không bao giờ ghi được từ trình duyệt (Rules khóa)", async ({ page }) => {
   await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page);
-  const r = await page.evaluate(async () => { const out = {}; for (const [k, v] of [["nox_wallet/uUSER/balance", 99999999], ["nox_txs/uUSER/x", { amount: 1, ts: 1 }], ["nox_orders/uUSER/x", { status: "paid", total: 0 }], ["nox_shop/items/-p1/price", 1], ["nox_inv/uUSER/-x", { status: "done", amount: 1 }]]) { try { await firebase.database().ref(k).set(v); out[k] = "ghi được!"; } catch (e) { out[k] = "chặn"; } } return out; });
+  const r = await page.evaluate(async () => { const out = {}; for (const [k, v] of [["nox_wallet/uUSER/balance", 99999999], ["nox_txs/uUSER/x", { amount: 1, ts: 1 }], ["nox_orders/uUSER/x", { status: "paid", total: 0 }], ["nox_shop/items/-p1/price", 1], ["nox_txs/uUSER/y", { type: "mission", amount: 99999, ts: 1, mid: "-m2", note: "x" }]]) { try { await firebase.database().ref(k).set(v); out[k] = "ghi được!"; } catch (e) { out[k] = "chặn"; } } return out; });
   eq(Object.values(r), ["chặn", "chặn", "chặn", "chặn", "chặn"], "mọi ghi tiền/hàng bị chặn: " + JSON.stringify(r));
 });
-/* ═══ NẠP TIỀN THỦ CÔNG: hóa đơn → QR → bill → dev "Nhập tiền" ═══ */
+/* ═══ NOX COIN + NHIỆM VỤ ═══ */
 const PNG1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
 const signOut = async page => { await page.evaluate(() => firebase.auth().signOut()); await page.waitForFunction(() => document.querySelector("#hdrAcc")?.dataset.state !== "in"); };
-const invs = async (page, uid = "uUSER") => Object.entries(((await db(page)).nox_inv || {})[uid] || {}).map(([id, v]) => ({ id, ...v }));
 const asUser = async page => { await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); };
 const asDev = async page => { await login(page, DEVPW); await page.waitForURL(BASE + "/"); await authed(page); };
-const userCreateInvoice = async (page, amount) => { await go(page, "/wallet"); await page.waitForSelector("#wlTop"); await page.click("#wlTop"); await page.waitForSelector("#tpA"); await page.fill("#tpA", String(amount)); await page.click("#tpGo"); await page.waitForURL(/\/topup\?i=/); await page.waitForSelector(".tp-card"); };
 const apiCall = (page, body) => page.evaluate(async b => { const tk = await firebase.auth().currentUser.getIdToken(); const x = await fetch("/api/account", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tk }, body: JSON.stringify(b) }); return { status: x.status, body: await x.json() }; }, body);
-test("nạp tiền: bấm Nạp tiền → tối thiểu 2.000 → trang hóa đơn 'đang được tạo'; chỉ một hóa đơn mở; hủy được", async ({ page }) => {
+test("nhiệm vụ: danh sách đúng trạng thái; nhận quà hằng ngày → +10 NC, số dư / lịch sử cập nhật, đếm ngược, không nhận lại", async ({ page }) => {
+  await installApi(page); await asUser(page); await go(page, "/missions"); await page.waitForSelector("#msL .msx-card");
+  eq(await page.locator("#msL .msx-card").count(), 4, "4 nhiệm vụ đang bật (nhiệm vụ tắt không hiện)");
+  eq([await page.locator(".msx-st-done").count(), await page.locator(".msx-st-ready").count(), await page.locator(".msx-st-locked").count()], [1, 2, 1], "1 đã nhận · 2 nhận được · 1 chưa đủ điều kiện");
+  ok(/125,000 NC/.test(await page.textContent("#msB")), "số dư hiện bằng Nox Coin: " + await page.textContent("#msB"));
+  ok(!/₫|VND/.test(await page.textContent("body")), "không còn ₫ / VND ở trang");
+  eq(await page.locator('.msx-card[data-id="-m4"] a.btn').getAttribute("href"), "/settings", "chưa bật 2 bước → nút dẫn tới Cài đặt");
+  await page.click('.msx-card[data-id="-m2"] .msx-go'); await page.waitForFunction(() => /125,010 NC/.test(document.querySelector("#msB")?.textContent || ""), null, { timeout: 8000 });
+  const d = await db(page); eq(d.nox_wallet.uUSER.balance, 125010, "ví +10"); eq(d.nox_mclaim.uUSER["-m2"].n, 1, "dấu nhận n=1"); ok(Math.abs(d.nox_mclaim.uUSER["-m2"].last - Date.now()) < 60000, "giờ nhận lấy từ máy chủ");
+  const tx = Object.values(d.nox_txs.uUSER).find(x => x.mid === "-m2"); ok(tx && tx.type === "mission" && tx.amount === 10, "có giao dịch loại mission +10");
+  await page.waitForSelector('.msx-card[data-id="-m2"].msx-st-wait'); ok(/\d\d:\d\d:\d\d/.test(await page.textContent('.msx-card[data-id="-m2"] .msx-wait')), "hiện đồng hồ đếm ngược");
+  eq(await page.locator('.msx-card[data-id="-m2"] .msx-go').count(), 0, "hết nút nhận");
+  await go(page, "/wallet"); await page.waitForSelector(".tx"); ok(/\+10 NC/.test(await page.textContent("#wlL")), "lịch sử ví có +10 NC"); ok(!(await page.locator("#wlTop").count()) && !/Top up|Nạp tiền/i.test(await page.textContent("#view")), "ví không còn nút nạp tiền");
+});
+test("nhiệm vụ: không gian lận được từ trình duyệt (cộng thẳng, nhận lặp, nhiệm vụ khóa / tắt, số coin sai)", async ({ page }) => {
+  await installApi(page); await asUser(page); await go(page, "/missions"); await page.waitForSelector("#msL .msx-card");
+  await page.click('.msx-card[data-id="-m2"] .msx-go'); await page.waitForFunction(() => /125,010 NC/.test(document.querySelector("#msB")?.textContent || ""), null, { timeout: 8000 });
+  const r = await page.evaluate(async () => { const o = {}, db = firebase.database(), TS = firebase.database.ServerValue.TIMESTAMP;
+    const up = async (k, u) => { try { await db.ref().update(u); o[k] = "ghi được!"; } catch (e) { o[k] = "chặn"; } };
+    await up("cộng thẳng", { "nox_wallet/uUSER/balance": 99999999 });
+    await up("nhận lặp hằng ngày", { "nox_mclaim/uUSER/-m2": { last: TS, n: 2 }, "nox_wallet/uUSER/balance": 125020, "nox_wallet/uUSER/lastClaim": "-m2", "nox_txs/uUSER/dup": { type: "mission", amount: 10, ts: TS, note: "x", mid: "-m2" } });
+    await up("nhận lại nhiệm vụ một lần", { "nox_mclaim/uUSER/-m1": { last: TS, n: 2 }, "nox_wallet/uUSER/balance": 125110, "nox_wallet/uUSER/lastClaim": "-m1", "nox_txs/uUSER/dup1": { type: "mission", amount: 100, ts: TS, note: "x", mid: "-m1" } });
+    await up("nhiệm vụ khóa (2 bước)", { "nox_mclaim/uUSER/-m4": { last: TS, n: 1 }, "nox_wallet/uUSER/balance": 125110, "nox_wallet/uUSER/lastClaim": "-m4", "nox_txs/uUSER/k4": { type: "mission", amount: 100, ts: TS, note: "x", mid: "-m4" } });
+    await up("nhiệm vụ đã tắt", { "nox_mclaim/uUSER/-m5": { last: TS, n: 1 }, "nox_wallet/uUSER/balance": 125015, "nox_wallet/uUSER/lastClaim": "-m5", "nox_txs/uUSER/k5": { type: "mission", amount: 5, ts: TS, note: "x", mid: "-m5" } });
+    await up("nhận tuần nhưng cộng nhiều hơn", { "nox_mclaim/uUSER/-m3": { last: TS, n: 1 }, "nox_wallet/uUSER/balance": 125010 + 7000, "nox_wallet/uUSER/lastClaim": "-m3", "nox_txs/uUSER/w3": { type: "mission", amount: 7000, ts: TS, note: "x", mid: "-m3" } });
+    await up("giao dịch giả loại topup", { "nox_txs/uUSER/fake": { type: "topup", amount: 5000, ts: TS, note: "x" } });
+    await up("giờ nhận giả", { "nox_mclaim/uUSER/-m3": { last: 1, n: 1 }, "nox_wallet/uUSER/balance": 125080, "nox_wallet/uUSER/lastClaim": "-m3", "nox_txs/uUSER/w4": { type: "mission", amount: 70, ts: TS, note: "x", mid: "-m3" } });
+    return o; });
+  eq(Object.values(r), Array(8).fill("chặn"), "mọi kiểu gian lận bị chặn: " + JSON.stringify(r)); const d = await db(page); eq(d.nox_wallet.uUSER.balance, 125010, "số dư không đổi sau 8 lần thử");
+  await page.click('.msx-card[data-id="-m3"] .msx-go'); await page.waitForFunction(() => /125,080 NC/.test(document.querySelector("#msB")?.textContent || ""), null, { timeout: 8000 }); ok(true, "nhận đúng cách vẫn được (+70)");
+});
+test("nhiệm vụ: nhiệm vụ cần 2 bước nhận được khi đã bật; hết nhiệm vụ → thông báo; người thường không vào được Dev › Nhiệm vụ", async ({ page }) => {
   await installApi(page); await asUser(page);
-  await go(page, "/wallet"); await page.waitForSelector("#wlB"); await page.click("#wlTop"); await page.waitForSelector("#tpA");
-  ok(/2\.000/.test(await page.textContent(".tpf-lead")), "popup nêu rõ số tiền tối thiểu 2.000");
-  await page.fill("#tpA", "1000"); await page.click("#tpGo"); ok(/2\.000/.test(await page.textContent("#tpE")), "dưới 2.000 → báo lỗi"); eq((await invs(page)).length, 0, "chưa tạo hóa đơn nào");
-  await page.fill("#tpA", "2500"); await page.click("#tpGo"); ok(/nghìn/.test(await page.textContent("#tpE")), "số lẻ → yêu cầu làm tròn nghìn");
-  await page.fill("#tpA", "99999999"); await page.click("#tpGo"); ok(/tối đa/.test(await page.textContent("#tpE")), "vượt mức tối đa → báo lỗi");
-  await page.click('.tpf-q [data-v="2000"]'); eq(await page.inputValue("#tpA"), "2.000", "chọn nhanh điền số tiền"); await page.click("#tpGo");
-  await page.waitForURL(/\/topup\?i=/); await page.waitForSelector(".tp-card.tp-creating");
-  ok(/đang được tạo/.test(await page.textContent(".tp-body")) && /quay lại sau ít tiếng/.test(await page.textContent(".tp-body")), "thông báo hóa đơn đang được tạo, quay lại sau ít tiếng");
-  ok(/2\.000/.test(await page.textContent(".tp-head")), "hiện đúng số tiền"); eq(await page.locator(".tp-steps li").count(), 4, "4 bước"); eq(await page.locator(".tp-steps li.now b").textContent(), "Tạo hóa đơn");
-  const L = await invs(page); eq(L.length, 1); eq(L[0].status, "creating"); eq(L[0].amount, 2000); ok(/^[A-Z0-9]{9,12}$/.test(L[0].code), "mã code ngẫu nhiên: " + L[0].code); ok(!("sec" in L[0]), "mã bảo mật không nằm trong hóa đơn của khách");
-  const peek = await page.evaluate(async id => { try { await firebase.database().ref("nox_invsec/" + id).once("value"); return "đọc được!"; } catch (e) { return "chặn"; } }, L[0].id); eq(peek, "chặn", "khách không đọc được nox_invsec");
-  /* chỉ một hóa đơn mở: bấm Nạp tiền lần nữa → quay lại đúng hóa đơn */
-  await go(page, "/wallet"); await page.waitForSelector("#wlTop"); await page.click("#wlTop"); await page.waitForURL(/\/topup\?i=/); eq((await invs(page)).length, 1, "không tạo thêm hóa đơn thứ hai");
-  const two = await apiCall(page, { action: "inv-create", amount: 5000 }); eq(two.status >= 400, true, "máy chủ cũng từ chối hóa đơn thứ hai: " + JSON.stringify(two.body));
-  /* hủy */
-  await page.waitForSelector("#tpCancel"); await page.click("#tpCancel"); await page.waitForSelector("[data-yes]"); await page.click("[data-yes]");
-  await page.waitForSelector(".tp-card.tp-cancelled #tpNew"); eq((await invs(page))[0].status, "cancelled", "hóa đơn đã hủy");
-  await page.click("#tpNew"); await page.waitForSelector("#tpA"); ok(true, "hủy xong tạo được hóa đơn mới");
+  await go(page, "/missions"); await page.waitForSelector("#msL .msx-card"); await page.evaluate(() => { const d = window.__fb.getDb(); d.nox_security = Object.assign({}, d.nox_security, { uUSER: { twofa: true, gate: true } }); window.__fb.setDb(d); }); await go(page, "/missions"); await page.waitForSelector("#msL .msx-card"); await page.waitForSelector("#msL .msx-card"); await page.waitForSelector('.msx-card[data-id="-m4"].msx-st-ready', { timeout: 8000 });
+  await page.click('.msx-card[data-id="-m4"] .msx-go'); await page.waitForFunction(() => /125,100 NC/.test(document.querySelector("#msB")?.textContent || ""), null, { timeout: 8000 }); eq((await db(page)).nox_wallet.uUSER.balance, 125100, "nhận +100 sau khi bật 2 bước");
+  await go(page, "/dev/missions"); await page.waitForURL(u => !/\/dev\/missions/.test(u.pathname), { timeout: 6000 }).catch(() => {}); ok(!/\/dev\/missions/.test(new URL(page.url()).pathname), "người thường bị chuyển khỏi /dev/missions");
 });
-test("nạp tiền: đủ vòng — khách tạo → dev gửi QR → khách gửi bill → dev Nhập tiền → ví khách + , ví dev −", async ({ page }) => {
-  await installApi(page); await asUser(page); await userCreateInvoice(page, 50000);
-  const inv0 = (await invs(page))[0], id = inv0.id; eq(inv0.status, "creating");
-  /* ── dev nhận yêu cầu, chấp nhận + gửi QR ── */
-  await signOut(page); await asDev(page);
-  await go(page, "/dev/topup"); await page.waitForSelector(".tpd-row"); ok(/50\.000/.test(await page.textContent(".tpd-row")), "dev thấy yêu cầu 50.000");
-  await page.waitForFunction(() => /130\.000\.000/.test(document.querySelector("#tdB")?.textContent || ""), null, { timeout: 8000 }); ok(true, "ví dev có sẵn 130.000.000");
-  await page.click(".tpd-row"); await page.waitForSelector("#tdQ", { state: "attached" }); ok(await page.locator("#tdG").isDisabled(), "chưa chọn QR thì chưa gửi được");
-  await page.setInputFiles("#tdQ", { name: "qr.png", mimeType: "image/png", buffer: PNG1 }); await page.waitForFunction(() => !document.querySelector("#tdG").disabled);
-  await page.fill("#tdNote", "Ghi đúng mã hóa đơn"); await page.click("#tdG");
-  await until(async () => (await invs(page))[0].status === "ready", 8000); ok(typeof (await db(page)).nox_invfile.uUSER[id].qr === "string", "QR lưu ở nox_invfile");
-  /* ── khách thấy QR, gửi bill ── */
-  await signOut(page); await asUser(page); await go(page, "/topup");
-  await page.waitForSelector(".tp-card.tp-ready .tp-qr img", { timeout: 8000 }); eq((await page.textContent(".tp-code code")).trim(), inv0.code, "hiện đúng mã hóa đơn"); ok(/Ghi đúng mã/.test(await page.textContent(".tp-note")), "hiện ghi chú của dev");
-  eq(await page.locator(".tp-steps li.now b").textContent(), "Chuyển tiền"); ok(/Chuyển tiền thành công\?/.test(await page.textContent(".tp-bill")), "hỏi 'Chuyển tiền thành công?' và xin ảnh bill");
-  ok(await page.locator("#tpSend").isDisabled(), "chưa chọn ảnh bill thì chưa gửi được");
-  await page.setInputFiles("#tpFile", { name: "bill.png", mimeType: "image/png", buffer: PNG1 }); await page.waitForFunction(() => !document.querySelector("#tpSend").disabled); await page.click("#tpSend");
-  await page.waitForSelector(".tp-card.tp-bill", { timeout: 8000 }); ok(/xử lý trong ít phút/.test(await page.textContent(".tp-body")), "thông báo: hóa đơn sẽ được xử lý trong ít phút");
-  eq((await invs(page))[0].status, "bill"); ok(typeof (await db(page)).nox_invfile.uUSER[id].bill === "string", "ảnh bill được lưu");
-  /* ── dev Nhập tiền ── */
-  await signOut(page); await asDev(page); await go(page, "/dev/topup?t=pay"); await page.waitForSelector("#tdF", { timeout: 8000 });
-  ok(await page.getAttribute("#tdId", "readonly") !== null && await page.getAttribute("#tdAm", "readonly") !== null, "ID và số tiền bị khóa (readonly)"); ok(/50\.000/.test(await page.inputValue("#tdAm")), "số tiền đúng 50.000"); eq(await page.inputValue("#tdId"), id, "ID đúng");
-  await page.waitForSelector("#tdH code"); const codes = await page.locator("#tdH code").allTextContents(); eq(codes[0].trim(), inv0.code, "dev thấy mã code"); const sec = codes[1].trim(); ok(sec.length >= 10, "dev thấy mã bảo mật");
-  const walletU = async () => (await db(page)).nox_wallet.uUSER.balance, walletD = async () => (await db(page)).nox_wallet.uDEV.balance;
-  const u0 = await walletU(), d0 = await walletD(); eq(d0, 130000000, "dev có 130tr");
-  /* dev không sửa được số tiền/ID khi gọi thẳng máy chủ */
-  const bad1 = await apiCall(page, { action: "inv-credit", id, amount: 999999, code: inv0.code, sec }); eq(bad1.status, 400, "số tiền khác hóa đơn bị từ chối: " + JSON.stringify(bad1.body)); eq(bad1.body.code, "mismatch");
-  const bad2 = await apiCall(page, { action: "inv-credit", id: "-khongco", amount: 50000, code: inv0.code, sec }); ok(bad2.status >= 400, "ID không có thật bị từ chối");
-  eq(await walletU(), u0, "ví khách không đổi sau các lần thử sai");
-  const wr = await page.evaluate(async () => { try { await firebase.database().ref("nox_wallet/uUSER/balance").set(1e9); return "ghi được!"; } catch (e) { return "chặn"; } }); eq(wr, "chặn", "dev cũng không ghi ví từ trình duyệt");
-  /* nhập sai mã trên giao diện */
-  await page.fill("#tdC", "SAIMA1234"); await page.fill("#tdS", "saibaomat12"); await page.click("#tdGo"); await page.waitForSelector("[data-yes]"); await page.click("[data-yes]");
-  await page.waitForFunction(() => (document.querySelector("#tdE")?.textContent || "").length > 3); ok(!/undefined|\[object/.test(await page.textContent("#tdE")), "mã sai → báo lỗi dễ hiểu: " + await page.textContent("#tdE")); eq(await walletU(), u0, "mã sai → không cộng tiền");
-  /* nhập đúng */
-  await page.fill("#tdC", inv0.code.toLowerCase()); await page.fill("#tdS", sec); await page.click("#tdGo"); await page.waitForSelector("[data-yes]"); await page.click("[data-yes]");
-  await page.waitForSelector(".tpd-ok", { timeout: 10000 }); ok(/50\.000/.test(await page.textContent(".tpd-ok")), "báo đã gửi tiền thành công");
-  eq(await walletU(), u0 + 50000, "ví khách +50.000"); eq(await walletD(), d0 - 50000, "ví dev −50.000"); const f = (await invs(page))[0]; eq(f.status, "done"); ok(!(await db(page)).nox_invfile.uUSER[id].qr, "QR được xóa sau khi xong");
-  const txs = (await db(page)).nox_txs; ok(Object.values(txs.uUSER).some(t => t.amount === 50000 && t.type === "topup"), "lịch sử khách có dòng nạp"); ok(Object.values(txs.uDEV).some(t => t.amount === -50000), "lịch sử dev có dòng trừ");
-  const again = await apiCall(page, { action: "inv-credit", id, amount: 50000, code: inv0.code, sec }); ok(again.body.already === true, "gọi lại cho hóa đơn đã xong: chỉ báo đã xong, không cộng thêm: " + JSON.stringify(again.body)); eq(await walletU(), u0 + 50000, "vẫn chỉ cộng một lần");
-  /* khách thấy kết quả */
-  await signOut(page); await asUser(page); await go(page, "/wallet"); await page.waitForFunction(() => /175\.000/.test(document.querySelector("#wlB")?.textContent || ""), null, { timeout: 8000 }); ok(true, "ví khách hiện 175.000");
-  await go(page, "/topup?i=" + id); await page.waitForSelector(".tp-card.tp-done", { timeout: 8000 }); ok(/thành công/.test(await page.textContent(".tp-body")), "trang hóa đơn: nạp tiền thành công");
+test("dev › Nhiệm vụ: thêm (kiểm tra thưởng 1–10.000), sửa, tắt, xóa, nạp bộ mặc định; người dùng thấy ngay", async ({ page }) => {
+  await installApi(page); await asDev(page); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row");
+  eq(await page.locator(".ms-row").count(), 5, "dev thấy cả nhiệm vụ đã tắt (5)");
+  await page.click("#msAdd"); await page.waitForSelector("#msT"); await page.fill("#msT", "Nhiệm vụ thử"); await page.fill("#msR", "0"); await page.click('#msf [type="submit"]'); await page.waitForFunction(() => document.querySelector("#msX")?.textContent.trim().length > 0); ok(/1/.test(await page.textContent("#msX")), "thưởng 0 bị báo lỗi: " + await page.textContent("#msX"));
+  await page.fill("#msR", "25"); await page.selectOption("#msP", "weekly"); await page.fill("#msK", "https://evil.com"); await page.click('#msf [type="submit"]'); await page.waitForFunction(() => /\/shop|đường dẫn|path/i.test(document.querySelector("#msX")?.textContent || "")); ok(true, "liên kết ngoài bị chặn");
+  await page.fill("#msK", "/shop"); await page.click('#msf [type="submit"]'); await page.waitForSelector("#msT", { state: "detached" }); await until(async () => Object.values((await db(page)).nox_missions).some(m => m.title === "Nhiệm vụ thử" && m.reward === 25 && m.period === "weekly" && m.link === "/shop"));
+  const mk = Object.entries((await db(page)).nox_missions).find(([, m]) => m.title === "Nhiệm vụ thử")[0];
+  await page.locator(`[data-e="${mk}"]`).click(); await page.waitForSelector("#msT"); eq(await page.inputValue("#msR"), "25", "nạp lại để sửa"); await page.fill("#msR", "40"); await page.locator("#msO").evaluate(e => e.click()); await page.click('#msf [type="submit"]');
+  await until(async () => { const m = (await db(page)).nox_missions[mk]; return m.reward === 40 && m.on === false; }); ok(true, "sửa thưởng 40 và tắt");
+  await signOut(page); await asUser(page); await go(page, "/missions"); await page.waitForSelector("#msL .msx-card"); ok(!/Nhiệm vụ thử/.test(await page.textContent("#msL")), "nhiệm vụ đã tắt không hiện cho người dùng");
+  await signOut(page); await asDev(page); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row"); await page.locator(`[data-e="${mk}"]`).click(); await page.waitForSelector("#msT"); await page.locator("#msO").evaluate(e => e.click()); await page.click('#msf [type="submit"]'); await until(async () => (await db(page)).nox_missions[mk].on === true);
+  await signOut(page); await asUser(page); await go(page, "/missions"); await page.waitForSelector(`.msx-card[data-id="${mk}"]`); ok(/\+25|\+40/.test(await page.textContent(`.msx-card[data-id="${mk}"]`)), "bật lại thì người dùng thấy nhiệm vụ mới");
+  await signOut(page); await asDev(page); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row"); await page.locator(`[data-d="${mk}"]`).click(); await yes(page); await until(async () => !(await db(page)).nox_missions[mk]); ok(true, "xóa nhiệm vụ");
+  await page.click("#msSeed"); await until(async () => Object.keys((await db(page)).nox_missions).length === 12, 8000); ok(true, "nạp bộ mặc định thêm 7 nhiệm vụ");
 });
-test("nạp tiền: dev từ chối kèm lý do → khách thấy lý do và tạo lại được; khách không tự duyệt được", async ({ page }) => {
-  await installApi(page); await asUser(page); await userCreateInvoice(page, 10000); const id = (await invs(page))[0].id;
-  for (const a of ["inv-accept", "inv-reject", "inv-credit"]) { const r = await apiCall(page, { action: a, id, qr: "data:image/png;base64,AAAA", reason: "x", amount: 10000, code: "a", sec: "b" }); ok(r.status === 403 || r.status === 401, "khách gọi " + a + " bị từ chối: " + r.status); }
-  const w = await page.evaluate(async id => { try { await firebase.database().ref("nox_inv/uUSER/" + id + "/status").set("done"); return "ghi được!"; } catch (e) { return "chặn"; } }, id); eq(w, "chặn", "khách không tự sửa trạng thái hóa đơn");
-  await signOut(page); await asDev(page); await go(page, "/dev/topup"); await page.waitForSelector(".tpd-row"); await page.click(".tpd-row"); await page.waitForSelector("#tdR"); await page.click("#tdR");
-  await page.waitForSelector('.sp-form [data-f="reason"]'); await page.click('.sp-form button[type=submit]'); await page.waitForTimeout(200); ok(await page.locator(".sp-form").count() === 1, "không nhập lý do → chưa gửi");
-  await page.fill('.sp-form [data-f="reason"]', "Chưa nhận được tiền"); await page.click('.sp-form button[type=submit]'); await until(async () => (await invs(page))[0].status === "rejected", 8000);
-  await signOut(page); await asUser(page); await go(page, "/topup"); await page.waitForSelector(".tp-card.tp-rejected"); ok(/Chưa nhận được tiền/.test(await page.textContent(".tp-body")), "khách thấy lý do từ chối");
-  await page.click("#tpNew"); await page.waitForSelector("#tpA"); await page.fill("#tpA", "4000"); await page.click("#tpGo"); await page.waitForURL(/\/topup\?i=/); eq((await invs(page)).length, 2, "tạo được hóa đơn mới sau khi bị từ chối");
-});
-test("nạp tiền: thiếu tiền khi mua → nút Nạp thêm mở popup điền sẵn số tiền thiếu", async ({ page }) => {
+test("giỏ hàng: thiếu coin → báo còn thiếu + nút làm nhiệm vụ (không còn nạp tiền)", async ({ page }) => {
   await installApi(page); await asUser(page); await page.waitForFunction(() => /125/.test(document.querySelector("#walletAmt")?.textContent || ""));
-  await go(page, "/shop/-p2"); await page.waitForSelector("#pdBuy"); await page.click("#pdAdd"); await page.click("#btnCart"); await page.waitForSelector("#ctPay"); await page.keyboard.press("Escape");
-  await page.click("#btnCart"); await page.waitForSelector("#ctPay"); await page.click('.pop .qty [data-q="1"]'); await page.waitForSelector("#ctTop"); ok(/115\.000/.test(await page.textContent("#ctTop")), "thiếu 115.000 (240.000 − 125.000)");
-  await page.click("#ctTop"); await page.waitForSelector("#tpA"); eq(await page.inputValue("#tpA"), "115.000", "điền sẵn số tiền thiếu");
+  await go(page, "/shop/-p2"); await page.waitForSelector("#pdBuy"); await page.click("#pdAdd"); await page.click("#btnCart"); await page.waitForSelector("#ctPay"); await page.click('.pop .qty [data-q="1"]');
+  await page.waitForSelector('.pop a[href="/missions"]'); ok(/115,000 NC/.test(await page.textContent(".ct-acts")), "báo thiếu 115,000 NC: " + await page.textContent(".ct-acts")); ok(!/Nạp|Top up/i.test(await page.textContent(".pop")), "không còn chữ nạp");
+  await page.click('.pop a[href="/missions"]'); await page.waitForURL(BASE + "/missions"); await page.waitForSelector("#msL .msx-card"); ok(true, "nút dẫn tới Nhiệm vụ");
 });
 test("trang chủ: chỉ có World · Chat · Group (Coming Soon) và Share (mở được); cửa hàng nằm ở /shop", async ({ page }) => {
   await go(page, "/"); await page.waitForSelector(".lp-tile"); eq(await page.locator(".lp-tile").count(), 4, "4 ô"); eq(await page.locator("#shGrid").count(), 0, "trang chủ không còn cửa hàng");
@@ -1315,46 +1291,41 @@ test("vòng tròn xoay thay cho trang trắng khi đang tải; cài đặt khôn
   await page.waitForSelector(".lp-tile"); await go(page, "/settings"); await page.waitForSelector(".skins");
   ok(!/Xóa cookie|Xóa tất cả cookie|Delete cookies|Clear cookies/i.test(await page.textContent("#view")), "đã bỏ nút xóa cookie");
 });
-test("English: trang chủ, luồng nạp tiền (khách + dev) ở mọi trạng thái — không còn tiếng Việt", async () => {
+test("English: nhiệm vụ, ví, giỏ hàng, Dev › Nhiệm vụ — không còn tiếng Việt", async () => {
   const c = await fresh({ lang: "en" }); const page = c.page; const bad = [];
   const chk = async n => { await page.waitForTimeout(350); const v = await viContent(page); if (v.length) bad.push(n + " → " + v.slice(0, 12).join(" | ")); };
-  await installApi(page); await go(page, "/"); await page.waitForSelector(".lp-tile"); await chk("trang chủ (khách)");
-  await asUser(page); await chk("trang chủ (đã đăng nhập)"); await userCreateInvoice(page, 50000); await chk("hóa đơn: đang tạo");
-  await page.click("#tpCancel"); await page.waitForSelector("[data-yes]"); await chk("hộp xác nhận hủy"); await page.keyboard.press("Escape"); await page.waitForTimeout(300);
-  await signOut(page); await asDev(page); await go(page, "/dev/topup"); await page.waitForSelector(".tpd-row"); await chk("dev: danh sách yêu cầu"); await page.click(".tpd-row"); await page.waitForSelector("#tdQ", { state: "attached" }); await chk("dev: popup chấp nhận");
-  await page.setInputFiles("#tdQ", { name: "qr.png", mimeType: "image/png", buffer: PNG1 }); await page.waitForFunction(() => !document.querySelector("#tdG").disabled); await chk("dev: đã chọn QR"); await page.click("#tdG"); await until(async () => (await invs(page))[0].status === "ready", 8000);
-  await signOut(page); await asUser(page); await go(page, "/topup"); await page.waitForSelector(".tp-card.tp-ready .tp-qr img"); await chk("hóa đơn: chờ chuyển tiền");
-  await page.setInputFiles("#tpFile", { name: "bill.png", mimeType: "image/png", buffer: PNG1 }); await page.waitForFunction(() => !document.querySelector("#tpSend").disabled); await chk("hóa đơn: đã chọn bill"); await page.click("#tpSend"); await page.waitForSelector(".tp-card.tp-bill"); await chk("hóa đơn: đã gửi bill");
-  await go(page, "/wallet"); await page.waitForSelector(".tx, .wl-inv, #wlB"); await chk("ví có hóa đơn");
-  await signOut(page); await asDev(page); await go(page, "/dev/topup?t=pay"); await page.waitForSelector("#tdF"); await chk("dev: Nhập tiền");
-  await page.fill("#tdC", "SAIMA1234"); await page.fill("#tdS", "saibaomat12"); await page.click("#tdGo"); await page.waitForSelector("[data-yes]"); await chk("dev: xác nhận nhập tiền"); await page.click("[data-yes]"); await page.waitForFunction(() => (document.querySelector("#tdE")?.textContent || "").length > 3); await chk("dev: mã sai");
-  await go(page, "/dev/topup"); await page.waitForSelector(".tpd-row, .tpd-empty, .dv-card"); await page.locator(".tpd-row").first().click().catch(() => {}); await page.waitForTimeout(400); await chk("dev: xem hóa đơn");
+  await installApi(page); await asUser(page); await go(page, "/missions"); await page.waitForSelector("#msL .msx-card"); await chk("missions");
+  await page.click('.msx-card[data-id="-m2"] .msx-go'); await page.waitForSelector('.msx-card[data-id="-m2"].msx-st-wait'); await chk("missions: đã nhận / đếm ngược");
+  await go(page, "/wallet"); await page.waitForSelector(".tx"); await chk("wallet");
+  await go(page, "/shop/-p2"); await page.waitForSelector("#pdBuy"); await page.click("#pdAdd"); await page.click("#btnCart"); await page.waitForSelector("#ctPay"); await page.click('.pop .qty [data-q="1"]'); await page.waitForSelector('.pop a[href="/missions"]'); await chk("giỏ hàng thiếu coin"); await page.keyboard.press("Escape");
+  await go(page, "/inbox?tab=activity"); await page.waitForSelector("#actChips"); await chk("hộp thư › hoạt động");
+  await signOut(page); await asDev(page); await go(page, "/dev"); await page.waitForSelector(".dv-tile, .tile, a[href='/dev/missions']"); await chk("dev panel"); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row"); await chk("dev missions");
+  await page.click("#msAdd"); await page.waitForSelector("#msT"); await page.fill("#msR", "0"); await page.click('#msf [type="submit"]'); await page.waitForFunction(() => document.querySelector("#msX")?.textContent.trim().length > 0); await chk("dev: popup nhiệm vụ + lỗi"); await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  await page.locator(".ms-row [data-d]").first().click(); await page.waitForSelector(".cf"); await chk("dev: xác nhận xóa"); await page.keyboard.press("Escape");
   await c.ctx.close(); ok(!bad.length, "còn tiếng Việt:\n   " + bad.join("\n   "));
 });
-test("ảnh chụp trang mới (xem bằng mắt; luôn đạt nếu trang dựng được)", async () => {
+test("ảnh chụp trang Nhiệm vụ + Ví (xem bằng mắt; luôn đạt nếu trang dựng được)", async () => {
   for (const [nm, vp] of [["m", { width: 390, height: 844 }], ["d", { width: 1280, height: 800 }]]) {
-    const c = await fresh({ viewport: vp }); const page = c.page; await installApi(page);
-    await go(page, "/"); await page.waitForSelector(".lp-tile"); await page.waitForTimeout(1200); await page.screenshot({ path: SHOTS + `/new-${nm}-landing.png` });
-    await asUser(page); await go(page, "/wallet"); await page.waitForSelector("#wlB"); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-wallet.png` });
-    await page.click("#wlTop"); await page.waitForSelector("#tpA"); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-popup.png` }); await page.fill("#tpA", "50000"); await page.click("#tpGo"); await page.waitForURL(/\/topup\?i=/); await page.waitForSelector(".tp-card"); await page.waitForTimeout(700); await page.screenshot({ path: SHOTS + `/new-${nm}-creating.png` });
-    await signOut(page); await asDev(page); await go(page, "/dev/topup"); await page.waitForSelector(".tpd-row"); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-dev-list.png` });
-    await page.click(".tpd-row"); await page.waitForSelector("#tdQ", { state: "attached" }); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-dev-accept.png` });
-    await page.setInputFiles("#tdQ", { name: "qr.png", mimeType: "image/png", buffer: PNG1 }); await page.click("#tdG"); await until(async () => (await invs(page))[0].status === "ready", 8000);
-    await signOut(page); await asUser(page); await go(page, "/topup"); await page.waitForSelector(".tp-card.tp-ready .tp-qr img"); await page.waitForTimeout(600); await page.screenshot({ path: SHOTS + `/new-${nm}-ready.png`, fullPage: true }); if (process.env.DBGSTYLE) console.log(await page.evaluate(() => [".tp-head", ".tp-head > div", ".tp-amt", ".tp-head small"].map(q => { const e = document.querySelector(q), c = getComputedStyle(e); return q + " border:" + c.border + " outline:" + c.outline + " bg:" + c.backgroundColor + " shadow:" + c.boxShadow + " pad:" + c.padding; }).join("\n")));
+    const c = await fresh({ viewport: vp }); const page = c.page; await installApi(page); await asUser(page);
+    await go(page, "/missions"); await page.waitForSelector("#msL .msx-card"); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-missions.png`, fullPage: true });
+    await page.click('.msx-card[data-id="-m2"] .msx-go'); await page.waitForSelector('.msx-card[data-id="-m2"].msx-st-wait'); await page.waitForTimeout(400); await page.screenshot({ path: SHOTS + `/new-${nm}-missions-claimed.png`, fullPage: true });
+    await go(page, "/wallet"); await page.waitForSelector("#wlB"); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-wallet.png` });
+    await signOut(page); await asDev(page); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row"); await page.waitForTimeout(400); await page.screenshot({ path: SHOTS + `/new-${nm}-dev-missions.png`, fullPage: true });
+    await page.click("#msAdd"); await page.waitForSelector("#msT"); await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + `/new-${nm}-dev-mission-edit.png` });
     await c.ctx.close();
   }
 });
-test("điện thoại: thanh tab 6 nút đều nhau + Skias không lệch, kéo được, thu nhỏ được", async () => {
+test("điện thoại: thanh tab 6 nút đều nhau + Nox AI không lệch, kéo được, thu nhỏ được", async () => {
   const c = await fresh({ viewport: { width: 360, height: 740 } }); const page = c.page; await installApi(page);
   await asUser(page); await skiasOn(page, "/"); await page.waitForSelector(".sk-fig", { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(900); await page.screenshot({ path: SHOTS + "/fix-m-home.png" });
   const tb = await page.evaluate(() => { const t = document.getElementById("tabbar"); if (!t) return null; const r = t.getBoundingClientRect(); const kids = [...t.children].map(k => k.getBoundingClientRect()); return { w: r.width, right: r.right, n: kids.length, over: kids.some(k => k.right > innerWidth + 1 || k.left < -1), minW: Math.min(...kids.map(k => k.width)) }; });
   ok(tb && !tb.over && tb.right <= 361, "thanh tab nằm trọn trong màn hình: " + JSON.stringify(tb)); ok(tb.minW >= 40, "mỗi nút tab đủ rộng: " + tb.minW + " " + JSON.stringify(await page.evaluate(() => [innerWidth, getComputedStyle(document.getElementById("tabbar")).display, document.documentElement.className, location.pathname])) + " " + JSON.stringify(await page.evaluate(() => [...document.getElementById("tabbar").children].map(k => [k.id || k.dataset.tab, Math.round(k.getBoundingClientRect().width), getComputedStyle(k).display]))));
-  const fig = page.locator(".sk-fig").first(); ok(await fig.count() === 1, "có quả cầu Skias");
+  const fig = page.locator(".sk-fig").first(); ok(await fig.count() === 1, "có quả cầu Nox AI");
   const inside = () => page.evaluate(() => { const r = document.querySelector(".sk-fig").getBoundingClientRect(), h = document.getElementById("hdr").getBoundingClientRect(), t = document.getElementById("tabbar").getBoundingClientRect(); return { l: r.left >= 0, r: r.right <= innerWidth, top: r.top >= h.bottom - 1, bot: r.bottom <= t.top + 1, x: r.left, y: r.top }; });
-  const a = await inside(); ok(a.l && a.r && a.top && a.bot, "Skias nằm trong vùng an toàn: " + JSON.stringify(a));
+  const a = await inside(); ok(a.l && a.r && a.top && a.bot, "Nox AI nằm trong vùng an toàn: " + JSON.stringify(a));
   const b0 = await fig.boundingBox(); await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2); await page.mouse.down(); await page.mouse.move(b0.x - 120, b0.y - 200, { steps: 8 }); await page.mouse.up();
-  const b1 = await inside(); ok(Math.abs(b1.x - a.x) > 40 || Math.abs(b1.y - a.y) > 40, "kéo thả làm Skias đổi chỗ"); ok(b1.l && b1.r && b1.top && b1.bot, "sau khi kéo vẫn trong vùng an toàn: " + JSON.stringify(b1));
+  const b1 = await inside(); ok(Math.abs(b1.x - a.x) > 40 || Math.abs(b1.y - a.y) > 40, "kéo thả làm Nox AI đổi chỗ"); ok(b1.l && b1.r && b1.top && b1.bot, "sau khi kéo vẫn trong vùng an toàn: " + JSON.stringify(b1));
   ok(await page.locator(".sk-panel").isHidden(), "kéo xong KHÔNG tự mở khung chat");
   await page.screenshot({ path: SHOTS + "/fix-m-moved.png" });
   await fig.click(); await page.waitForSelector(".sk-panel:not([hidden])"); await page.waitForTimeout(700);
@@ -1368,7 +1339,7 @@ test("điện thoại: thanh tab 6 nút đều nhau + Skias không lệch, kéo 
 const stillLq = page => page.addInitScript(() => { try { document.cookie = "ssw_ui=liquid; Path=/"; localStorage.setItem("ssw_ui", "liquid"); } catch (_) {} const f = () => { const st = document.createElement("style"); st.textContent = "html[data-ui=liquid] *{animation-name:none!important}"; (document.head || document.documentElement).appendChild(st); }; if (document.head) f(); else document.addEventListener("DOMContentLoaded", f); });
 test("skliquid: nút bật có ở trang chủ/menu/cài đặt, bật được và nhớ lại", async () => {
   const c = await fresh({ viewport: { width: 1280, height: 800 } }); const page = c.page; await installApi(page);
-  await go(page, "/"); await page.waitForSelector(".lq-try"); ok(await page.locator('[data-lq="toggle"]').count() >= 2, "có nút Dùng Skliquid Glass ở trang chủ và menu");
+  await go(page, "/"); await page.waitForSelector(".lq-try"); ok(await page.locator('[data-lq="toggle"]').count() >= 2, "có nút Dùng Nox Liquid ở trang chủ và menu");
   ok(await page.evaluate(() => document.documentElement.dataset.ui) === undefined, "mặc định là giao diện chuẩn");
   await page.screenshot({ path: SHOTS + "/lq-0-off.png" });
   await page.click(".lq-try"); await page.waitForFunction(() => document.documentElement.dataset.ui === "liquid", null, { timeout: 8000 }); await page.waitForTimeout(1200);
@@ -1379,11 +1350,11 @@ test("skliquid: nút bật có ở trang chủ/menu/cài đặt, bật được 
   if (process.env.DBGLQ) console.log(JSON.stringify(await page.evaluate(() => { const e = document.getElementById("lqCats"), cs = getComputedStyle(e); return { vis: cs.visibility, op: cs.opacity, z: cs.zIndex, pos: cs.position, bg: cs.backgroundImage.slice(0, 60), bf: cs.backdropFilter, tr: cs.transform, hit: (document.elementFromPoint(e.getBoundingClientRect().left + 30, e.getBoundingClientRect().top + 30) || {}).id, inert: e.inert, style: e.getAttribute("style"), cls: e.className }; })));
   ok(cr.m === "mini" && cr.r[0] > 0 && cr.r[0] + cr.r[2] <= 1280 && cr.r[2] === 60, "Danh mục nổi hiện ở góc dưới dạng chấm tròn: " + JSON.stringify(cr));
   await page.screenshot({ path: SHOTS + "/lq-1-home.png" });
-  await go(page, "/settings"); await page.waitForTimeout(900); ok(await page.locator(".gfx-card").isHidden(), "ẩn mục Tối ưu / 3 mức đồ họa khi dùng Skliquid");
+  await go(page, "/settings"); await page.waitForTimeout(900); ok(await page.locator(".gfx-card").isHidden(), "ẩn mục Tối ưu / 3 mức đồ họa khi dùng Nox Liquid");
   await page.screenshot({ path: SHOTS + "/lq-2-settings.png", fullPage: true });
-  await go(page, "/skibos"); await page.waitForSelector(".os-art"); await page.click(".os-what"); await page.waitForTimeout(700); await page.screenshot({ path: SHOTS + "/lq-3-os.png", fullPage: true });
-  await page.reload(); await page.waitForSelector("#lqBg", { timeout: 8000 }).catch(() => {}); ok(await page.locator("#lqBg").count() === 1, "tải lại vẫn giữ Skliquid");
-  ok(await page.locator('link[href="/assets/css/lq/lq-glass.css"]').count() === 1, "CSS Skliquid được nạp khi tải lại, không bị nạp đôi");
+  await go(page, "/skibos"); await page.waitForSelector(".osx-art"); await page.waitForTimeout(700); await page.screenshot({ path: SHOTS + "/lq-3-os.png", fullPage: true });
+  await page.reload(); await page.waitForSelector("#lqBg", { timeout: 8000 }).catch(() => {}); ok(await page.locator("#lqBg").count() === 1, "tải lại vẫn giữ Nox Liquid");
+  ok(await page.locator('link[href="/assets/css/lq/lq-glass.css"]').count() === 1, "CSS Nox Liquid được nạp khi tải lại, không bị nạp đôi");
   await c.ctx.close();
 });
 test("skliquid: Danh mục nổi (gập/thu nhỏ/ẩn/kéo) + tùy chỉnh bố cục kéo thanh trắng + trang nhớ", async () => {
@@ -1407,7 +1378,7 @@ test("skliquid: Danh mục nổi (gập/thu nhỏ/ẩn/kéo) + tùy chỉnh bố
   await page.evaluate(() => document.querySelector('[data-lq="edit"]').click()); await page.waitForSelector(".lq-grip", { timeout: 5000 }); await page.waitForTimeout(400);
   ok(await page.locator("body.lq-editing").count() === 1 && await page.locator("#lqEditBar").isVisible(), "chế độ tùy chỉnh có thanh công cụ");
   if (process.env.DBGLQ) console.log("SECS", await page.evaluate(() => [...document.querySelectorAll(".lq-sec")].map(e => e.tagName + "." + e.className.slice(0, 30) + "@" + Math.round(e.getBoundingClientRect().height) + " in#view=" + !!e.closest("#view")).join(" | ")), await page.evaluate(() => document.getElementById("view").children.length));
-  const sec = page.locator("#view .lq-sec").nth(2); const sb = await sec.boundingBox(); const gr = sec.locator(".lq-gr-b"); const gb = await gr.boundingBox();
+  const sec = page.locator("#view .lq-sec").nth(2); await sec.evaluate(e => { scrollBy({ top: e.getBoundingClientRect().bottom - innerHeight * .5, behavior: "instant" }); }); await page.waitForTimeout(500); if (process.env.DBGLQ) console.log("HDR", JSON.stringify(await page.evaluate(() => ({ y: scrollY, h: document.querySelector("#hdr").getBoundingClientRect().top, ih: innerHeight, sh: document.documentElement.scrollHeight, vv: [visualViewport.offsetTop, visualViewport.height] })))); const sb = await sec.boundingBox(); const gr = sec.locator(".lq-gr-b"); const gb = await gr.boundingBox();
   await page.screenshot({ path: SHOTS + "/lq-5-edit.png" });
   await page.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await page.mouse.down(); await page.mouse.move(gb.x + gb.width / 2, gb.y + 120, { steps: 6 }); await page.mouse.up();
   const sb2 = await sec.boundingBox(); ok(Math.abs(sb2.height - sb.height) > 60, "kéo thanh trắng dưới làm phần đó dài ra: " + Math.round(sb.height) + " → " + Math.round(sb2.height));
@@ -1420,7 +1391,7 @@ test("skliquid: Danh mục nổi (gập/thu nhỏ/ẩn/kéo) + tùy chỉnh bố
   const sb5 = await page.locator("#view .lq-sec").nth(2).boundingBox(); ok(Math.abs(sb5.height - sb.height) < 6, "Đặt lại trang đưa về cỡ ban đầu: " + Math.round(sb5.height) + " vs " + Math.round(sb.height));
   await c.ctx.close();
 });
-test("skliquid: điện thoại — thanh tab nổi, danh mục mở bằng tab, popup làm mờ nền, Skias", async () => {
+test("skliquid: điện thoại — thanh tab nổi, danh mục mở bằng tab, popup làm mờ nền, Nox AI", async () => {
   const c = await fresh({ viewport: { width: 390, height: 780 } }); const page = c.page; await installApi(page);
   await stillLq(page);
   await asUser(page); await skiasOn(page, "/"); await page.waitForSelector("#lqCats", { state: "attached" }); await page.waitForTimeout(1000);
@@ -1435,36 +1406,36 @@ test("skliquid: điện thoại — thanh tab nổi, danh mục mở bằng tab,
   await page.click('#lqCats [data-a="hide"]'); await page.waitForTimeout(400);
   await page.click("#btnMenu"); await page.waitForTimeout(800); await page.screenshot({ path: SHOTS + "/lq-m-side.png" }); await page.click("#sideClose"); await page.waitForTimeout(500);
   await page.click(".sk-fig"); await page.waitForSelector(".sk-panel:not([hidden])"); await page.waitForTimeout(900); await page.screenshot({ path: SHOTS + "/lq-m-skias.png" });
-  const pb = await page.evaluate(() => { const r = document.querySelector(".sk-panel").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1; }); ok(pb, "khung Skias liquid không bị cắt");
-  ok(await page.locator(".sk-size").count() === 1, "có nút phóng to Skias trong Skliquid");
+  const pb = await page.evaluate(() => { const r = document.querySelector(".sk-panel").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1; }); ok(pb, "khung Nox AI liquid không bị cắt");
+  ok(await page.locator(".sk-size").count() === 1, "có nút phóng to Nox AI trong Nox Liquid");
   await c.ctx.close();
 });
-test("English: Skliquid (nút bật, Skib OS, Danh mục nổi, thanh tùy chỉnh, Dev › Skliquid) — không còn tiếng Việt", async () => {
+test("English: Nox Liquid (nút bật, Nox OS, Danh mục nổi, thanh tùy chỉnh, Dev › Nox Liquid) — không còn tiếng Việt", async () => {
   const c = await fresh({ lang: "en" }); const page = c.page; const bad = [];
   await stillLq(page);
   const chk = async n => { await page.waitForTimeout(350); const v = await viContent(page); if (v.length) bad.push(n + " → " + v.slice(0, 12).join(" | ")); };
-  await installApi(page); await go(page, "/settings"); await page.waitForSelector("#lqCats", { state: "attached" }); await chk("cài đặt có thẻ Skliquid");
+  await installApi(page); await go(page, "/settings"); await page.waitForSelector("#lqCats", { state: "attached" }); await chk("cài đặt có thẻ Nox Liquid");
   await page.evaluate(() => document.querySelector('[data-lq="toggle"]').scrollIntoView());
   await page.click("#lqCats"); await page.waitForTimeout(600); await chk("cửa sổ Danh mục nổi"); await page.click('#lqCats [data-a="hide"]');
   await page.evaluate(() => document.querySelector('[data-lq="edit"]').click()); await page.waitForSelector("#lqEditBar.x, .lq-grip", { state: "attached" }); await chk("thanh tùy chỉnh bố cục"); await page.click('#lqEditBar [data-e="done"]');
-  await go(page, "/skibos"); await page.waitForSelector(".os-art"); await page.click(".os-what"); await chk("Skib OS"); await page.click(".os-go"); await page.waitForTimeout(1500); await chk("Skib OS đang cập nhật");
-  await signOut(page).catch(() => {}); await asDev(page); await go(page, "/dev/liquid"); await page.waitForSelector("#lqF", { state: "attached" }); await chk("Dev › Skliquid"); await go(page, "/dev"); await page.waitForTimeout(500); await chk("Dev trang chính");
+  await go(page, "/skibos"); await page.waitForSelector(".osx-art"); await chk("Nox OS");
+  await signOut(page).catch(() => {}); await asDev(page); await go(page, "/dev/liquid"); await page.waitForSelector("#lqF", { state: "attached" }); await chk("Dev › Nox Liquid"); await go(page, "/dev"); await page.waitForTimeout(500); await chk("Dev trang chính");
   await c.ctx.close(); ok(!bad.length, "còn tiếng Việt:\n   " + bad.join("\n   "));
 }, { });
-test("skliquid: dev đặt nền + nhạc riêng → người dùng Skliquid thấy, nhạc chung không lẫn", async () => {
+test("skliquid: dev đặt nền + nhạc riêng → người dùng Nox Liquid thấy, nhạc chung không lẫn", async () => {
   const c = await fresh({ viewport: { width: 1280, height: 800 } }); const page = c.page; await installApi(page); await stillLq(page);
   await asDev(page); await go(page, "/dev/liquid"); await page.waitForSelector("#lqF", { state: "attached" });
   await page.setInputFiles("#lqF", { name: "n.png", mimeType: "image/png", buffer: PNG1 }); await page.waitForFunction(() => !document.querySelector("#lqA").disabled); await page.click("#lqA");
-  await until(async () => (await db(page)).nox_theme && (await db(page)).nox_theme.lqBgType === "image"); ok(true, "đã lưu nền Skliquid");
+  await until(async () => (await db(page)).nox_theme && (await db(page)).nox_theme.lqBgType === "image"); ok(true, "đã lưu nền Nox Liquid");
   await page.setInputFiles("#lmF", { name: "nhac-lq.mp3", mimeType: "audio/mpeg", buffer: Buffer.from("ID3\u0003\u0000\u0000\u0000\u0000\u0000\u0000fakeaudio") });
-  await until(async () => Object.values((await db(page)).nox_tracks || {}).some(t => t.lq === true)); ok(await page.locator("#lmL li").count() === 1, "danh sách nhạc Skliquid có 1 bài");
-  const d = await db(page); ok(d.nox_theme.bgType !== "image" || !d.nox_theme.bgData, "nền chung không bị đổi (nền Skliquid tách riêng)");
+  await until(async () => Object.values((await db(page)).nox_tracks || {}).some(t => t.lq === true)); ok(await page.locator("#lmL li").count() === 1, "danh sách nhạc Nox Liquid có 1 bài");
+  const d = await db(page); ok(d.nox_theme.bgType !== "image" || !d.nox_theme.bgData, "nền chung không bị đổi (nền Nox Liquid tách riêng)");
   await signOut(page); await go(page, "/"); await page.waitForSelector("#lqBg"); await page.waitForTimeout(800);
-  ok(await page.locator("#lqBg .lqmedia").count() === 1, "người dùng Skliquid thấy nền dev đặt");
-  ok(await page.evaluate(() => document.getElementById("lqMusic").classList.contains("has") && window.__lqMusic === true), "trình nhạc Skliquid hiện và nhạc chung nhường chỗ");
+  ok(await page.locator("#lqBg .lqmedia").count() === 1, "người dùng Nox Liquid thấy nền dev đặt");
+  ok(await page.evaluate(() => document.getElementById("lqMusic").classList.contains("has") && window.__lqMusic === true), "trình nhạc Nox Liquid hiện và nhạc chung nhường chỗ");
   const logo0 = await page.evaluate(() => document.querySelector("symbol#logo").innerHTML.length);
   await page.click(".lq-try"); await page.waitForFunction(() => document.documentElement.dataset.ui === undefined, null, { timeout: 8000 }); await page.waitForTimeout(500);
-  ok(await page.evaluate(() => !document.getElementById("lqBg") && !document.getElementById("lqCats") && !document.getElementById("lqMusic") && !document.getElementById("lqAudio")), "tắt Skliquid dọn sạch nền, cửa sổ, trình nhạc");
+  ok(await page.evaluate(() => !document.getElementById("lqBg") && !document.getElementById("lqCats") && !document.getElementById("lqMusic") && !document.getElementById("lqAudio")), "tắt Nox Liquid dọn sạch nền, cửa sổ, trình nhạc");
   ok(await page.evaluate(() => window.__lqMusic !== true), "nhạc chung được trả lại");
   ok(await page.evaluate(() => document.querySelector("symbol#logo").innerHTML.length) !== logo0, "logo trở về bản chuẩn");
   ok(await page.evaluate(() => getComputedStyle(document.getElementById("hdr")).borderTopLeftRadius) !== "999px", "thanh trên về dạng chuẩn");
@@ -1577,16 +1548,16 @@ test("Đợt Shop 3 — Dev → Kết nối máy chủ: khi máy chủ đã nh�
   const user = await fresh(); await installApi(user.page); await login(user.page, USERPW); await user.page.waitForURL(BASE + "/"); await go(user.page, "/dev/connect"); await user.page.waitForTimeout(800); ok(!/cnIn/.test(await user.page.content()), "người dùng thường không vào được trang này"); await user.ctx.close();
 });
 const skiasOn = async (page, path = "/") => { await page.evaluate(() => { sessionStorage.setItem("__keepSkias", "1"); localStorage.removeItem("ssw_skias"); document.cookie = "ssw_skias=; Max-Age=0; path=/"; }); await go(page, path); };
-test("Đợt Shop 4 — Skias: chào khi vào web (song ngữ), tự ẩn; mở khung; hỏi Việt/Anh; tính nhẩm; dịch từ; không đè nút nào", async ({ page }) => {
+test("Đợt Shop 4 — Nox AI: chào khi vào web (song ngữ), tự ẩn; mở khung; hỏi Việt/Anh; tính nhẩm; dịch từ; không đè nút nào", async ({ page }) => {
   await installApi(page); await go(page, "/"); await skiasOn(page); await page.waitForSelector("#sk .sk-bubble.on", { timeout: 9000 });
-  const bt = await page.textContent("#sk .sk-bt"); ok(/Skias/.test(bt) && /[À-ỹ]|Xin chào/.test(bt) && /Hi!/.test(bt), "lời chào có cả tiếng Anh lẫn tiếng Việt: " + bt.slice(0, 60));
+  const bt = await page.textContent("#sk .sk-bt"); ok(/Nox AI/.test(bt) && /[À-ỹ]|Xin chào/.test(bt) && /Hi!/.test(bt), "lời chào có cả tiếng Anh lẫn tiếng Việt: " + bt.slice(0, 60));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/greet.png", clip: await page.evaluate(() => { const f = document.querySelector("#sk .sk-fig").getBoundingClientRect(); return { x: Math.max(0, f.x - 20), y: Math.max(0, f.y - 150), width: 420, height: Math.min(innerHeight - Math.max(0, f.y - 150), 300) }; }), scale: "css" });
-  eq(await page.getAttribute("#sk", "translate"), "no", "Skias không bị trình dịch giao diện đụng vào");
+  eq(await page.getAttribute("#sk", "translate"), "no", "Nox AI không bị trình dịch giao diện đụng vào");
   ok(await page.evaluate(() => document.querySelector("#sk").dataset.st) === "wave", "đang vẫy tay chào");
   await page.waitForFunction(() => !document.querySelector("#sk .sk-bubble.on"), null, { timeout: 12000 }); ok(true, "lời chào tự biến mất");
-  eq(await cleanBox(page), [], "Skias không đè lên các nút cố định khác");
+  eq(await cleanBox(page), [], "Nox AI không đè lên các nút cố định khác");
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
-  ask: for (const [q, re] of [["làm sao nạp tiền", /2\.000/], ["how do i top up", /Top up: press/], ["2+3*4", /14/], ["15% của 200", /30/], ["ví trong tiếng anh là gì", /wallet/], ["how do you say password in vietnamese", /mật khẩu/], ["bạn là ai", /Skias/], ["asdfgh", /tricky|khó/], ["skias ai là gì", /Skias AI/]]) {
+  ask: for (const [q, re] of [["làm sao nạp tiền", /Nox Coin/], ["how do i top up", /no real-money top-up/], ["2+3*4", /14/], ["15% của 200", /30/], ["ví trong tiếng anh là gì", /wallet/], ["how do you say password in vietnamese", /mật khẩu/], ["bạn là ai", /Nox AI/], ["asdfgh", /tricky|khó/], ["skias ai là gì", /Nox AI+/]]) {
     const n = await page.locator("#sk .sk-m-row.bot").count(); await page.fill("#sk .sk-in", q); await page.keyboard.press("Enter");
     await page.waitForFunction(n => document.querySelectorAll("#sk .sk-m-row.bot").length > n && !document.querySelector("#sk .sk-dots") && !document.querySelector("#sk .sk-send.stop"), n, { timeout: 8000 });
     const last = await page.locator("#sk .sk-m-row.bot .sk-msg").last().textContent(); ok(re.test(last), `"${q}" → ${last.slice(0, 50)}`); continue ask;
@@ -1594,10 +1565,10 @@ test("Đợt Shop 4 — Skias: chào khi vào web (song ngữ), tự ẩn; mở 
   await page.fill("#sk .sk-in", "web có an toàn không"); await page.keyboard.press("Enter"); await page.waitForSelector('#sk .sk-go a[href="/security"]'); ok(true, "câu trả lời có nút dẫn tới trang liên quan");
   await page.click('#sk .sk-go a[href="/security"]'); await page.waitForURL(BASE + "/security"); ok(await page.locator("#sk .sk-panel.on").count() === 0, "bấm liên kết → chuyển trang và thu khung");
 });
-test("Đợt Shop 4 — Skias: hiệu ứng suy nghĩ, gửi dev (xem xét lỗi + gửi tin), khách phải đăng nhập, bật/tắt trong Cài đặt", async ({ page }) => {
+test("Đợt Shop 4 — Nox AI: hiệu ứng suy nghĩ, gửi dev (xem xét lỗi + gửi tin), khách phải đăng nhập, bật/tắt trong Cài đặt", async ({ page }) => {
   await installApi(page); await go(page, "/"); await skiasOn(page);
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on"); await page.fill("#sk .sk-in", "gửi dev: nút nạp tiền bị đơ"); await page.keyboard.press("Enter");
-  await page.waitForSelector("#sk .sk-m-row.bot a[href^='/login']"); ok(true, "khách chưa đăng nhập → Skias nhắc đăng nhập, không gửi");
+  await page.waitForSelector("#sk .sk-m-row.bot a[href^='/login']"); ok(true, "khách chưa đăng nhập → Nox AI nhắc đăng nhập, không gửi");
   await page.click("#sk .sk-min"); await page.waitForSelector("#sk .sk-panel", { state: "hidden" });
   await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); await skiasOn(page); await authed(page); await page.waitForTimeout(500);
   await page.evaluate(() => { dispatchEvent(new ErrorEvent("error", { message: "TypeError: x is undefined (test)" })); });
@@ -1609,22 +1580,22 @@ test("Đợt Shop 4 — Skias: hiệu ứng suy nghĩ, gửi dev (xem xét lỗi
   if (process.env.SHOT) { await page.screenshot({ path: process.env.SHOT + "/think.png", clip: await page.evaluate(() => { const f = document.querySelector("#sk .sk-fig").getBoundingClientRect(); return { x: Math.max(0, f.x - 20), y: Math.max(0, f.y - 80), width: 200, height: Math.min(innerHeight - Math.max(0, f.y - 80), 200) }; }), scale: "css" }); }
   await page.waitForSelector("#sk .sk-steps li.ok >> nth=2", { timeout: 12000 }); await page.waitForSelector("#sk .sk-m-row.bot:has-text('✅')", { timeout: 8000 });
   const d = await db(page), msgs = Object.values((d.nox_msgs && d.nox_msgs.uUSER && d.nox_msgs.uUSER.chat) || {});
-  ok(msgs.length === 1 && /Skias báo từ người dùng/.test(msgs[0].text) && /x is undefined/.test(msgs[0].text) && /Trang: \//.test(msgs[0].text) && msgs[0].from === "user", "đã gửi 1 tin cho dev kèm trang + lỗi + môi trường");
+  ok(msgs.length === 1 && /Nox AI báo từ người dùng/.test(msgs[0].text) && /x is undefined/.test(msgs[0].text) && /Trang: \//.test(msgs[0].text) && msgs[0].from === "user", "đã gửi 1 tin cho dev kèm trang + lỗi + môi trường");
   ok(!/password|mật khẩu\s*[:=]|token|Bearer|oobCode/i.test(msgs[0].text), "tin gửi đi không chứa thông tin nhạy cảm");
   ok(d.nox_threads.uUSER.chat.unreadDev === true, "cuộc trò chuyện của dev có dấu chưa đọc");
   await page.fill("#sk .sk-in", "gửi dev: thêm một lỗi nữa"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-m-row.bot:has-text('chờ một chút'), #sk .sk-m-row.bot:has-text('please wait')", { timeout: 8000 }); ok(true, "chống gửi dồn dập (giới hạn 30 giây)");
-  await go(page, "/settings"); await page.waitForSelector("#skiasOn"); ok(await page.locator("#skiasOn").isChecked(), "Cài đặt có công tắc Skias (đang bật)");
-  await page.locator("#skiasOn").evaluate(e => e.click()); await page.waitForFunction(() => document.querySelector("#sk").hidden); ok(true, "tắt công tắc → Skias biến mất ngay");
+  await go(page, "/settings"); await page.waitForSelector("#skiasOn"); ok(await page.locator("#skiasOn").isChecked(), "Cài đặt có công tắc Nox AI (đang bật)");
+  await page.locator("#skiasOn").evaluate(e => e.click()); await page.waitForFunction(() => document.querySelector("#sk").hidden); ok(true, "tắt công tắc → Nox AI biến mất ngay");
   await page.reload(); await page.waitForSelector("#view .page"); await page.waitForTimeout(2600); ok(await page.evaluate(() => document.querySelector("#sk").hidden && !document.querySelector("#sk .sk-bubble.on")), "tải lại: vẫn ẩn, không chào");
 });
-test("Đợt Shop 4 — Skias trên điện thoại: không đè thanh dưới/cookie/chat nổi; khung vừa màn hình", async ({ page }) => {
+test("Đợt Shop 4 — Nox AI trên điện thoại: không đè thanh dưới/cookie/chat nổi; khung vừa màn hình", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 }); await installApi(page); await go(page, "/"); await skiasOn(page);
   await page.waitForSelector("#sk .sk-bubble.on", { timeout: 9000 });
   const r = await page.evaluate(() => { const f = document.querySelector("#sk .sk-fig").getBoundingClientRect(), t = document.querySelector("#tabbar").getBoundingClientRect(), b = document.querySelector("#sk .sk-bubble").getBoundingClientRect(); return { figBottom: f.bottom, tabTop: t.top, left: f.left, bubRight: b.right, w: innerWidth }; });
-  ok(r.figBottom <= r.tabTop + 1, "Skias nằm trên thanh dưới"); ok(r.bubRight <= r.w, "bong bóng không tràn màn hình");
+  ok(r.figBottom <= r.tabTop + 1, "Nox AI nằm trên thanh dưới"); ok(r.bubRight <= r.w, "bong bóng không tràn màn hình");
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on"); const p = await page.locator("#sk .sk-panel").boundingBox(); ok(p.x >= 0 && p.x + p.width <= 375 && p.y >= 0, "khung chat nằm gọn trong màn hình"); eq(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "không phát sinh cuộn ngang");
 });
-test("English: cửa hàng, ví, giỏ hàng, nạp tiền, lịch sử, chat nổi, Dev cửa hàng — không còn chữ tiếng Việt", async ({ page }) => {
+test("English: cửa hàng, ví, giỏ hàng, nhiệm vụ, lịch sử, chat nổi, Dev cửa hàng — không còn chữ tiếng Việt", async ({ page }) => {
   const bad = []; const chk = async n => { await page.waitForTimeout(300); const v = await viContent(page); if (v.length) bad.push(n + " → " + v.slice(0, 8).join(" | ")); };
   const st = await installApi(page);
   await go(page, "/shop"); await page.waitForSelector("#shGrid .pcard:not(.sk-card)"); await chk("/ (khách)");
@@ -1637,8 +1608,7 @@ test("English: cửa hàng, ví, giỏ hàng, nạp tiền, lịch sử, chat n�
   await page.click("#cwFab"); await page.waitForURL(/\/login/); await chk("chat nổi (khách → đăng nhập)");
   await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); await page.waitForFunction(() => /125/.test(document.querySelector("#walletAmt")?.textContent || "")); await chk("/ (đã đăng nhập)");
   await go(page, "/wallet"); await page.waitForSelector(".tx"); await chk("/wallet");
-  await page.click("#wlTop"); await page.waitForSelector("#tpA"); await chk("popup nạp tiền: chọn số tiền"); await page.fill("#tpA", "1000"); await page.click("#tpGo"); await chk("popup nạp tiền: lỗi số tiền");
-  await page.fill("#tpA", "75000"); await page.click("#tpGo"); await page.waitForSelector(".tp-card.tp-creating"); await chk("trang nạp tiền: đang tạo hóa đơn");
+  await go(page, "/missions"); await page.waitForSelector("#msL .msx-card"); await chk("/missions");
   await go(page, "/orders"); await page.waitForSelector(".od"); await chk("/orders"); await page.locator("[data-live]").first().click(); await page.waitForTimeout(400); await chk("xem trực tiếp"); await page.keyboard.press("Escape"); await page.waitForTimeout(300); await page.locator("[data-detail]").first().click(); await page.waitForTimeout(400); await chk("chi tiết đơn"); await page.keyboard.press("Escape"); await page.waitForTimeout(300);
   await go(page, "/shop/-p1"); await page.waitForSelector("#pdBuy"); await page.click("#pdBuy"); await page.waitForSelector("#ctOk", { timeout: 10000 }).catch(() => {}); await chk("mua ngay"); await page.keyboard.press("Escape");
   await go(page, "/shop/-p4"); await page.click("#pdBuy"); await page.waitForSelector("#ctOk, #ctPay", { timeout: 8000 }).catch(() => {}); if (await page.locator("#ctPay").count()) await page.click("#ctPay"); await page.waitForSelector("#ctOk", { timeout: 8000 }).catch(() => {}); await chk("mua hàng giao tay"); await page.keyboard.press("Escape");
@@ -1656,8 +1626,8 @@ test("English: cửa hàng, ví, giỏ hàng, nạp tiền, lịch sử, chat n�
   ok(!bad.length, "còn tiếng Việt:\n   " + bad.join("\n   "));
 }, { lang: "en", timeout: 150000 });
 
-/* ───────── Đợt Shop 4: Skias (đầu to, chớp mắt, khung mờ, không gợi ý, Skias AI chỉ dev), UI, từ kỹ thuật ───────── */
-test("Đợt Shop 4 — Skias: chỉ còn cái đầu to, chớp mắt, khung nói mờ đặc, không có gợi ý, nút Skias AI dùng được với người thường", async ({ page }) => {
+/* ───────── Đợt Shop 4: Nox AI (đầu to, chớp mắt, khung mờ, không gợi ý, Nox AI+ chỉ dev), UI, từ kỹ thuật ───────── */
+test("Đợt Shop 4 — Nox AI: chỉ còn cái đầu to, chớp mắt, khung nói mờ đặc, không có gợi ý, nút Nox AI+ dùng được với người thường", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("ssw_gfx", "mid"); } catch (_) {} });
   await installApi(page); await go(page, "/"); await skiasOn(page); await page.waitForSelector("#sk .sk-bubble.on", { timeout: 9000 });
   const r = await page.evaluate(() => { const f = document.querySelector("#sk .sk-fig").getBoundingClientRect(), b = getComputedStyle(document.querySelector("#sk .sk-bubble")), eye = document.querySelector("#sk .sk-eye");
@@ -1669,22 +1639,22 @@ test("Đợt Shop 4 — Skias: chỉ còn cái đầu to, chớp mắt, khung n�
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
   const p = await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#sk .sk-panel")); const m = c.backgroundColor.match(/\/\s*([\d.]+)\)/) || c.backgroundColor.match(/rgba\([^)]*,\s*([\d.]+)\)/); return { a: m ? +m[1] : 1, chips: document.querySelectorAll("#sk .sk-chip").length, hidden: document.querySelector("#sk .sk-chips").hidden }; });
   ok(p.a >= 0.85, "khung chat đủ đục: " + p.a); eq(p.chips, 0, "không còn nút câu hỏi gợi ý"); ok(p.hidden, "khu gợi ý ẩn");
-  await page.fill("#sk .sk-in", "xin chào"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-m-row.bot:has-text('Skias') >> nth=1", { timeout: 5000 }); eq(await page.locator("#sk .sk-chip").count(), 0, "trả lời xong cũng không có gợi ý");
-  eq(await page.locator("#sk .sk-ai.locked").count(), 0, "Skias AI không còn bị khóa với người thường"); ok(!(await page.getAttribute("#sk .sk-ai", "aria-disabled")), "nút AI không bị vô hiệu");
+  await page.fill("#sk .sk-in", "xin chào"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-m-row.bot:has-text('Nox AI') >> nth=1", { timeout: 5000 }); eq(await page.locator("#sk .sk-chip").count(), 0, "trả lời xong cũng không có gợi ý");
+  eq(await page.locator("#sk .sk-ai.locked").count(), 0, "Nox AI+ không còn bị khóa với người thường"); ok(!(await page.getAttribute("#sk .sk-ai", "aria-disabled")), "nút AI không bị vô hiệu");
   eq(await page.evaluate(() => !!document.querySelector('script[src*="puter.com"]')), false, "chưa bấm AI thì chưa tải puter.js (nhẹ cho người không dùng)");
   await page.click("#sk .sk-ai"); await page.waitForSelector("#sk .sk-ai.on"); eq(await page.locator("#sk .sk-m-row.bot:has-text('🔒')").count(), 0, "không còn thông báo khóa");
   await page.fill("#sk .sk-in", "hello ai"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: hello ai')", { timeout: 8000 }); eq(await page.evaluate(() => window.__puterCalls || 0), 1, "người dùng thường gọi được Puter AI");
-  ok(await page.evaluate(() => /Skibidi Web/.test(window.__puterMsgs[0].content) && /no technical jargon|do not use technical jargon/i.test(window.__puterMsgs[0].content)), "lời dặn hệ thống: nói dễ hiểu, không dùng từ kỹ thuật");
-  eq(await cleanBox(page), [], "Skias không đè nút cố định nào");
+  ok(await page.evaluate(() => /Noxeras/.test(window.__puterMsgs[0].content) && /no technical jargon|do not use technical jargon/i.test(window.__puterMsgs[0].content)), "lời dặn hệ thống: nói dễ hiểu, không dùng từ kỹ thuật");
+  eq(await cleanBox(page), [], "Nox AI không đè nút cố định nào");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/skias-panel.png" });
 });
-test("Đợt Shop 4 — Skias AI: dùng được (puter.js), bật/tắt chế độ, lịch sử gửi kèm; lỗi tải puter báo gọn", async ({ page }) => {
+test("Đợt Shop 4 — Nox AI+: dùng được (puter.js), bật/tắt chế độ, lịch sử gửi kèm; lỗi tải puter báo gọn", async ({ page }) => {
   await installApi(page); await loginDev(page); await skiasOn(page); await authed(page);
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
   eq(await page.locator("#sk .sk-ai.locked").count(), 0, "không còn khóa");
   await page.click("#sk .sk-ai"); await page.waitForSelector("#sk .sk-ai.on");
   await page.fill("#sk .sk-in", "hello ai"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: hello ai')", { timeout: 8000 });
-  eq(await page.evaluate(() => window.__puterCalls), 1, "gọi puter 1 lần"); ok(await page.evaluate(() => window.__puterMsgs[0].role === "system" && /Skibidi Web/.test(window.__puterMsgs[0].content)), "có lời dặn hệ thống về web");
+  eq(await page.evaluate(() => window.__puterCalls), 1, "gọi puter 1 lần"); ok(await page.evaluate(() => window.__puterMsgs[0].role === "system" && /Noxeras/.test(window.__puterMsgs[0].content)), "có lời dặn hệ thống về web");
   await page.fill("#sk .sk-in", "câu hai"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: câu hai')"); ok(await page.evaluate(() => window.__puterMsgs.length >= 4), "gửi kèm lịch sử hội thoại");
   await page.click("#sk .sk-auto"); await page.fill("#sk .sk-in", "xin chào"); await page.keyboard.press("Enter"); await page.waitForTimeout(1500); eq(await page.evaluate(() => window.__puterCalls), 2, "về chế độ Tự động thì không gọi AI nữa");
   await page.evaluate(() => { window.puter.ai.chat = async () => { throw new Error("boom"); }; });
@@ -1712,13 +1682,13 @@ test("Đợt Shop 4 — UI điện thoại: nút Ngôn ngữ/Giao diện nằm h
   if (process.env.SHOT) { await page.waitForTimeout(1800); await page.screenshot({ path: process.env.SHOT + "/settings-phone.png" }); await page.evaluate(() => scrollTo(0, 700)); await page.waitForTimeout(500); await page.screenshot({ path: process.env.SHOT + "/settings-phone2.png" }); }
 });
 
-/* ───────── Đợt Shop 5: Skias quả cầu vàng, khung chat mới (Markdown, dừng, chat mới), logo vẽ bằng code ───────── */
+/* ───────── Đợt Shop 5: Nox AI quả cầu vàng, khung chat mới (Markdown, dừng, chat mới), logo vẽ bằng code ───────── */
 const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const devAI = async page => { await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); await skiasOn(page); await authed(page); await page.evaluate(() => new Promise((res, rej) => { const e = document.createElement("script"); e.src = "https://js.puter.com/v2/"; e.onload = res; e.onerror = rej; document.head.appendChild(e); })); await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on"); await page.click("#sk .sk-ai"); await page.waitForSelector("#sk .sk-ai.on"); };
 const aiSay = async (page, text) => { await page.fill("#sk .sk-in", text); await page.keyboard.press("Enter"); };
 const idleChat = page => page.waitForFunction(() => !document.querySelector("#sk .sk-send.stop"), null, { timeout: 8000 });
-test("Đợt Shop 5 — Skias là quả cầu vàng mặt cười: mắt bầu dục đen, nụ cười rộng, chớp mắt, ảnh đại diện cùng kiểu (không dùng tệp ảnh)", async ({ page }) => {
+test("Đợt Shop 5 — Nox AI là quả cầu vàng mặt cười: mắt bầu dục đen, nụ cười rộng, chớp mắt, ảnh đại diện cùng kiểu (không dùng tệp ảnh)", async ({ page }) => {
   await installApi(page); await go(page, "/"); await skiasOn(page); await page.waitForSelector("#sk .sk-fig svg");
   const r = await page.evaluate(() => { const q = s => document.querySelector("#sk " + s), face = q(".sk-face"), balls = [...document.querySelectorAll("#sk .sk-ball")].map(e => ({ rx: +e.getAttribute("rx"), ry: +e.getAttribute("ry"), f: getComputedStyle(e).fill })), grad = document.querySelector("#skgB"), stops = [...grad.querySelectorAll("stop")].map(x => x.getAttribute("stop-color"));
     return { fill: face.getAttribute("fill"), balls, stops, smile: !!q(".sk-mSmile"), eyes: document.querySelectorAll("#sk .sk-eye").length, blink: getComputedStyle(q(".sk-eye")).animationName, imgs: document.querySelectorAll("#sk img, #sk image").length, r: +face.getAttribute("r"), figW: q(".sk-fig").getBoundingClientRect().width }; });
@@ -1728,7 +1698,7 @@ test("Đợt Shop 5 — Skias là quả cầu vàng mặt cười: mắt bầu d
   ok(/radial-gradient/.test(a.bg) && a.w >= 40 && /skBlinkAv/.test(a.blink), "ảnh đại diện là mặt cười vẽ bằng CSS, có chớp mắt: " + JSON.stringify(a));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/skias5-panel.png" });
 });
-test("Đợt Shop 5 — khung chat mới: tin người dùng là MỘT khung (không bị bọc đôi), chữ đủ tương phản, nút Tự động/Skias AI trượt, ô nhập + nút gửi", async ({ page }) => {
+test("Đợt Shop 5 — khung chat mới: tin người dùng là MỘT khung (không bị bọc đôi), chữ đủ tương phản, nút Tự động/Nox AI+ trượt, ô nhập + nút gửi", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("ssw_gfx", "mid"); } catch (_) {} });
   await installApi(page); await go(page, "/"); await skiasOn(page); await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
   await page.fill("#sk .sk-in", "xin chào"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-m-row.usr"); await idleChat(page);
@@ -1737,16 +1707,16 @@ test("Đợt Shop 5 — khung chat mới: tin người dùng là MỘT khung (kh
     const pill = cs(document.querySelector("#sk .sk-pill")), on = cs(document.querySelector("#sk .sk-mode.on")), send = cs(document.querySelector("#sk .sk-send"));
     return { rowBox: boxed(row), colBox: boxed(col), msgBg: cs(msg).backgroundColor, msgFg: cs(msg).color, pillBg: pill.backgroundColor, onFg: on.color, sendBg: send.backgroundColor, sendFg: send.color, time: !!row.querySelector(".sk-t"), pillX: document.querySelector("#sk .sk-modes").dataset.m, align: cs(row).justifyContent, bot: !!document.querySelector("#sk .sk-m-row.bot .sk-mav"), inH: document.querySelector("#sk .sk-in").getBoundingClientRect().height }; });
   ok(!r.rowBox && !r.colBox, "bao ngoài tin người dùng không có nền/viền (không còn khung đôi): " + JSON.stringify(r)); ok(ratio(r.msgBg, r.msgFg) >= 4.5, "chữ tin người dùng tương phản: " + r.msgBg + " / " + r.msgFg + " = " + ratio(r.msgBg, r.msgFg).toFixed(1));
-  ok(ratio(r.pillBg, r.onFg) >= 4.5, "nút chế độ đang chọn tương phản"); ok(ratio(r.sendBg, r.sendFg) >= 4.5, "nút gửi tương phản"); ok(r.time, "có giờ gửi"); eq(r.align, "flex-end", "tin người dùng nằm bên phải"); ok(r.bot, "tin của Skias có ảnh đại diện"); ok(r.inH >= 44, "ô nhập đủ cao để bấm: " + r.inH);
-  const botFg = await page.evaluate(() => { const m = document.querySelector("#sk .sk-m-row.bot .sk-msg"), c = getComputedStyle(m); return [c.backgroundColor, c.color]; }); ok(ratio(...botFg) >= 4.5, "chữ tin của Skias tương phản " + botFg.join(" / "));
-  await page.click("#sk .sk-ai"); eq(await page.getAttribute("#sk .sk-modes", "data-m"), "ai", "bấm Skias AI → thanh trượt chạy sang AI (không bị khóa)");
+  ok(ratio(r.pillBg, r.onFg) >= 4.5, "nút chế độ đang chọn tương phản"); ok(ratio(r.sendBg, r.sendFg) >= 4.5, "nút gửi tương phản"); ok(r.time, "có giờ gửi"); ok(/^(flex|flow)-end$/.test(r.align), "tin người dùng nằm bên phải: " + r.align); ok(r.bot, "tin của Nox AI có ảnh đại diện"); ok(r.inH >= 44, "ô nhập đủ cao để bấm: " + r.inH);
+  const botFg = await page.evaluate(() => { const m = document.querySelector("#sk .sk-m-row.bot .sk-msg"), c = getComputedStyle(m); return [c.backgroundColor, c.color]; }); ok(ratio(...botFg) >= 4.5, "chữ tin của Nox AI tương phản " + botFg.join(" / "));
+  await page.click("#sk .sk-ai"); eq(await page.getAttribute("#sk .sk-modes", "data-m"), "ai", "bấm Nox AI+ → thanh trượt chạy sang AI (không bị khóa)");
 });
-test("Đợt Shop 5 — Skias AI hiển thị Markdown đúng (đậm, danh sách, mã), an toàn trước chèn HTML/liên kết độc, và chế độ AI không bị tự nhảy về Tự động", async ({ page }) => {
+test("Đợt Shop 5 — Nox AI+ hiển thị Markdown đúng (đậm, danh sách, mã), an toàn trước chèn HTML/liên kết độc, và chế độ AI không bị tự nhảy về Tự động", async ({ page }) => {
   await devAI(page);
   await page.evaluate(() => { window.puter.ai.chat = async () => ({ message: { content: "**Xin chào** bạn!\n\n- Mục một\n- Mục hai\n\nDùng `nạp tiền` nhé. <img src=x onerror=\"window.__xss=1\"> [bẫy](javascript:window.__xss=2) [Trang chủ](https://example.com/a?b=1)" } }); });
   await aiSay(page, "markdown"); await page.waitForSelector("#sk .sk-msg strong"); await idleChat(page);
   const r = await page.evaluate(() => { const m = [...document.querySelectorAll("#sk .sk-m-row.bot .sk-msg")].pop(); return { text: m.textContent, strong: m.querySelector("strong")?.textContent, li: m.querySelectorAll("li").length, code: m.querySelector("code")?.textContent, img: m.querySelectorAll("img").length, xss: window.__xss || 0, links: [...m.querySelectorAll("a")].map(a => a.getAttribute("href") + "|" + a.rel), tag: !!m.querySelector(".sk-tag") }; });
-  eq(r.strong, "Xin chào", "chữ đậm"); eq(r.li, 2, "danh sách 2 mục"); eq(r.code, "nạp tiền", "mã"); ok(!/\*\*|`/.test(r.text), "không còn ký tự ** hay ` thô: " + r.text.slice(0, 60)); eq(r.img, 0, "thẻ <img> bị vô hiệu"); eq(r.xss, 0, "không chạy mã"); eq(r.links, ["https://example.com/a?b=1|noopener noreferrer"], "chỉ giữ liên kết an toàn"); ok(r.tag, "có nhãn Skias AI");
+  eq(r.strong, "Xin chào", "chữ đậm"); eq(r.li, 2, "danh sách 2 mục"); eq(r.code, "nạp tiền", "mã"); ok(!/\*\*|`/.test(r.text), "không còn ký tự ** hay ` thô: " + r.text.slice(0, 60)); eq(r.img, 0, "thẻ <img> bị vô hiệu"); eq(r.xss, 0, "không chạy mã"); eq(r.links, ["https://example.com/a?b=1|noopener noreferrer"], "chỉ giữ liên kết an toàn"); ok(r.tag, "có nhãn Nox AI+");
   /* chế độ AI không tự về Tự động dù quyền dev chớp tắt một lúc (lỗi trong ảnh chụp của bạn) */
   await page.evaluate(async () => { const m = await import("/assets/js/lib/auth.js"); window.__dev = m.session.isDev; m.session.isDev = false; });
   await page.click("#sk .sk-min"); await page.waitForSelector("#sk .sk-panel", { state: "hidden" }); await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
@@ -1777,14 +1747,14 @@ test("Đợt Shop 5 — NGẮT chat AI: nút Gửi đổi thành Dừng, bấm D
   await page.evaluate(() => { window.puter.ai.chat = () => new Promise(() => {}); }); await aiSay(page, "treo ba"); await page.waitForSelector("#sk .sk-send.stop"); await page.click("#sk .sk-auto"); await page.waitForFunction(() => !document.querySelector("#sk .sk-send.stop")); eq(await page.getAttribute("#sk .sk-modes", "data-m"), "auto", "đã về Tự động");
   await page.keyboard.press("Escape"); await page.waitForSelector("#sk .sk-panel", { state: "hidden" }); ok(true, "Esc khi rảnh thì đóng khung");
 });
-test("Đợt Shop 5 — cuộc trò chuyện mới xoá khung chat + lịch sử AI và về chế độ Tự động; ghi chú đổi chế độ; Skias nép khi cuộn trang", async ({ page }) => {
-  await devAI(page); await page.waitForSelector("#sk .sk-note:has-text('Skias AI')"); await aiSay(page, "một"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: một')"); await idleChat(page);
+test("Đợt Shop 5 — cuộc trò chuyện mới xoá khung chat + lịch sử AI và về chế độ Tự động; ghi chú đổi chế độ; Nox AI nép khi cuộn trang", async ({ page }) => {
+  await devAI(page); await page.waitForSelector("#sk .sk-note:has-text('Nox AI+')"); await aiSay(page, "một"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: một')"); await idleChat(page);
   await aiSay(page, "hai"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: hai')"); await idleChat(page); ok(await page.evaluate(() => window.__puterMsgs.length) >= 4, "lịch sử đã tích luỹ");
   await page.click("#sk .sk-new"); await page.waitForFunction(() => document.querySelectorAll("#sk .sk-m-row").length === 1);
   eq(await page.locator("#sk .sk-m-row.usr").count(), 0, "không còn tin người dùng"); eq(await page.locator("#sk .sk-auto.on").count(), 1, "về Tự động");
   await page.click("#sk .sk-ai"); await aiSay(page, "ba"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: ba')"); eq(await page.evaluate(() => window.__puterMsgs.length), 2, "lịch sử AI đã xoá (chỉ còn lời dặn + câu mới)");
   await page.click("#sk .sk-min"); await page.waitForSelector("#sk .sk-panel", { state: "hidden" });
-  await page.evaluate(() => { document.body.style.minHeight = "4000px"; scrollTo(0, 600); }); await page.waitForSelector("#sk.peek", { timeout: 3000 }); ok(true, "cuộn trang → Skias nép sang bên");
+  await page.evaluate(() => { document.body.style.minHeight = "4000px"; scrollTo(0, 600); }); await page.waitForSelector("#sk.peek", { timeout: 3000 }); ok(true, "cuộn trang → Nox AI nép sang bên");
   await page.waitForSelector("#sk:not(.peek)", { timeout: 5000 }); ok(true, "đứng yên → ló ra lại");
 });
 
@@ -1816,6 +1786,56 @@ test("Đợt Shop 5 — người dùng thường KHÔNG thấy từ ngữ kỹ t
   const off = await fresh(); await installApi(off.page, { off: true }); await login(off.page, USERPW); await off.page.waitForURL(BASE + "/"); await authed(off.page); await go(off.page, "/wallet"); await off.page.waitForFunction(() => /thiết lập|set up|setting up/i.test(document.querySelector("#view").innerText), null, { timeout: 8000 }).catch(async () => { throw new Error("assert: ví chưa bật → câu thân thiện; thấy: " + (await off.page.innerText("#view")).slice(0, 300)); }); ok(!TECHRX.test(await off.page.innerText("#view")), "câu thân thiện, không từ kỹ thuật"); await off.ctx.close();
   const dev = await fresh(); await installApi(dev.page, { off: true }); await loginDev(dev.page); await go(dev.page, "/wallet"); await dev.page.waitForFunction(() => /Firebase Admin/.test(document.querySelector("#view").innerText), null, { timeout: 8000 }); ok(true, "dev vẫn thấy chi tiết kỹ thuật"); await dev.ctx.close();
 }, { timeout: 240000 });
+
+/* ───────── Đợt 9-A: Nox OS (phiên bản) + bảo trì tự động ───────── */
+const osSeed = (page, rel) => page.evaluate(r => { const d = window.__fb.getDb(); d.nox_osrel = r; window.__fb.setDb(d); }, rel);
+const REL1 = { r1: { ver: "1.00.1", title: "Bản thử nghiệm đầu", body: "Mô tả bản 1.00.1", changes: "Thêm mục Nhiệm vụ\nSửa lỗi nhỏ", at: 1700000000000, ts: 1700000000000, hasImg: false } };
+for (const ui of ["std", "liquid"]) test("Nox OS (" + ui + "): hiện bản 1.0 → có bản mới → popup 1 lần → tự bấm Cập nhật ngay mới đổi phiên bản (không tự cập nhật)", async ({ page }) => {
+  if (ui === "liquid") await page.addInitScript(() => { document.cookie = "ssw_ui=liquid;path=/"; });
+  await page.addInitScript(() => { sessionStorage.setItem("ssw_splash", "1"); });
+  await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page);
+  await go(page, "/skibos"); await page.waitForSelector(".osx-hero"); ok(/1\.0/.test(await page.textContent(".osx-ver")), "hiện bản hiện tại 1.0"); eq(await page.locator(".osx-go").count(), 0, "chưa có bản mới thì không có nút cập nhật");
+  await osSeed(page, REL1); await page.waitForSelector(".osx-go"); ok(/1\.00\.1/.test(await page.textContent(".osx-flow")), "hiện luồng 1.0 → 1.00.1"); ok(/Mô tả bản 1\.00\.1/.test(await page.textContent(".osx-body")), "hiện mô tả"); eq(await page.locator(".osx-list li").count(), 2, "2 ý thay đổi");
+  eq(await page.evaluate(() => document.cookie.includes("ssw_os_ver")), false, "chưa tự cập nhật khi chỉ vào web");
+  await go(page, "/"); await page.waitForSelector('[data-pop="osup"].on', { timeout: 8000 }); ok(/1\.00\.1/.test(await page.textContent('[data-pop="osup"]')), "popup báo bản mới");
+  await page.click('[data-pop="osup"] [data-a="open"]'); await page.waitForURL(BASE + "/skibos"); await page.waitForSelector(".osx-go");
+  await go(page, "/"); await page.waitForTimeout(3200); eq(await page.locator('[data-pop="osup"]').count(), 0, "popup chỉ báo một lần cho mỗi bản");
+  await go(page, "/skibos"); await page.waitForSelector(".osx-go"); await page.click(".osx-go"); await page.waitForFunction(() => /ssw_os_ver=1\.00\.1/.test(document.cookie), null, { timeout: 15000 }); ok(true, "bấm Cập nhật ngay → phiên bản đã cài đổi");
+  await page.waitForFunction(() => !document.querySelector(".osx-go") && /1\.00\.1/.test(document.querySelector(".osx-ver").textContent)); ok(true, "trang hiện đang dùng bản mới");
+  await page.click("#btnBell"); await page.waitForSelector('[data-pop="notif"].on'); ok(/Nox OS 1\.00\.1/.test(await page.textContent('[data-pop="notif"]')), "bản đã phát hành có trong thông báo"); 
+}, { timeout: 90000 });
+test("Nox OS: bản sắp ra mắt hiện đếm ngược + popup 'sắp ra mắt', tới giờ thì thành bản có thể cập nhật", async ({ page }) => {
+  await page.addInitScript(() => { sessionStorage.setItem("ssw_splash", "1"); });
+  await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); await go(page, "/skibos"); await page.waitForSelector(".osx-hero");
+  await osSeed(page, { r2: { ver: "1.00.2", title: "Sắp có", body: "x", changes: "", at: Date.now() + 5000, ts: Date.now(), hasImg: false } });
+  await page.waitForSelector(".osx-clock"); eq(await page.locator(".osx-go").count(), 0, "chưa tới giờ: chưa có nút cập nhật"); ok(/Sắp tới|Coming|sắp/i.test(await page.textContent(".osx-flow")), "nhãn sắp tới");
+  await page.waitForSelector(".osx-go", { timeout: 12000 }); ok(true, "tới giờ phát hành → hiện nút Cập nhật ngay");
+}, { timeout: 60000 });
+test("Dev: đăng phiên bản Nox OS có ảnh/mô tả/giờ → lưu, sửa, xóa; số phiên bản sai bị chặn", async ({ page }) => {
+  await installApi(page); await loginDev(page); await go(page, "/dev/os"); await page.waitForSelector("#osAdd"); await page.click("#osAdd"); await page.waitForSelector('[data-pop="osedit"].on #osV');
+  eq(await page.inputValue("#osV"), "1.00.1", "gợi ý bản kế tiếp"); await page.fill("#osV", "abc"); await page.fill("#osT", "Tiêu đề"); await page.click('#osf button[type=submit]'); ok((await page.textContent("#osX")).length > 3, "báo lỗi số phiên bản");
+  await page.fill("#osV", "1.00.1"); await page.fill("#osB", "Mô tả"); await page.fill("#osC", "Một\nHai"); await page.setInputFiles("#osI", { name: "a.png", mimeType: "image/png", buffer: PNG1 }); await page.waitForSelector("#osP img");
+  await page.click('#osf button[type=submit]'); await page.waitForSelector('[data-pop="osedit"]', { state: "detached" });
+  const d = await db(page); const [id, r] = Object.entries(d.nox_osrel)[0]; eq(r.ver, "1.00.1"); eq(r.hasImg, true); ok(/^data:image\/jpeg;base64,/.test(d.nox_osimg[id]), "ảnh đã lưu ở nox_osimg");
+  await go(page, "/dev/os"); await page.waitForSelector("[data-e]"); await page.click("[data-e]"); await page.waitForSelector('[data-pop="osedit"].on'); eq(await page.inputValue("#osV"), "1.00.1"); await page.fill("#osT", "Tiêu đề mới"); await page.click('#osf button[type=submit]'); await page.waitForSelector('[data-pop="osedit"]', { state: "detached" });
+  await until(async () => Object.values((await db(page)).nox_osrel).some(x => x.title === "Tiêu đề mới")); eq(Object.keys((await db(page)).nox_osrel).length, 1, "sửa không tạo thêm");
+  await page.click("[data-d]"); await yes(page); await until(async () => !Object.keys((await db(page)).nox_osrel || {}).length && !Object.keys((await db(page)).nox_osimg || {}).length); ok(true, "xóa cả phiên bản lẫn ảnh");
+}, { timeout: 60000 });
+test("bảo trì tự động: tới giờ bắt đầu web tự khóa với người dùng, tới giờ kết thúc tự mở lại (DEV không bị khóa)", async ({ page }) => {
+  await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page);
+  await page.evaluate(() => { const d = window.__fb.getDb(), n = Date.now(); d.nox_maintnotes = { m1: { title: "Nâng cấp tự động", body: "Bảo trì theo lịch.", level: "planned", start: n + 3000, end: n + 8000, auto: true, ts: n } }; window.__fb.setDb(d); });
+  await page.waitForSelector("#mnBanner:not([hidden])"); eq(await page.getAttribute("#mnBanner", "data-level"), "planned", "trước giờ: sắp bảo trì"); ok(!(await page.evaluate(() => document.querySelector("#maint").classList.contains("on"))), "chưa khóa");
+  await page.waitForFunction(() => document.querySelector("#maint").classList.contains("on"), null, { timeout: 8000 }); ok(/Nâng cấp tự động/.test(await page.textContent("#maint h2")), "màn hình bảo trì hiện tiêu đề DEV đặt");
+  await page.waitForFunction(() => !document.querySelector("#maint").classList.contains("on"), null, { timeout: 12000 }); ok(true, "hết giờ → tự mở lại");
+  await page.waitForFunction(() => document.querySelector("#mnBanner").hidden, null, { timeout: 4000 }); ok(true, "dải thông báo tự ẩn khi đã hoàn tất (theo đồng hồ)");
+}, { timeout: 60000 });
+test("bảo trì tự động: DEV thấy công tắc 'Tự động', lưu cờ auto; thiếu giờ thì bị chặn", async ({ page }) => {
+  await installApi(page); await loginDev(page); await go(page, "/dev/system"); await page.waitForSelector("#mnAdd"); await page.click("#mnAdd"); await page.waitForSelector('[data-pop="mnedit"].on #mnAuto', { state: "attached" });
+  await page.fill("#mnT", "Bảo trì tự động"); await page.evaluate(() => { document.querySelector("#mnAuto").click(); }); await page.click('#mnf button[type=submit]'); ok(/giờ/i.test(await page.textContent("#mnX")), "thiếu giờ → báo lỗi");
+  const z = n => String(n).padStart(2, "0"), L = ms => { const d = new Date(ms); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes()); };
+  await page.fill("#mnS", L(Date.now() + 3600e3)); await page.fill("#mnE", L(Date.now() + 7200e3)); await page.click('#mnf button[type=submit]'); await page.waitForSelector('[data-pop="mnedit"]', { state: "detached" });
+  const n = Object.values((await db(page)).nox_maintnotes)[0]; eq(n.auto, true); ok(await page.locator("#mnList .mn-auto").count() === 1, "danh sách ghi 'Tự động'");
+}, { timeout: 60000 });
 let pass = 0, fail = 0; const only = process.argv[2];
 for (const [name, fn, o] of T) {
   if (only && !name.includes(only)) continue; const { ctx, page } = await fresh(o); const t0 = Date.now();

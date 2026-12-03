@@ -28,7 +28,7 @@
     getPriority() { return null; }
   }
   function create(json) {
-    const rules = json.rules;
+    const rules = json.rules, clockBox = { v: null }; /* đồng hồ cố định cho test (eng.setNow(ms)); null = giờ thật */
     const pick = (node, seg) => {
       if (node[seg] !== undefined && seg[0] !== "." && seg[0] !== "$") return { node: node[seg], v: null };
       const w = Object.keys(node).find(k => k[0] === "$"); return w ? { node: node[w], v: [w, seg] } : null;
@@ -37,7 +37,7 @@
       if (typeof expr === "boolean") return expr;
       try { const names = Object.keys(env); return !!new Function(...names, "return (" + expr + ");")(...names.map(n => env[n])); } catch (e) { return false; }
     };
-    const mkEnv = (auth, oldRoot, newRoot, segs, vars) => Object.assign({ auth, now: Date.now(), root: new Snap(oldRoot, []), data: new Snap(oldRoot, segs), newData: new Snap(newRoot, segs) }, vars);
+    const mkEnv = (auth, oldRoot, newRoot, segs, vars) => Object.assign({ auth, now: (clockBox.v === null ? Date.now() : clockBox.v), root: new Snap(oldRoot, []), data: new Snap(oldRoot, segs), newData: new Snap(newRoot, segs) }, vars);
     function can(kind, segs, auth, oldRoot, newRoot) {
       let node = rules, vars = {};
       for (let i = 0; i <= segs.length; i++) {
@@ -59,6 +59,7 @@
       return errs;
     }
     return {
+      setNow: v => { clockBox.v = (v === null || v === undefined) ? null : Number(v); },
       canRead: (segs, auth, root) => can("read", segs, auth, root, root),
       /* sets: [{segs, value}] — trả về {ok, reason, root} */
       write(sets, auth, root) {

@@ -1,4 +1,4 @@
-/* Cửa sổ Danh mục nổi: thay cho nhóm "Danh mục" trong menu bên khi dùng Skliquid.
+/* Cửa sổ Danh mục nổi: thay cho nhóm "Danh mục" trong menu bên khi dùng Nox Liquid.
    Kéo thanh tiêu đề để dời chỗ · nút "–" gập lại chỉ còn thanh tiêu đề · nút thu nhỏ thành chấm tròn · nút × ẩn đi (mở lại bằng tab Danh mục hoặc menu). Trạng thái được nhớ. */
 import { store, subscribe } from "../store.js";
 import { ICO } from "../icons.js";

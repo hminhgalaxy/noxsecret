@@ -1,36 +1,32 @@
-/* Logo Skibidi Web được VẼ BẰNG CODE — không có tệp ảnh nào nằm trong dự án.
+/* Logo Noxeras được VẼ BẰNG CODE — không có tệp ảnh nào nằm trong dự án.
    /logo.svg, /favicon.ico, /icons/<tên>.png đều đi qua hàm này (xem rewrites trong vercel.json).
    PNG/ICO được tô bằng bộ vẽ riêng (khoảng cách tới đường cong, làm mịn viền), nén bằng zlib có sẵn của Node.
    Kết quả được nhớ trong bộ nhớ và cache dài trên CDN nên chỉ tốn công vẽ một lần. */
 const zlib = require("zlib");
 
-/* ── Hình gốc (hệ toạ độ 100×100): ô bo góc + chữ S nét tròn ── */
+/* ── Hình gốc (hệ toạ độ 100×100): ô bo góc + chữ N+X sắc cạnh (bản sao của assets/js/lib/logo-glyph.js) ── */
 const TILE = { x: 4, y: 4, w: 92, h: 92, r: 27 };
-const S_PATH = "M67 34c-2-8-9-12-18-12-10 0-17 5-17 13 0 8 6 11 18 14 12 3 18 7 18 16 0 8-8 13-18 13-9 0-16-4-18-12";
-const STROKE = 9, LIGHT = [250, 250, 250], DARK = [10, 10, 10];
+const POLYS = [[[21.9, 26], [40.9, 54.5], [45.1, 20], [51.4, 29.5], [46.1, 74], [27, 45.5], [22.9, 80], [16.5, 70.5]], [[53.5, 20.8], [77.7, 68.8], [76.5, 79.3], [52.2, 31.3]], [[47.7, 68.8], [83.5, 20.8], [82.2, 31.3], [46.5, 79.3]]];
+const GLYPH_D = POLYS.map(p => "M" + p.map(q => q.join(" ")).join("L") + "Z").join("");
+const LIGHT = [250, 250, 250], DARK = [10, 10, 10];
 
-const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Skibidi Web">'
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Noxeras">'
   + `<rect x="${TILE.x}" y="${TILE.y}" width="${TILE.w}" height="${TILE.h}" rx="${TILE.r}" fill="#fafafa"/>`
-  + `<path d="${S_PATH}" fill="none" stroke="#0a0a0a" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  + `<path d="${GLYPH_D}" fill="#0a0a0a"/></svg>`;
 
-/* Đọc đường cong tương đối "M…c…" thành các điểm nhỏ để đo khoảng cách. */
-function polyline(d, steps = 28) {
-  const nums = d.match(/-?\d+(?:\.\d+)?/g).map(Number); let i = 2, cx = nums[0], cy = nums[1]; const pts = [[cx, cy]];
-  while (i + 5 < nums.length) {
-    const [a, b, c, e, f, g] = nums.slice(i, i + 6), p0 = [cx, cy], p1 = [cx + a, cy + b], p2 = [cx + c, cy + e], p3 = [cx + f, cy + g];
-    for (let s = 1; s <= steps; s++) { const t = s / steps, u = 1 - t; pts.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); }
-    cx += f; cy += g; i += 6;
+const BBOX = POLYS.flat().reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
+/* Khoảng cách có dấu tới một đa giác (âm = bên trong); chữ N là hợp của ba đa giác nên lấy nhỏ nhất. */
+function sdPoly(px, py, poly) {
+  let d = 1e18, inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const ax = poly[j][0], ay = poly[j][1], bx = poly[i][0], by = poly[i][1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const x = ax + t * dx - px, y = ay + t * dy - py, q = x * x + y * y; if (q < d) d = q;
+    if ((ay > py) !== (by > py) && px < (bx - ax) * (py - ay) / (by - ay) + ax) inside = !inside;
   }
-  return pts;
+  return inside ? -Math.sqrt(d) : Math.sqrt(d);
 }
-const PTS = polyline(S_PATH), SEG = PTS.slice(1).map((p, k) => [PTS[k][0], PTS[k][1], p[0], p[1]]);
-const BBOX = PTS.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [1e9, 1e9, -1e9, -1e9]);
-
-function distSeg(px, py, s) {
-  const dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy; let t = l2 ? ((px - s[0]) * dx + (py - s[1]) * dy) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
-  const x = s[0] + t * dx - px, y = s[1] + t * dy - py; return x * x + y * y;
-}
-function distS(px, py) { let m = 1e18; for (const s of SEG) { const d = distSeg(px, py, s); if (d < m) m = d; } return Math.sqrt(m); }
+function sdGlyph(px, py) { let m = 1e18; for (const p of POLYS) { const v = sdPoly(px, py, p); if (v < m) m = v; } return m; }
 function distTile(px, py) { /* khoảng cách có dấu tới ô bo góc (âm = bên trong) */
   const cx = TILE.x + TILE.w / 2, cy = TILE.y + TILE.h / 2, qx = Math.abs(px - cx) - (TILE.w / 2 - TILE.r), qy = Math.abs(py - cy) - (TILE.h / 2 - TILE.r);
   return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - TILE.r;
@@ -40,7 +36,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 
 /* Tô một ảnh w×h. layout: { sc: số điểm ảnh cho mỗi đơn vị logo, ox, oy, bleed: tô kín nền, bg: nền tuỳ chọn (hàm x,y→[r,g,b]) } */
 function raster(w, h, L) {
-  const px = Buffer.alloc(w * h * 4), sc = L.sc, pad = (STROKE / 2 + 1.5) * sc;
+  const px = Buffer.alloc(w * h * 4), sc = L.sc, pad = 2 * sc;
   const x0 = BBOX[0] * sc + L.ox - pad, x1 = BBOX[2] * sc + L.ox + pad, y0 = BBOX[1] * sc + L.oy - pad, y1 = BBOX[3] * sc + L.oy + pad;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const ux = (x + 0.5 - L.ox) / sc, uy = (y + 0.5 - L.oy) / sc;
@@ -49,9 +45,9 @@ function raster(w, h, L) {
     /* ô sáng */
     const ta = L.bleed ? 1 : clamp(0.5 - distTile(ux, uy) * sc);
     if (ta > 0) { const oa = ta + a * (1 - ta); r = (LIGHT[0] * ta + r * a * (1 - ta)) / oa; g = (LIGHT[1] * ta + g * a * (1 - ta)) / oa; b = (LIGHT[2] * ta + b * a * (1 - ta)) / oa; a = oa; }
-    /* chữ S */
+    /* chữ N */
     if (x >= x0 && x <= x1 && y >= y0 && y <= y1) {
-      const sa = clamp(0.5 - (distS(ux, uy) - STROKE / 2) * sc);
+      const sa = clamp(0.5 - sdGlyph(ux, uy) * sc);
       if (sa > 0) { const oa = sa + a * (1 - sa); r = (DARK[0] * sa + r * a * (1 - sa)) / oa; g = (DARK[1] * sa + g * a * (1 - sa)) / oa; b = (DARK[2] * sa + b * a * (1 - sa)) / oa; a = oa; }
     }
     const o = (y * w + x) * 4; px[o] = Math.round(r); px[o + 1] = Math.round(g); px[o + 2] = Math.round(b); px[o + 3] = Math.round(a * 255);
@@ -81,7 +77,7 @@ const KINDS = {
   "icon-96.png": () => png(96, 96, raster(96, 96, tileLayout(96))),
   "icon-192.png": () => png(192, 192, raster(192, 192, tileLayout(192))),
   "icon-512.png": () => png(512, 512, raster(512, 512, tileLayout(512))),
-  /* maskable: nền kín, chữ S nằm gọn trong vùng an toàn 80% để hệ điều hành cắt tròn/bo góc thoải mái */
+  /* maskable: nền kín, chữ N nằm gọn trong vùng an toàn 80% để hệ điều hành cắt tròn/bo góc thoải mái */
   "icon-maskable-512.png": () => png(512, 512, raster(512, 512, { sc: 5.2, ox: 256 - 50 * 5.2, oy: 256 - 50 * 5.2, bleed: true })),
   "apple-touch-icon.png": () => png(180, 180, raster(180, 180, { sc: 1.8, ox: 0, oy: 0, bleed: true })),
   /* ảnh chia sẻ 1200×630: nền tối có ánh sáng nhẹ, logo ở giữa */
@@ -102,4 +98,4 @@ module.exports = (req, res) => {
   res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=2592000, stale-while-revalidate=604800");
   res.end(buf);
 };
-module.exports.render = render; module.exports.names = Object.keys(KINDS); module.exports.SVG = SVG;
+module.exports.render = render; module.exports.names = Object.keys(KINDS); module.exports.SVG = SVG; module.exports.POLYS = POLYS;

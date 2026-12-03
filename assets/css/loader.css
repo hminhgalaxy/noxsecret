@@ -18,14 +18,16 @@ body.page-loading #pageload{opacity:1;transform:translate(-50%,0) scale(1)}
 #splash{position:fixed;inset:0;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--bg);transition:opacity .55s ease,visibility 0s .55s}
 #splash.out{opacity:0;visibility:hidden}
 .sp-mark{width:84px;height:84px;color:var(--strong);animation:spIn .9s var(--ez) backwards}
-.sp-mark .s{stroke-dasharray:240;stroke-dashoffset:240;animation:spDraw 1.1s .15s var(--ez) forwards}
+.sp-mark .n{transform-box:fill-box;transform-origin:50% 50%;animation:spBlade .8s var(--ez) backwards}
+.sp-mark .n{animation-delay:.18s}
+.sp-mark .lqx{display:none}
 .sp-word{display:flex;flex-direction:column;align-items:center;gap:6px;animation:spIn .9s .25s var(--ez) backwards}
 .sp-word b{font-size:18px;font-weight:800;letter-spacing:.34em;padding-left:.34em}
 .sp-word span{font-size:11px;font-weight:600;letter-spacing:.5em;padding-left:.5em;color:var(--text-3)}
 .sp-line{width:120px;height:2px;border-radius:2px;background:var(--surface-3);overflow:hidden;animation:spIn .9s .4s var(--ez) backwards}
 .sp-line i{display:block;height:100%;width:40%;border-radius:2px;background:var(--strong);animation:spRun 1.1s var(--ez) infinite}
 @keyframes spIn{from{opacity:0;transform:translateY(10px) scale(.96)}}
-@keyframes spDraw{to{stroke-dashoffset:0}}
+@keyframes spBlade{from{opacity:0;transform:scale(.25) rotate(-14deg)}60%{opacity:1;transform:scale(1.06) rotate(2deg)}}
 @keyframes spRun{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
 
 /* Bảo trì */

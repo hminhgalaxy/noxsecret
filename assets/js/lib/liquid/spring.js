@@ -10,6 +10,6 @@ export function makeSpring(init, { k = 320, c = 21, onUpdate, eps = .02 } = {}) 
   };
   return {
     to(t, jump) { target = t; if (jump) { x = t; v = 0; onUpdate && onUpdate(x, 0); return; } if (!raf) raf = requestAnimationFrame(step); },
-    get value() { return x; }, get target() { return target; }, stop() { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
+    tune(nk, nc) { k = nk; c = nc; }, get value() { return x; }, get target() { return target; }, stop() { if (raf) cancelAnimationFrame(raf); raf = 0; last = 0; }
   };
 }

@@ -1,4 +1,4 @@
-/* Skias kiểu Skliquid: thêm nút phóng to/thu gọn khung chat (cấu trúc đã tách thành ba viên kính bằng CSS). */
+/* Nox AI kiểu Nox Liquid: thêm nút phóng to/thu gọn khung chat (cấu trúc đã tách thành ba viên kính bằng CSS). */
 import { kvGet, kvSet } from "../cookie.js";
 const KEY = "ssw_lq_skbig";
 let btn = null, mo = null;

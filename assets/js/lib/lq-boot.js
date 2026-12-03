@@ -1,5 +1,5 @@
-/* Khởi động Skliquid Glass (phần nhẹ, luôn nạp): đọc lựa chọn, nạp lib/liquid/ khi cần, và xử lý mọi nút có thuộc tính data-lq:
-   data-lq="toggle" bật/tắt Skliquid · "edit" tùy chỉnh bố cục · "cats" cửa sổ Danh mục nổi · "os" mở Skib OS · "on" chỉ bật. */
+/* Khởi động Nox Liquid (phần nhẹ, luôn nạp): đọc lựa chọn, nạp lib/liquid/ khi cần, và xử lý mọi nút có thuộc tính data-lq:
+   data-lq="toggle" bật/tắt Nox Liquid · "edit" tùy chỉnh bố cục · "cats" cửa sổ Danh mục nổi · "os" mở Nox OS · "on" chỉ bật. */
 import { isLiquid, setLiquid, applyUi } from "./prefs.js";
 import { toast } from "./util.js";
 import { navigate } from "./router.js";
@@ -14,12 +14,12 @@ async function sync() {
 export function paintButtons() {
   const on = isLiquid();
   document.querySelectorAll('[data-lq="toggle"]').forEach(b => {
-    b.setAttribute("aria-pressed", String(on)); const t = b.querySelector(".lq-t"); if (t) t.textContent = on ? "Về giao diện chuẩn" : "Dùng Skliquid Glass";
+    b.setAttribute("aria-pressed", String(on)); const t = b.querySelector(".lq-t"); if (t) t.textContent = on ? "Về giao diện chuẩn" : "Dùng Nox Liquid";
     b.dataset.on = on ? "1" : "0";
   });
 }
 export async function turnOn(quiet) {
-  if (isLiquid() && mod) return; setLiquid(true); await sync(); if (!quiet) toast("Đã bật Skliquid Glass ✨ — thử chạm vào nút, công tắc hay kéo thanh trượt.", "ok");
+  if (isLiquid() && mod) return; setLiquid(true); await sync(); if (!quiet) toast("Đã bật Nox Liquid ✨ — thử chạm vào nút, công tắc hay kéo thanh trượt.", "ok");
 }
 export async function turnOff() { setLiquid(false); await sync(); toast("Đã về giao diện chuẩn.", "ok"); }
 async function act(a) {
@@ -43,7 +43,7 @@ export function initLiquid() {
 /* Thẻ giới thiệu + nút bật — dùng trong Cài đặt (và nơi khác) */
 export function lqCardHTML(compact) {
   const on = isLiquid();
-  return `<div class="lq-promo"><span class="lq-orb" aria-hidden="true"></span><div class="lq-pt"><b>Skliquid Glass</b><span>Giao diện kính lỏng: nút và công tắc dẻo như chất lỏng, viền kính khúc xạ, danh mục dạng cửa sổ nổi, kéo giãn bố cục, Skias kiểu mới và Skib OS.</span></div>
-    <button class="btn primary${compact ? "" : " lg"}" type="button" data-lq="toggle" aria-pressed="${on}"><span class="lq-t">${on ? "Về giao diện chuẩn" : "Dùng Skliquid Glass"}</span></button></div>
-    <div class="lq-oneline lq-only"><button class="btn ghost sm" type="button" data-lq="edit">Tùy chỉnh bố cục</button><button class="btn ghost sm" type="button" data-lq="cats">Danh mục nổi</button><button class="btn ghost sm" type="button" data-lq="os">Skib OS</button></div>`;
+  return `<div class="lq-promo"><span class="lq-orb" aria-hidden="true"></span><div class="lq-pt"><b>Nox Liquid</b><span>Giao diện kính lỏng: nút và công tắc dẻo như chất lỏng, viền kính khúc xạ, danh mục dạng cửa sổ nổi, kéo giãn bố cục, Nox AI kiểu mới và Nox OS.</span></div>
+    <button class="btn primary${compact ? "" : " lg"}" type="button" data-lq="toggle" aria-pressed="${on}"><span class="lq-t">${on ? "Về giao diện chuẩn" : "Dùng Nox Liquid"}</span></button></div>
+    <div class="lq-oneline lq-only"><button class="btn ghost sm" type="button" data-lq="edit">Tùy chỉnh bố cục</button><button class="btn ghost sm" type="button" data-lq="cats">Danh mục nổi</button><button class="btn ghost sm" type="button" data-lq="os">Nox OS</button></div>`;
 }

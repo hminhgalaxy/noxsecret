@@ -2,9 +2,8 @@
 import { esc, vi, toast } from "../../lib/util.js";
 import { ICO } from "../../lib/icons.js";
 import { session } from "../../lib/auth.js";
-import { shop, subscribeShop, visibleProducts, catList, catName, money, soldOut, stockLabel, addToCart, balance, canUseWallet } from "../../lib/shop.js";
+import { shop, subscribeShop, visibleProducts, catList, catName, coin, soldOut, stockLabel, addToCart, balance, canUseWallet } from "../../lib/shop.js";
 import { navigate } from "../../lib/router.js";
-import { openTopup } from "../../lib/topup.js";
 import { openCart } from "../../lib/cart.js";
 
 const SORTS = [["new", "Mới nhất"], ["hot", "Bán chạy"], ["asc", "Giá thấp → cao"], ["desc", "Giá cao → thấp"]];
@@ -14,7 +13,7 @@ export const productCardHTML = (p, i = 0) => `<article class="pcard${soldOut(p) 
   <div class="pc-body">${p.cat && catName(p.cat) ? `<span class="pc-cat">${esc(catName(p.cat))}</span>` : ""}
     <h3 class="pc-name"><a href="/shop/${esc(p.id)}" data-stop>${esc(p.name)}</a></h3>
     <p class="pc-meta"><span>${esc(stockLabel(p))}</span>${p.sold ? `<span>Đã bán ${p.sold}</span>` : ""}</p>
-    <div class="pc-foot"><b class="pc-price">${p.price ? money(p.price) : "Miễn phí"}</b><button class="btn primary sm" type="button" data-add="${esc(p.id)}" data-stop ${soldOut(p) ? "disabled" : ""}>${ICO.cart}<span>Thêm</span></button></div></div></article>`;
+    <div class="pc-foot"><b class="pc-price">${p.price ? coin(p.price) : "Miễn phí"}</b><button class="btn primary sm" type="button" data-add="${esc(p.id)}" data-stop ${soldOut(p) ? "disabled" : ""}>${ICO.cart}<span>Thêm</span></button></div></div></article>`;
 
 export function bindProductGrid(root) {
   root.addEventListener("click", e => {
@@ -35,7 +34,7 @@ export function mount(ctx) {
     const known = catList().find(c => c.id === routeCat);
     if (!known) { if (shop.items !== null) ctx.setPage({ hero: true, title: "Mục lục không tồn tại", noindex: true }); return; }
     const n = visibleProducts().filter(p => p.cat === routeCat).length;
-    ctx.setPage({ hero: true, title: known.name + " — Cửa hàng", desc: "Mua " + known.name + " tại Skibidi Web (Skibidi Shop)" + (n ? ": " + n + " sản phẩm" : "") + ". Thanh toán bằng số dư ví, nhận hàng ngay sau khi mua.", noindex: false,
+    ctx.setPage({ hero: true, title: known.name + " — Cửa hàng", desc: "Mua " + known.name + " tại Noxeras" + (n ? ": " + n + " sản phẩm" : "") + ". Thanh toán bằng số dư ví, nhận hàng ngay sau khi mua.", noindex: false,
       crumbs: [{ label: "Cửa hàng", href: "/shop" }, { label: known.name }] });
   };
   ctx.el.innerHTML = `<section class="sh-hero" aria-labelledby="shH">
@@ -51,9 +50,8 @@ export function mount(ctx) {
   const drawWallet = () => {
     const real = session.user && !session.isGuest;
     $("#shWallet").innerHTML = real
-      ? `<span class="sw-ico">${ICO.wallet}</span><div class="sw-txt"><small>Số dư của bạn</small><b>${shop.wallet ? money(balance()) : "…"}</b></div><div class="sw-acts"><button class="btn primary sm" id="shTop" type="button">${ICO.plus}Nạp tiền</button><a class="btn soft sm" href="/orders">Lịch sử mua</a></div>`
+      ? `<span class="sw-ico">${ICO.wallet}</span><div class="sw-txt"><small>Số dư của bạn</small><b>${shop.wallet ? coin(balance()) : "…"}</b></div><div class="sw-acts"><a class="btn primary sm" href="/missions" data-link>${ICO.gift}Nhiệm vụ</a><a class="btn soft sm" href="/orders">Lịch sử mua</a></div>`
       : `<span class="sw-ico">${ICO.wallet}</span><div class="sw-txt"><small>Ví của bạn</small><b>Đăng nhập để mua hàng</b></div><div class="sw-acts"><a class="btn primary sm" href="/login?next=%2F">Đăng nhập</a><a class="btn soft sm" href="/register">Đăng ký</a></div>`;
-    const t = $("#shTop"); if (t) t.addEventListener("click", () => openTopup());
   };
   const drawCats = () => {
     const cs = catList(), used = new Set(visibleProducts().map(p => p.cat));

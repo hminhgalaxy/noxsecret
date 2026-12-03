@@ -73,11 +73,11 @@ t("DEV sửa thông báo", U("nox_notice", { title: "ok", body: "b", enabled: tr
 t("DEV update nox_theme (nhiều khóa con)", U("nox_theme", { bgType: "image", bgData: "data:image/jpeg;base64,AAA", updatedAt: 1 }, DEV), true);
 t("user KHÔNG đổi nền", U("nox_theme", { bgType: "image", bgData: "x" }, USER), false);
 t("bgType sai giá trị bị từ chối", U("nox_theme", { bgType: "evil" }, DEV), false);
-t("khách đọc nền Skliquid (lqBgType, lqBgData)", ["lqBgType", "lqBgData"].every(k => R("nox_theme/" + k, null)), true);
-t("DEV đặt nền riêng cho Skliquid", U("nox_theme", { lqBgType: "image", lqBgData: "data:image/jpeg;base64,AAA", updatedAt: 2 }, DEV), true);
-t("user KHÔNG đổi nền Skliquid", U("nox_theme", { lqBgType: "image", lqBgData: "x" }, USER), false);
+t("khách đọc nền Nox Liquid (lqBgType, lqBgData)", ["lqBgType", "lqBgData"].every(k => R("nox_theme/" + k, null)), true);
+t("DEV đặt nền riêng cho Nox Liquid", U("nox_theme", { lqBgType: "image", lqBgData: "data:image/jpeg;base64,AAA", updatedAt: 2 }, DEV), true);
+t("user KHÔNG đổi nền Nox Liquid", U("nox_theme", { lqBgType: "image", lqBgData: "x" }, USER), false);
 t("lqBgType sai giá trị bị từ chối", U("nox_theme", { lqBgType: "evil" }, DEV), false);
-t("DEV xóa nền Skliquid (none)", U("nox_theme", { lqBgType: "none", lqBgData: "" }, DEV), true);
+t("DEV xóa nền Nox Liquid (none)", U("nox_theme", { lqBgType: "none", lqBgData: "" }, DEV), true);
 t("user KHÔNG ghi API key", W("nox_theme/api", { endpoint: "https://x.io", key: "k" }, USER), false);
 t("DEV ghi API key", W("nox_theme/api", { endpoint: "https://x.io", key: "k" }, DEV), true);
 
@@ -212,7 +212,7 @@ console.log("ĐỢT C: danh mục do DEV quản lý, bài chờ duyệt, hỗ tr
   t("chủ bài tự rút bài (xóa)", P("nox_pending/u1/p1", null, U1, r4), true);
   /* ĐỢT SHOP 2 */
   t("nox_shopcfg (ngân hàng tự động) đã bỏ: không ai đọc/ghi từ trình duyệt", [R("nox_shopcfg/bank", U1), R("nox_shopcfg/bank", DEV), P("nox_shopcfg/bank", { bin: "970407" }, DEV)].join(), "false,false,false");
-  t("DEV đọc được lịch sử giao dịch, hóa đơn nạp của khách; khách chỉ đọc của mình", [R("nox_txs/u1", DEV), R("nox_inv/u1", DEV), R("nox_inv/u1", U1), R("nox_inv/u1", U2)].join(), "true,true,true,false");
+  t("DEV đọc được lịch sử giao dịch của khách; khách chỉ đọc của mình", [R("nox_txs/u1", DEV), R("nox_txs/u1", U1), R("nox_txs/u1", U2)].join(), "true,true,false");
   t("DEV sửa được hồ sơ người dùng khác (qua kiểm tra dữ liệu); user thường không sửa của người khác", [P("nox_users/u1/name", "Tên do dev sửa", DEV), P("nox_users/u1/name", "Hack", U2)].join(), "true,false");
   t("hỗ trợ (đã xóa): user KHÔNG tạo được cuộc mới loại support", P("nox_threads/u1/t2", { type: "support", subject: "Xin cấp phép đăng bài", status: "open", createdAt: N, updatedAt: N, wantPost: true, last: "user", unreadDev: true }, U1), false);
   t("chat: user tạo cuộc trò chuyện loại chat của mình (xin cấp phép đăng bài qua chat)", P("nox_threads/u1/t2c", { type: "chat", status: "open", createdAt: N, updatedAt: N, wantPost: true, last: "user", unreadDev: true }, U1), true);
@@ -246,9 +246,9 @@ console.log("ĐỢT C: danh mục do DEV quản lý, bài chờ duyệt, hỗ tr
   t("DEV thêm bài (danh sách)", T("nox_tracks/a", ok1, DEV), true);
   t("DEV thêm bài (dữ liệu)", T("nox_trackdata/a", A, DEV), true);
   t("DEV thêm cả hai bằng một lệnh", eng.write([{ segs: split("nox_tracks/b"), value: ok1 }, { segs: split("nox_trackdata/b"), value: A }], DEV, rr).ok, true);
-  t("DEV thêm bài riêng cho Skliquid (lq:true)", T("nox_tracks/lq1", { ...ok1, lq: true }, DEV), true);
+  t("DEV thêm bài riêng cho Nox Liquid (lq:true)", T("nox_tracks/lq1", { ...ok1, lq: true }, DEV), true);
   t("lq phải là boolean", T("nox_tracks/lq2", { ...ok1, lq: "yes" }, DEV), false);
-  t("người dùng không thêm được bài Skliquid", T("nox_tracks/lq3", { ...ok1, lq: true }, USER), false);
+  t("người dùng không thêm được bài Nox Liquid", T("nox_tracks/lq3", { ...ok1, lq: true }, USER), false);
   t("người dùng không thêm được bài", T("nox_tracks/c", ok1, USER), false);
   t("người dùng không ghi được dữ liệu", T("nox_trackdata/c", A, USER), false);
   t("khách không thêm được bài", T("nox_tracks/c", ok1, GUEST), false);
@@ -302,6 +302,28 @@ console.log("ĐỢT C: danh mục do DEV quản lý, bài chờ duyệt, hỗ tr
   t("tiêu đề rỗng bị chặn", T("nox_maintnotes/n1", { ...note, title: "" }, DEV), false);
   t("nội dung quá 2000 ký tự bị chặn", T("nox_maintnotes/n1", { ...note, body: "x".repeat(2001) }, DEV), false);
   t("khóa lạ bị chặn", T("nox_maintnotes/n1", { ...note, evil: 1 }, DEV), false);
+  t("bảo trì tự động: cờ auto kiểu boolean được ghi", T("nox_maintnotes/n1", { ...note, auto: true }, DEV), true);
+  t("bảo trì tự động: auto không phải boolean bị chặn", T("nox_maintnotes/n1", { ...note, auto: "yes" }, DEV), false);
+  const rel = { ver: "1.00.2", title: "Nox OS 1.00.2", body: "Mô tả", changes: "Một\nHai", at: 1800000000000, ts: 1, hasImg: true };
+  const IMG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==";
+  t("ai cũng đọc được danh sách phiên bản OS", Rd("nox_osrel", null), true);
+  t("ai cũng đọc được ảnh phiên bản OS", Rd("nox_osimg", null), true);
+  t("DEV đăng phiên bản OS", T("nox_osrel/r1", rel, DEV), true);
+  t("user thường KHÔNG đăng phiên bản OS", T("nox_osrel/r1", rel, USER), false);
+  t("khách KHÔNG đăng phiên bản OS", T("nox_osrel/r1", rel, null), false);
+  t("DEV chưa xác minh email KHÔNG đăng phiên bản OS", T("nox_osrel/r1", rel, DEV_UNVERIFIED), false);
+  t("số phiên bản sai định dạng bị chặn", T("nox_osrel/r1", { ...rel, ver: "abc" }, DEV), false);
+  t("số phiên bản 5 đoạn bị chặn", T("nox_osrel/r1", { ...rel, ver: "1.2.3.4.5" }, DEV), false);
+  t("số phiên bản 1.0 hợp lệ", T("nox_osrel/r1", { ...rel, ver: "1.0" }, DEV), true);
+  t("tiêu đề phiên bản rỗng bị chặn", T("nox_osrel/r1", { ...rel, title: "" }, DEV), false);
+  t("mô tả phiên bản quá 2000 ký tự bị chặn", T("nox_osrel/r1", { ...rel, body: "x".repeat(2001) }, DEV), false);
+  t("khóa lạ trong phiên bản bị chặn", T("nox_osrel/r1", { ...rel, evil: 1 }, DEV), false);
+  t("DEV ghi ảnh phiên bản (data URL ảnh)", T("nox_osimg/r1", IMG, DEV), true);
+  t("ảnh phiên bản không phải data URL ảnh bị chặn", T("nox_osimg/r1", "javascript:alert(1)", DEV), false);
+  t("ảnh phiên bản là SVG bị chặn", T("nox_osimg/r1", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=", DEV), false);
+  t("ảnh phiên bản quá 260000 ký tự bị chặn", T("nox_osimg/r1", "data:image/jpeg;base64," + "A".repeat(260000), DEV), false);
+  t("user thường KHÔNG ghi ảnh phiên bản", T("nox_osimg/r1", IMG, USER), false);
+  t("DEV xóa phiên bản OS", T("nox_osrel/r1", null, DEV), true);
   t("DEV xóa ghi chú", T("nox_maintnotes/n1", null, DEV), true);
   t("DEV có cổng 2 bước chưa nhập mã → bị chặn (đúng nguyên nhân 'không có quyền')", T("nox_maintnotes/n1", note, { ...DEV, token: { ...DEV.token, auth_time: 100 } }, gate), false);
   t("DEV nhập mã phiên → đăng được", T("nox_maintnotes/n1", note, g2(DEV), gate), true);
@@ -318,7 +340,7 @@ console.log("ĐỢT SHOP: cửa hàng, ví, đơn hàng, tệp chat");
   sh.nox_shop = { items: { p1: { name: "Key", price: 1000, stock: 3, mode: "lines", active: true } }, cats: { c1: { name: "Game" } } };
   sh.nox_shopsecret = { p1: { lines: { a: "K1" } } };
   sh.nox_wallet = { u1: { balance: 5000 } }; sh.nox_txs = { u1: { t1: { type: "topup", amount: 5000, ts: 1 } } };
-  sh.nox_orders = { u1: { o1: { status: "paid", total: 1000 } } }; sh.nox_inv = { u1: { x: { amount: 50000, status: "bill", code: "ABCD2345F" } } }; sh.nox_invq = { x: { uid: "u1", amount: 50000, status: "bill" } }; sh.nox_invsec = { x: { sec: "Zk4mQ9pLw2" } }; sh.nox_invfile = { u1: { x: { qr: "data:image/png;base64,AAAA", bill: "data:image/png;base64,BBBB" } } }; sh.nox_invopen = { u1: "x" };
+  sh.nox_orders = { u1: { o1: { status: "paid", total: 1000 } } };
   sh.nox_security = { u1: { twofa: true, gate: true }, d1: { gate: true } };
   sh.nox_threads = { u1: { chat: { type: "chat", status: "open", createdAt: 1, updatedAt: 1 } } };
   sh.nox_filemeta = { u1: { chat: { f1: { name: "a.png", mime: "image/png", kind: "image", size: 1000, by: "u1" }, f2: { name: "d.png", mime: "image/png", kind: "image", size: 500, by: "d1" } } } };
@@ -341,12 +363,45 @@ console.log("ĐỢT SHOP: cửa hàng, ví, đơn hàng, tệp chat");
   t("ví: KHÔNG ai ghi được từ trình duyệt — kể cả chủ ví và DEV (chỉ máy chủ)", [P("nox_wallet/u1/balance", 99999999, U1G), P("nox_wallet/u1", { balance: 1e9 }, U1G), P("nox_wallet/u1/balance", 99999999, D), P("nox_wallet/u2", { balance: 1e9 }, U2)].join(), "false,false,false,false");
   t("lịch sử giao dịch: chủ/DEV đọc, người khác không; không ai ghi", [Rd("nox_txs/u1", U1G), Rd("nox_txs/u1", U2), Rd("nox_txs/u1", D), P("nox_txs/u1/t9", { type: "topup", amount: 1e9, ts: 1 }, U1G), P("nox_txs/u1/t1", null, U1G), P("nox_txs/u1/t1", null, D)].join(), "true,false,true,false,false,false");
   t("đơn hàng: chủ đọc đơn của mình, DEV đọc tất cả, người khác không; không ai ghi/sửa/xoá", [Rd("nox_orders/u1/o1", U1G), Rd("nox_orders/u1", U2), Rd("nox_orders", D), P("nox_orders/u1/o1/status", "refunded", U1G), P("nox_orders/u1/o9", { status: "paid", total: 0 }, U1G), P("nox_orders/u1/o1", null, D)].join(), "true,false,true,false,false,false");
-  t("hóa đơn nạp (nox_inv): chủ và DEV đọc, người khác không; KHÔNG ai ghi (kể cả chủ và DEV)", [Rd("nox_inv/u1", U1G), Rd("nox_inv/u1/x", U1G), Rd("nox_inv/u1", U2), Rd("nox_inv", D), Rd("nox_inv", U1G), P("nox_inv/u1/x/status", "done", U1G), P("nox_inv/u1/x/status", "done", D), P("nox_inv/u1/y", { amount: 1, status: "done" }, U1G), P("nox_inv/u1/x", null, U1G)].join(), "true,true,false,true,false,false,false,false,false");
-  t("chỉ mục yêu cầu nạp (nox_invq): chỉ DEV đọc; không ai ghi", [Rd("nox_invq", D), Rd("nox_invq", U1G), Rd("nox_invq/x", U1G), P("nox_invq/x/status", "done", D), P("nox_invq/x/status", "done", U1G)].join(), "true,false,false,false,false");
-  t("mã bảo mật hóa đơn (nox_invsec): chỉ DEV đọc; khách KHÔNG đọc được; không ai ghi", [Rd("nox_invsec/x", D), Rd("nox_invsec/x/sec", D), Rd("nox_invsec/x", U1G), Rd("nox_invsec/x/sec", U1G), Rd("nox_invsec", null), P("nox_invsec/x/sec", "hack", D), P("nox_invsec/x/sec", "hack", U1G)].join(), "true,true,false,false,false,false,false");
-  t("ảnh QR/bill (nox_invfile): chủ và DEV đọc; người khác không; không ai ghi", [Rd("nox_invfile/u1/x/qr", U1G), Rd("nox_invfile/u1/x/bill", D), Rd("nox_invfile/u1/x/bill", U2), Rd("nox_invfile", D), P("nox_invfile/u1/x/bill", "data:image/png;base64,CCCC", U1G), P("nox_invfile/u1/x/qr", "data:image/png;base64,CCCC", D)].join(), "true,true,false,false,false,false");
-  t("khoá hóa đơn đang mở (nox_invopen): không ai đọc/ghi từ trình duyệt", [Rd("nox_invopen/u1", U1G), Rd("nox_invopen/u1", D), P("nox_invopen/u1", "zz", U1G), P("nox_invopen/u1", null, D)].join(), "false,false,false,false");
   t("các nút cũ nox_topups / nox_bankhook / nox_topcodes đã bị đóng hoàn toàn", [Rd("nox_topups/u1", U1G), Rd("nox_topups", D), Rd("nox_bankhook", D), Rd("nox_topcodes", D), P("nox_topups/u1/x", { amount: 1 }, D)].join(), "false,false,false,false,false");
+  /* ───── NOX COIN + NHIỆM VỤ: kiếm coin bằng một lần ghi nguyên tử, Rules kiểm tra từng lần nhận ───── */
+  const T0 = 1800000000000, HR = 3600000; eng.setNow(T0);
+  const ms = JSON.parse(JSON.stringify(sh));
+  ms.nox_missions = {
+    daily: { title: "Điểm danh", reward: 10, period: "daily", check: "none", on: true, ts: 1 }, once: { title: "Quà chào mừng", reward: 100, period: "once", check: "none", on: true, ts: 2 },
+    weekly: { title: "Hằng tuần", reward: 70, period: "weekly", check: "none", on: true, ts: 3 }, tfa: { title: "2 bước", reward: 100, period: "once", check: "twofa", on: true, ts: 4 },
+    prof: { title: "Hồ sơ", reward: 30, period: "once", check: "profile", on: true, ts: 5 }, ord: { title: "Mua đầu", reward: 40, period: "once", check: "order", on: true, ts: 6 },
+    off: { title: "Tắt", reward: 5, period: "daily", check: "none", on: false, ts: 7 }, mail: { title: "Email", reward: 50, period: "once", check: "email", on: true, ts: 8 }
+  };
+  ms.nox_users = Object.assign({}, ms.nox_users, { u1: Object.assign({}, (ms.nox_users || {}).u1, { bio: "Xin chào" }) });
+  ms.nox_orders = { u1: { o1: { status: "paid", total: 1000 } } };
+  const U2G = { ...U2, token: { ...U2.token, auth_time: 100, tf1: 100 } };
+  const claim = (mid, who = U1G, o = {}) => {
+    const uid = who.uid, rw = o.reward !== undefined ? o.reward : ((ms.nox_missions[mid] || {}).reward || 0), bal0 = (((ms.nox_wallet || {})[uid]) || {}).balance || 0, rt = o.root || ms, prev = (((rt.nox_mclaim || {})[uid]) || {})[mid];
+    const sets = [{ segs: split("nox_mclaim/" + uid + "/" + mid), value: o.claim || { last: o.last !== undefined ? o.last : T0, n: o.n !== undefined ? o.n : (prev ? prev.n : 0) + 1 } }];
+    if (!o.noWallet) { sets.push({ segs: split("nox_wallet/" + uid + "/balance"), value: o.bal !== undefined ? o.bal : bal0 + rw }, { segs: split("nox_wallet/" + uid + "/lastClaim"), value: o.lastClaim || mid }); }
+    if (!o.noTx) sets.push({ segs: split("nox_txs/" + uid + "/tx" + (o.txid || "1")), value: o.tx || { type: "mission", amount: o.txAmount !== undefined ? o.txAmount : rw, ts: T0, note: "x", mid: o.txMid || mid } });
+    return eng.write(sets, who, rt);
+  };
+  const withClaim = (uid, mid, last, n = 1, base = ms) => { const c = JSON.parse(JSON.stringify(base)); c.nox_mclaim = Object.assign({}, c.nox_mclaim, { [uid]: Object.assign({}, (c.nox_mclaim || {})[uid], { [mid]: { last, n } }) }); return c; };
+  t("nhiệm vụ: ai cũng đọc danh sách nhiệm vụ (kể cả khách)", [Rd("nox_missions", null, ms), Rd("nox_missions/daily", U1G, ms)].join(), "true,true");
+  t("nhiệm vụ: chỉ DEV thêm / sửa / xoá; user thường và khách KHÔNG", [P("nox_missions/m9", { title: "Mới", reward: 20, period: "daily", check: "none", on: true, ts: 1 }, D, ms), P("nox_missions/daily/reward", 15, D, ms), P("nox_missions/daily", null, D, ms), P("nox_missions/m9", { title: "Mới", reward: 20, period: "daily", check: "none", on: true, ts: 1 }, U1G, ms), P("nox_missions/daily/reward", 9999, U1G, ms), P("nox_missions/m9", { title: "Mới", reward: 20, period: "daily", check: "none", on: true, ts: 1 }, null, ms)].join(), "true,true,true,false,false,false");
+  const mk = (o = {}) => ({ title: "Mới", reward: 20, period: "daily", check: "none", on: true, ts: 1, ...o });
+  t("nhiệm vụ: thưởng phải là số nguyên 1–10.000; chu kỳ / điều kiện lạ, tên rỗng, khoá lạ bị chặn", [P("nox_missions/m9", mk({ reward: 0 }), D, ms), P("nox_missions/m9", mk({ reward: 10001 }), D, ms), P("nox_missions/m9", mk({ reward: 1.5 }), D, ms), P("nox_missions/m9", mk({ reward: 10000 }), D, ms), P("nox_missions/m9", mk({ period: "hourly" }), D, ms), P("nox_missions/m9", mk({ check: "root" }), D, ms), P("nox_missions/m9", mk({ title: "" }), D, ms), P("nox_missions/m9", mk({ evil: 1 }), D, ms)].join(), "false,false,false,true,false,false,false,false");
+  t("nhiệm vụ: liên kết chỉ là đường dẫn trong web (/shop), không nhận http / javascript", [P("nox_missions/m9", mk({ link: "/shop" }), D, ms), P("nox_missions/m9", mk({ link: "/profile?tab=bio" }), D, ms), P("nox_missions/m9", mk({ link: "https://evil.com" }), D, ms), P("nox_missions/m9", mk({ link: "javascript:alert(1)" }), D, ms), P("nox_missions/m9", mk({ link: "//evil.com" }), D, ms)].join(), "true,true,false,false,true");
+  t("nhận thưởng: lần đầu hợp lệ — dấu nhận + số dư (+đúng thưởng) + bản ghi giao dịch trong cùng một lần ghi", [claim("daily").ok, claim("once").ok, claim("weekly").ok].join(), "true,true,true");
+  t("nhận thưởng: điều kiện đủ (2 bước / hồ sơ / đã mua hàng / email) thì nhận được", [claim("tfa").ok, claim("prof").ok, claim("ord").ok, claim("mail").ok].join(), "true,true,true,true");
+  t("nhận thưởng: chưa đủ điều kiện thì KHÔNG nhận được (chưa bật 2 bước, chưa có hồ sơ, chưa mua hàng)", [claim("tfa", U2G).ok, claim("prof", U2G).ok, claim("ord", U2G).ok].join(), "false,false,false");
+  t("hằng ngày: nhận lại trong 20 giờ bị chặn, sau 20 giờ được (số lần n tăng đúng 1)", [claim("daily", U1G, { root: withClaim("u1", "daily", T0 - 3 * HR) }).ok, claim("daily", U1G, { root: withClaim("u1", "daily", T0 - 19 * HR) }).ok, claim("daily", U1G, { root: withClaim("u1", "daily", T0 - 20 * HR, 4) }).ok, claim("daily", U1G, { root: withClaim("u1", "daily", T0 - 30 * HR, 4), n: 9 }).ok, claim("daily", U1G, { root: withClaim("u1", "daily", T0 - 30 * HR, 4), n: 4 }).ok].join(), "false,false,true,false,false");
+  t("hằng tuần: trong 6,5 ngày bị chặn, đủ 6,5 ngày thì được", [claim("weekly", U1G, { root: withClaim("u1", "weekly", T0 - 6 * 24 * HR) }).ok, claim("weekly", U1G, { root: withClaim("u1", "weekly", T0 - 6.5 * 24 * HR) }).ok].join(), "false,true");
+  t("một lần: đã nhận thì không nhận lại dù đợi bao lâu; xoá dấu nhận để nhận lại cũng bị chặn", [claim("once", U1G, { root: withClaim("u1", "once", T0 - 900 * 24 * HR) }).ok, P("nox_mclaim/u1/once", null, U1G, withClaim("u1", "once", T0 - 900 * 24 * HR)), P("nox_mclaim/u1/daily", null, U1G, withClaim("u1", "daily", T0 - HR))].join(), "false,false,false");
+  t("không gian lận số coin: cộng nhiều hơn thưởng / ít hơn thưởng / ghi đè số dư / bản ghi giao dịch sai số", [claim("daily", U1G, { bal: 5000 + 1000 }).ok, claim("daily", U1G, { bal: 5000 + 9 }).ok, claim("daily", U1G, { bal: 99999999 }).ok, claim("daily", U1G, { txAmount: 1000 }).ok, claim("daily", U1G, { txMid: "once" }).ok].join(), "false,false,false,false,false");
+  t("không nhận được qua lối tắt: thiếu lastClaim / lastClaim là nhiệm vụ khác / ghi giờ giả / n sai", [claim("daily", U1G, { lastClaim: "once" }).ok, claim("daily", U1G, { last: T0 + 5000 }).ok, claim("daily", U1G, { last: T0 - 5000 }).ok, claim("daily", U1G, { n: 5 }).ok, claim("daily", U1G, { claim: { last: T0, n: 1, bonus: 99 } }).ok].join(), "false,false,false,false,false");
+  t("không cộng coin khi không có nhiệm vụ: chỉ ghi số dư / chỉ ghi lastClaim / giao dịch giả loại 'topup'", [eng.write([{ segs: split("nox_wallet/u1/balance"), value: 5010 }], U1G, ms).ok, eng.write([{ segs: split("nox_wallet/u1/lastClaim"), value: "daily" }, { segs: split("nox_wallet/u1/balance"), value: 99999 }], U1G, ms).ok, claim("daily", U1G, { tx: { type: "topup", amount: 10, ts: T0, note: "x", mid: "daily" } }).ok, claim("daily", U1G, { tx: { type: "mission", amount: 10, ts: T0, note: "x", mid: "daily", evil: 1 } }).ok].join(), "false,false,false,false");
+  t("nhiệm vụ đã tắt / không tồn tại không nhận được", [claim("off", U1G, { reward: 5 }).ok, claim("ghost", U1G, { reward: 5 }).ok].join(), "false,false");
+  t("không nhận hộ người khác; khách, email chưa xác minh, bị ban đều không nhận được (DEV nhận cho chính mình thì được như mọi người)", [eng.write([{ segs: split("nox_mclaim/u1/daily"), value: { last: T0, n: 1 } }], U2G, ms).ok, claim("daily", { uid: "g1", token: { firebase: { sign_in_provider: "anonymous" } } }).ok, claim("daily", { ...U1G, token: { ...U1G.token, email_verified: false } }).ok, claim("daily", U1G, { root: Object.assign(JSON.parse(JSON.stringify(ms)), { nox_admin: { u1: { banUntil: T0 + HR } } }) }).ok, claim("daily", D).ok].join(), "false,false,false,false,true");
+  t("dấu nhận: chủ và DEV đọc, người khác không; không ai liệt kê hết", [Rd("nox_mclaim/u1", U1G, ms), Rd("nox_mclaim/u1", D, ms), Rd("nox_mclaim/u1", U2G, ms), Rd("nox_mclaim", D, ms), Rd("nox_mclaim", U1G, ms)].join(), "true,true,false,false,false");
+  eng.setNow(null);
   /* tệp đính kèm trong tin nhắn */
   const att = { id: "f1", name: "a.png", mime: "image/png", kind: "image", size: 1000 };
   const msg = (extra, from = "user") => ({ from, ts: N, ...extra });

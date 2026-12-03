@@ -8,6 +8,7 @@ import { session, isEditor } from "./auth.js";
 import { current } from "./router.js";
 import { icoOf, avatarHTML } from "./ui.js";
 import { unreadCount } from "./updates.js";
+import { status as osStatus } from "./osver.js";
 
 const LINKS = {
   home: { href: "/", label: "Trang chủ", icon: "home", exact: true },
@@ -15,14 +16,15 @@ const LINKS = {
   library: { href: "/library", label: "Share", icon: "layers", exact: true },
   wallet: { href: "/wallet", label: "Ví của tôi", icon: "wallet", exact: true },
   inbox: { href: "/inbox", label: "Hộp thư", icon: "mail", exact: false },
+  missions: { href: "/missions", label: "Nhiệm vụ", icon: "gift", exact: true },
   orders: { href: "/orders", label: "Lịch sử mua hàng", icon: "receipt", exact: true },
   favs: { href: "/favorites", label: "Yêu thích & đã lưu", icon: "heart" },
   profile: { href: "/profile", label: "Hồ sơ", icon: "user" },
   settings: { href: "/settings", label: "Cài đặt", icon: "gear" },
   allCats: { href: "/categories", label: "Tất cả danh mục", icon: "grid", exact: true },
   dev: [{ href: "/dev", label: "Tổng quan", icon: "dash", exact: true }, { href: "/dev/data", label: "Dữ liệu", icon: "box" },
-        { href: "/dev/shop", label: "Cửa hàng", icon: "bag" }, { href: "/dev/topup", label: "Nạp tiền", icon: "wallet" }, { href: "/dev/categories", label: "Danh mục", icon: "grid" }, { href: "/dev/users", label: "Người dùng", icon: "users" },
-        { href: "/dev/theme", label: "Giao diện", icon: "paint" }, { href: "/dev/liquid", label: "Skliquid Glass", icon: "sparkles" }, { href: "/dev/updates", label: "Cập nhật", icon: "bell" }, { href: "/dev/review", label: "Duyệt bài", icon: "check" }, { href: "/dev/mail", label: "Gửi thư", icon: "mail" },
+        { href: "/dev/shop", label: "Cửa hàng", icon: "bag" }, { href: "/dev/missions", label: "Nhiệm vụ", icon: "gift" }, { href: "/dev/categories", label: "Danh mục", icon: "grid" }, { href: "/dev/users", label: "Người dùng", icon: "users" },
+        { href: "/dev/theme", label: "Giao diện", icon: "paint" }, { href: "/dev/liquid", label: "Nox Liquid", icon: "sparkles" }, { href: "/dev/updates", label: "Cập nhật", icon: "bell" }, { href: "/dev/os", label: "Nox OS", icon: "cpu" }, { href: "/dev/review", label: "Duyệt bài", icon: "check" }, { href: "/dev/mail", label: "Gửi thư", icon: "mail" },
         { href: "/dev/system", label: "Bảo trì & thông báo", icon: "wrench" }, { href: "/dev/test", label: "Kiểm tra hệ thống", icon: "check" }]
 };
 const link = (l, cls = "", i = null) => `<a class="nav-link ${cls}" href="${l.href}" data-exact="${l.exact ? 1 : 0}"${i != null ? ` style="--i:${i}"` : ""}>${ICO[l.icon] || ICO.box}<span class="nl">${esc(l.label)}</span>${l.dot ? `<span class="dot" data-dot="${l.dot}" hidden></span>` : ""}${l.cnt != null ? `<span class="cnt" data-cnt="${esc(l.cid)}"${l.cnt ? "" : " hidden"}>${l.cnt || ""}</span>` : ""}</a>`;
@@ -52,7 +54,7 @@ export function setGroup(id, open, save = true) {
 let navKey = "";
 export function renderNav(force) {
   const side = $("#sideNav"); if (!side) return;
-  const key = store.cats.map(c => c.id + c.label).join("|") + "#" + (session.user ? (session.isGuest ? "g2" : "u") : "g") + (session.isDev ? "d" : "");
+  const key = store.cats.map(c => c.id + c.label).join("|") + "#" + (session.user ? (session.isGuest ? "g2" : "u") : "g") + (session.isDev ? "d" : "") + (osStatus().available ? "+os" : "");
   if (!force && key === navKey) { renderCounts(); return; }
   navKey = key;
   const cats = store.cats.map(c => ({ href: "/" + c.path, label: c.label, icon: c.icon || c.id, cnt: (store.data[c.id] || []).length, cid: c.id }));
@@ -63,18 +65,19 @@ export function renderNav(force) {
     ${link(LINKS.home)}
     <span class="nav-sec">Mua sắm</span>
     ${link(LINKS.shop)}
-    ${real ? link(LINKS.wallet) + link(LINKS.orders) : ""}
+    ${real ? link(LINKS.wallet) + link(LINKS.missions) + link(LINKS.orders) : ""}
     <span class="nav-sec">Khám phá</span>
     ${link(LINKS.library)}
     ${link(LINKS.favs)}
     ${group("cats", { title: "Danh mục", icon: "grid", count: cats.length }, catItems)}
     <span class="nav-sec">Của bạn</span>
     ${session.user ? link(LINKS.profile) : ""}${link(LINKS.settings)}
-    <span class="nav-sec">Skliquid Glass</span>
-    <button class="nav-btn nav-lq-toggle" type="button" data-lq="toggle" aria-pressed="false"><span class="ni lqt-ico">${ICO.sparkles || ICO.star}</span><span class="nb-label lq-t">Dùng Skliquid Glass</span></button>
+    <span class="nav-sec">Hệ thống</span>
+    <a class="nav-link nav-os" href="/skibos" data-exact="1">${ICO.cpu}<span class="nl">Nox OS</span>${osStatus().available ? `<span class="cnt nav-os-new">Mới</span>` : ""}</a>
+    <span class="nav-sec">Nox Liquid</span>
+    <button class="nav-btn nav-lq-toggle" type="button" data-lq="toggle" aria-pressed="false"><span class="ni lqt-ico">${ICO.sparkles || ICO.star}</span><span class="nb-label lq-t">Dùng Nox Liquid</span></button>
     <button class="nav-link lq-only" type="button" data-lq="cats">${ICO.grid}<span class="nl">Danh mục nổi</span></button>
     <button class="nav-link lq-only" type="button" data-lq="edit">${ICO.pencil || ICO.gear}<span class="nl">Tùy chỉnh bố cục</span></button>
-    <a class="nav-link lq-only" href="/skibos" data-exact="1">${ICO.cpu || ICO.bolt}<span class="nl">Skib OS</span></a>
     ${session.isDev ? `<span class="nav-sec">Quản trị</span>${group("dev", { title: "Dev Panel", icon: "shield", cls: "dev" }, devItems)}` : ""}`;
   renderNotifDot(); markActive(false); renderAccount(); applyBadges();
 }
@@ -114,7 +117,7 @@ const CAT_PATHS = () => ["/categories", "/favorites"].concat(store.cats.map(c =>
 function markTabs(path) {
   const t = p => path === p || path.startsWith(p + "/");
   let which = null;
-  if (path === "/") which = "home"; else if (t("/shop")) which = "shop"; else if (t("/wallet") || t("/orders")) which = "wallet"; else if (t("/library")) which = "cats";
+  if (path === "/") which = "home"; else if (t("/shop")) which = "shop"; else if (t("/wallet") || t("/missions") || t("/orders")) which = "wallet"; else if (t("/library")) which = "cats";
   else if (["/profile", "/login", "/register", "/forgot-password", "/settings"].some(t)) which = "me";
   else if (CAT_PATHS().some(t)) which = "cats";
   $$("#tabbar .tab").forEach(a => { const on = a.dataset.tab === which; a.classList.toggle("on", on); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });

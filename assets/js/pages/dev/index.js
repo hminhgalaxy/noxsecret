@@ -9,13 +9,14 @@ import { api } from "../../lib/account.js";
 
 const SHORTCUTS = [
   { href: "/dev/data", t: "Dữ liệu", d: "Thêm, sửa, xóa nội dung trong từng danh mục.", i: "box" },
-  { href: "/dev/topup", t: "Nạp tiền", d: "Nhận yêu cầu nạp của khách, gửi mã QR và nhập tiền khi khách gửi bill.", i: "wallet" },
+  { href: "/dev/missions", t: "Nhiệm vụ", d: "Tạo nhiệm vụ nhận Nox Coin: phần thưởng, chu kỳ nhận (ngày / tuần / một lần) và điều kiện.", i: "gift" },
   { href: "/dev/categories", t: "Danh mục", d: "Thêm, sửa, xóa danh mục nội dung và gán cảnh báo rủi ro.", i: "grid" },
   { href: "/inbox", t: "Hộp thư", d: "Hộp thư chung của website: tin nhắn, báo cáo và hỗ trợ (mở từ biểu tượng thư trên đầu trang).", i: "chat" },
   { href: "/dev/review", t: "Duyệt bài", d: "Duyệt hoặc từ chối mục và danh mục do người dùng gửi.", i: "check" },
   { href: "/dev/users", t: "Người dùng", d: "Những tài khoản đã đăng nhập vào website.", i: "users" },
   { href: "/dev/theme", t: "Giao diện", d: "Hình nền, video nền và nhạc nền.", i: "paint" },
-  { href: "/dev/liquid", t: "Skliquid Glass", d: "Nền và nhạc riêng cho giao diện kính lỏng.", i: "sparkles" },
+  { href: "/dev/liquid", t: "Nox Liquid", d: "Nền và nhạc riêng cho giao diện kính lỏng.", i: "sparkles" },
+  { href: "/dev/os", t: "Nox OS", d: "Đăng phiên bản mới (1.00.1 → 1.00.2…) kèm ảnh, giờ phát hành và mô tả. Người dùng cập nhật trong Nox OS.", i: "cpu" },
   { href: "/dev/updates", t: "Cập nhật", d: "Đăng tin \"Cập nhật này có gì?\" và làm sáng chuông thông báo.", i: "bell" },
   { href: "/dev/connect", t: "Kết nối máy chủ", d: "Dán khóa quản trị máy chủ, kiểm tra và lấy giá trị để dán vào Vercel; xem máy chủ đã nhận chưa.", i: "server" },
   { href: "/dev/mail", t: "Gửi thư", d: "Trả lời người dùng bằng văn mẫu tiếng Anh và xem trước các thư tự động.", i: "mail" },
@@ -45,7 +46,7 @@ export function mount(ctx) {
       <div class="stat"><small>Kết nối</small><b class="${S.store.connected ? "okc" : "warn"}">${S.store.connected ? "Ổn định" : "Đang chờ"}</b></div></div>
       <div class="tiles">${SHORTCUTS.map(d => `<a class="tile" href="${d.href}"><span class="tile-ico">${ICO[d.i]}</span><b>${esc(d.t)}</b><small>${esc(d.d)}</small><span class="tile-go">${ICO.arrow}</span></a>`).join("")}</div>`;
   };
-  const bannerHtml = `<div class="statebox"><p><b>Máy chủ chưa nhận Firebase Admin</b>, nên ví, cửa hàng và nạp tiền chưa chạy.</p><a class="btn primary" href="/dev/connect">Kết nối ngay</a></div>`;
+  const bannerHtml = `<div class="statebox"><p><b>Máy chủ chưa nhận Firebase Admin</b>, nên ví Nox Coin và cửa hàng chưa chạy.</p><a class="btn primary" href="/dev/connect">Kết nối ngay</a></div>`;
   const banner = async () => { const r = await api("status", {}, { token: false }); if (dead || !r.ok || r.admin) return; noAdmin = true; const el = ctx.el.querySelector("#cnBanner"); if (el) el.innerHTML = bannerHtml; };
   draw(); paintDoctor(); run(); banner();
   const off = S.subscribe(t => { if (["data", "cats", "users", "maint", "conn"].includes(t)) { draw(); paintDoctor(); } });

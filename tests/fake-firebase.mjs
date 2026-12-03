@@ -28,7 +28,15 @@ export const SEED = {
   nox_shopsecret: { "-p1": { lines: { l1: "KEY-AAAA-0001", l2: "KEY-AAAA-0002", l3: "KEY-AAAA-0003", l4: "KEY-AAAA-0004", l5: "KEY-AAAA-0005" } }, "-p2": { text: "https://example.com/script-pro" } },
   nox_wallet: { uUSER: { balance: 125000 } },
   nox_orders: { uUSER: { "-o1": { status: "paid", total: 59000, ts: 1700000700000, items: [{ id: "-p1", name: "Key VIP 30 ngày", price: 59000, qty: 1 }], delivery: [{ id: "-p1", name: "Key VIP 30 ngày", qty: 1, lines: ["KEY-AAAA-1111"] }] } } },
-  nox_txs: { uUSER: { "-t1": { type: "topup", amount: 200000, ts: 1700000600000, note: "Nạp tiền" }, "-t2": { type: "purchase", amount: -59000, ts: 1700000700000, note: "Key VIP 30 ngày" } } },
+  nox_txs: { uUSER: { "-t1": { type: "mission", amount: 200000, ts: 1700000600000, note: "Quà chào mừng", mid: "-m1" }, "-t2": { type: "purchase", amount: -59000, ts: 1700000700000, note: "Key VIP 30 ngày" } } },
+  nox_missions: {
+    "-m1": { title: "Quà chào mừng", desc: "Món quà dành cho thành viên mới. Chỉ nhận một lần.", reward: 100, period: "once", check: "none", icon: "gift", on: true, ord: 0, ts: 1700000000001 },
+    "-m2": { title: "Điểm danh hằng ngày", desc: "Mở Nhiệm vụ mỗi ngày và nhận quà điểm danh.", reward: 10, period: "daily", check: "none", icon: "calendar", on: true, ord: 1, ts: 1700000000002 },
+    "-m3": { title: "Khách quen hằng tuần", desc: "Ghé thăm và nhận thêm quà mỗi tuần.", reward: 70, period: "weekly", check: "none", icon: "star", on: true, ord: 2, ts: 1700000000003 },
+    "-m4": { title: "Bật xác minh 2 bước", desc: "Bật xác minh 2 bước trong Cài đặt › Bảo mật.", reward: 100, period: "once", check: "twofa", icon: "shield", on: true, ord: 3, ts: 1700000000004 },
+    "-m5": { title: "Nhiệm vụ đã tắt", desc: "Không hiện ra.", reward: 5, period: "daily", check: "none", icon: "star", on: false, ord: 4, ts: 1700000000005 }
+  },
+  nox_mclaim: { uUSER: { "-m1": { last: 1700000600000, n: 1 } } },
   nox_maintenance: { enabled: false },
   nox_notice: { title: "Chào mừng", body: "Đây là thông báo thử nghiệm.", enabled: true, updatedAt: 1700000500000 },
   nox_theme: { bgType: "none", bgData: "", audioData: "", audioName: "", api: { endpoint: "https://baconbypass.xyz", key: "SECRET-KEY-123" } }
@@ -75,8 +83,8 @@ const L=[];
 const snap=segs=>{const v=getAt(root,segs);return{val:()=>clone(v),exists:()=>v!==null,key:segs[segs.length-1]||null}};
 const fire=(l,force)=>{const v=JSON.stringify(getAt(root,l.segs));if(force||v!==l.last){l.last=v;try{l.cb(snap(l.segs))}catch(e){console.error(e)}}};
 function relisten(){L.slice().forEach(l=>{if(!E.canRead(l.segs,A(),root)){L.splice(L.indexOf(l),1);window.__fbLog.listeners=L.length;window.__fbLog.denied.push('/'+l.segs.join('/'));l.err&&l.err(err('PERMISSION_DENIED','Permission denied'))}else fire(l)})}
-const stamp=v=>v&&typeof v==='object'?(v['.sv']==='timestamp'?Date.now():Object.fromEntries(Object.entries(v).map(([k,x])=>[k,stamp(x)]))):v;
-function commit(sets){return later().then(()=>{const r=E.write(sets,A(),root);if(!r.ok){window.__fbLog.denied.push(r.reason);throw err('PERMISSION_DENIED',r.reason)}root=r.root;LS.set('fb_db',root);relisten()})}
+const stampAt=(v,t)=>v&&typeof v==='object'?(v['.sv']==='timestamp'?t:Object.fromEntries(Object.entries(v).map(([k,x])=>[k,stampAt(x,t)]))):v;
+function commit(sets){return later().then(()=>{const t=Date.now();sets=sets.map(x=>({segs:x.segs,value:stampAt(x.value,t)}));E.setNow(t);let r;try{r=E.write(sets,A(),root)}finally{E.setNow(null)}if(!r.ok){window.__fbLog.denied.push(r.reason);throw err('PERMISSION_DENIED',r.reason)}root=r.root;LS.set('fb_db',root);relisten()})}
 let pushN=0;
 const ref=path=>{const segs=split(path);const R={key:segs[segs.length-1]||null,
  child:p=>ref(segs.concat(split(p)).join('/')),
@@ -84,8 +92,8 @@ const ref=path=>{const segs=split(path);const R={key:segs[segs.length-1]||null,
    const l={segs,cb,err:eb,last:null};L.push(l);window.__fbLog.listeners=L.length;setTimeout(()=>fire(l,true),window.__fbDelay||10);return cb},
  off(ev,cb){for(let i=L.length-1;i>=0;i--)if(L[i].segs.join('/')===segs.join('/')&&(!cb||L[i].cb===cb))L.splice(i,1);window.__fbLog.listeners=L.length},
  async once(){await later();if(!E.canRead(segs,A(),root))throw err('PERMISSION_DENIED');return snap(segs)},
- set(v){return commit([{segs,value:stamp(v)}])},
- update(o){return commit(Object.keys(o).map(k=>({segs:segs.concat(split(k)),value:stamp(o[k])})))},
+ set(v){return commit([{segs,value:v}])},
+ update(o){return commit(Object.keys(o).map(k=>({segs:segs.concat(split(k)),value:o[k]})))},
  remove(){return commit([{segs,value:null}])},
  push(v){const k='-N'+(++pushN)+Date.now().toString(36);const c=ref(segs.concat(k).join('/'));return v===undefined?c:Object.assign(c.set(v),{key:k})}};
  if(segs.length&&segs[segs.length-1]===undefined)R.key=null;return R};

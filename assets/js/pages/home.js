@@ -21,9 +21,9 @@ const STEPS = [
 ];
 
 export function mount(ctx) {
-  ctx.setPage({ hero: true, title: null, desc: "Kho nội dung miễn phí trên Skibidi Web: các bài đã được kiểm duyệt trước khi đăng, chia theo danh mục." });
+  ctx.setPage({ hero: true, title: null, desc: "Kho nội dung miễn phí trên Noxeras: các bài đã được kiểm duyệt trước khi đăng, chia theo danh mục." });
   ctx.el.innerHTML = `<section class="hero" aria-labelledby="h1">
-      <span class="eyebrow"><i></i>Skibidi Web · Kho nội dung</span>
+      <span class="eyebrow"><i></i>Noxeras · Kho nội dung</span>
       <h1 id="h1">Kho nội dung miễn phí. <span>Kiểm duyệt trước khi đăng.</span></h1>
       <p>Mọi thứ bạn cần được sắp xếp theo từng danh mục rõ ràng. Tìm nhanh, mở ngay, không rườm rà.</p>
       <form class="hero-search" id="heroSearch" role="search" action="/search">${ICO.search}
@@ -48,7 +48,7 @@ export function mount(ctx) {
       </section>
     </div>
     <section aria-labelledby="hr" id="hrec" hidden><div class="sec-head"><h2 id="hr">Xem gần đây</h2><a href="/favorites">Yêu thích</a></div><div class="grid" id="hrGrid"></div></section>
-    <section aria-labelledby="hw"><div class="sec-head"><h2 id="hw">Vì sao chọn Skibidi Web?</h2></div>
+    <section aria-labelledby="hw"><div class="sec-head"><h2 id="hw">Vì sao chọn Noxeras?</h2></div>
       <div class="feats">${FEATS.map(([ic, t, d]) => `<div class="feat"><span class="feat-ico">${ICO[ic] || ICO.box}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join("")}</div></section>
     <section aria-labelledby="hs"><div class="sec-head"><h2 id="hs">Bắt đầu thế nào?</h2></div>
       <ol class="steps">${STEPS.map(([t, d], i) => `<li class="step"><span class="step-n">${i + 1}</span><div><h3>${esc(t)}</h3><p>${esc(d)}</p></div></li>`).join("")}</ol></section>`;

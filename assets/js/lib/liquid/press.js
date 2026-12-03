@@ -1,11 +1,39 @@
-/* Chạm kính lỏng: vệt sáng đi theo con trỏ trên nút/khung; bấm thì nhún dẻo (co lại rồi bật về như thạch). */
-const SEL = ".btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.tab,.chip,.nav-link,.nav-btn,.lq-card,.set-card,.tile,.pcard,.lp-tile,.cw-fab,.cartbtn,.sk-chip,.sk-ic,.lqc-it,.lqc-b";
-let on = false, raf = 0, ev = null;
-const move = e => { ev = e; if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const t = ev && ev.target && ev.target.closest && ev.target.closest(SEL); if (!t) return;
-  const r = t.getBoundingClientRect(); t.style.setProperty("--px", Math.round((ev.clientX - r.left) / Math.max(1, r.width) * 100) + "%"); t.style.setProperty("--py", Math.round((ev.clientY - r.top) / Math.max(1, r.height) * 100) + "%"); }); };
-const down = e => { const t = e.target.closest && e.target.closest(SEL); if (t) t.classList.add("lq-down"); };
-const up = e => {
-  document.querySelectorAll(".lq-down").forEach(t => { t.classList.remove("lq-down"); if (t.classList.contains("btn")) { t.classList.remove("lq-jelly"); void t.offsetWidth; t.classList.add("lq-jelly"); t.addEventListener("animationend", () => t.classList.remove("lq-jelly"), { once: true }); } });
+/* Chạm kính: khi ấn xuống, nút PHÌNH TO và phát sáng trắng lan ra từ ĐÚNG ĐIỂM CHẠM (--px/--py); kéo ngón tay thì vệt sáng đi theo.
+   Thả ra: thu về có nảy nhẹ. Lớp .lq-down được giữ tối thiểu 150ms để cú chạm nhanh vẫn thấy hiệu ứng. */
+const SEL = ".btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.chip,.cartbtn,.side-close,.cw-fab,.sk-chip,.pop-x,.sw,.tab,.nav-link,.lqc-it,.lqc-b,.sk-ic,.sk-send,.tile,.pcard,.lp-tile,.msx-card,.cat-card";
+const GLOW = ".btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.chip,.cartbtn,.side-close,.cw-fab,.sk-chip,.pop-x,.tile,.pcard,.lp-tile,.msx-card,.cat-card,.tab,.nav-link,.lqc-it";
+/* Thanh nổi (thanh trên, thanh tab): đè xuống thì CẢ MẶT KÍNH phình ra, sáng lên và có quầng sáng ngay chỗ ngón tay — như kính của iPhone */
+const BARS = "#tabbar,#hdr";
+let on = false, cur = null, downAt = 0, tid = 0, raf = 0, last = null, bar = null, barAt = 0, barTid = 0;
+const setXY = (t, e) => { const r = t.getBoundingClientRect(); t.style.setProperty("--px", Math.round((e.clientX - r.left) / Math.max(1, r.width) * 1000) / 10 + "%"); t.style.setProperty("--py", Math.round((e.clientY - r.top) / Math.max(1, r.height) * 1000) / 10 + "%"); };
+const down = e => {
+  const bb = e.target.closest && e.target.closest(BARS);
+  if (bb && !(e.target.closest && e.target.closest("input,textarea,select"))) { if (bar && bar !== bb) bar.classList.remove("lq-hold"); clearTimeout(barTid); bar = bb; barAt = performance.now(); setXY(bb, e); bb.classList.add("lq-hold"); }
+  const t = e.target.closest && e.target.closest(SEL); if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
+  if (cur && cur !== t) release(cur, true); cur = t; downAt = performance.now(); clearTimeout(tid);
+  if (t.matches(GLOW)) setXY(t, e); t.classList.add("lq-down");
 };
-export function initPress() { if (on) return; on = true; document.addEventListener("pointermove", move, { passive: true }); document.addEventListener("pointerdown", down, { passive: true }); ["pointerup", "pointercancel", "dragend"].forEach(n => document.addEventListener(n, up, { passive: true })); }
-export function stopPress() { if (!on) return; on = false; document.removeEventListener("pointermove", move); document.removeEventListener("pointerdown", down); ["pointerup", "pointercancel", "dragend"].forEach(n => document.removeEventListener(n, up)); }
+const move = e => {
+  if (bar) setXY(bar, e);
+  if (!cur) { /* rê chuột: vệt sáng nhẹ theo con trỏ trên nút */
+    if (e.pointerType === "touch") return; last = e; if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; const t = last && last.target && last.target.closest && last.target.closest(GLOW); if (t) setXY(t, last); }); return;
+  }
+  if (cur.matches(GLOW)) setXY(cur, e);
+};
+function release(t, now) {
+  const fin = () => { t.classList.remove("lq-down"); if (t.classList.contains("btn")) { t.classList.remove("lq-jelly"); void t.offsetWidth; t.classList.add("lq-jelly"); t.addEventListener("animationend", () => t.classList.remove("lq-jelly"), { once: true }); } };
+  const wait = now ? 0 : Math.max(0, 150 - (performance.now() - downAt)); if (!wait) fin(); else tid = setTimeout(fin, wait);
+}
+const up = () => {
+  const t = cur; cur = null; if (t) release(t);
+  if (bar) { const b = bar; bar = null; const wait = Math.max(0, 180 - (performance.now() - barAt)); clearTimeout(barTid); barTid = setTimeout(() => b.classList.remove("lq-hold"), wait); }
+};
+export function initPress() {
+  if (on) return; on = true; document.addEventListener("pointerdown", down, { passive: true }); document.addEventListener("pointermove", move, { passive: true });
+  ["pointerup", "pointercancel", "dragend"].forEach(n => document.addEventListener(n, up, { passive: true }));
+}
+export function stopPress() {
+  if (!on) return; on = false; document.removeEventListener("pointerdown", down); document.removeEventListener("pointermove", move); ["pointerup", "pointercancel", "dragend"].forEach(n => document.removeEventListener(n, up));
+  clearTimeout(tid); clearTimeout(barTid); cur = null; bar = null; document.querySelectorAll(".lq-down,.lq-hold").forEach(t => t.classList.remove("lq-down", "lq-hold"));
+}

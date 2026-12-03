@@ -14,15 +14,15 @@ t("feed: ngày không hợp lệ không làm sập", (await run("../api/feed.js"
 const feed0 = await run("../api/feed.js", () => null); t("feed: rỗng vẫn hợp lệ", [feed0.c, /<feed /.test(feed0.b), /<entry>/.test(feed0.b)], [200, true, false]);
 
 const sm = await run("../api/sitemap.js", u => u.includes("shallow") ? { k1: true } : {});
-for (const p of ["/skibidiscript", "/about", "/privacy", "/guide", "/security", "/terms"]) t("sitemap có " + p, sm.b.includes("<loc>https://skibidiscript.vercel.app" + p + "</loc>"), true);
-t("sitemap: ảnh logo + schema ảnh", /image:loc>https:\/\/skibidiscript.vercel.app\/icons\/icon-512.png/.test(sm.b) && /xmlns:image=/.test(sm.b), true);
+for (const p of ["/noxeras", "/about", "/privacy", "/guide", "/security", "/terms"]) t("sitemap có " + p, sm.b.includes("<loc>https://noxeras.xyz" + p + "</loc>"), true);
+t("sitemap: ảnh logo + schema ảnh", /image:loc>https:\/\/noxeras.xyz\/icons\/icon-512.png/.test(sm.b) && /xmlns:image=/.test(sm.b), true);
 
-const os = txt("opensearch.xml"); t("OpenSearch: mẫu tìm kiếm", /template="https:\/\/skibidiscript\.vercel\.app\/search\?q=\{searchTerms\}"/.test(os) && /<ShortName>Skibidi Web<\/ShortName>/.test(os), true);
+const os = txt("opensearch.xml"); t("OpenSearch: mẫu tìm kiếm", /template="https:\/\/noxeras\.xyz\/search\?q=\{searchTerms\}"/.test(os) && /<ShortName>Noxeras<\/ShortName>/.test(os), true);
 const vj = JSON.parse(txt("vercel.json")), rw = vj.rewrites;
 t("vercel: /feed.xml → /api/feed (trước catch-all)", rw.findIndex(r => r.source === "/feed.xml" && r.destination === "/api/feed") < rw.length - 1 && rw.findIndex(r => r.source === "/feed.xml") >= 0, true);
 const catchAll = new RegExp("^" + rw[rw.length - 1].source + "$");
-for (const [p, shouldServe] of [["/opensearch.xml", false], ["/robots.txt", false], ["/favicon.ico", false], ["/logo.svg", false], ["/icons/icon-192.png", false], ["/.well-known/security.txt", false], ["/skibidiscript", true], ["/about", true], ["/scripts/abc", true]]) t("vercel catch-all: " + p, catchAll.test(p), shouldServe);
-const robots = txt("robots.txt"); t("robots: sitemap + chặn trang riêng tư, không chặn /help", [/Sitemap: https:\/\/skibidiscript.vercel.app\/sitemap.xml/.test(robots), /Disallow: \/help\/\n/.test(robots), /Disallow: \/help\n/.test(robots), /Disallow: \/two-step/.test(robots)], [true, true, false, true]);
+for (const [p, shouldServe] of [["/opensearch.xml", false], ["/robots.txt", false], ["/favicon.ico", false], ["/logo.svg", false], ["/icons/icon-192.png", false], ["/.well-known/security.txt", false], ["/noxeras", true], ["/about", true], ["/scripts/abc", true]]) t("vercel catch-all: " + p, catchAll.test(p), shouldServe);
+const robots = txt("robots.txt"); t("robots: sitemap + chặn trang riêng tư, không chặn /help", [/Sitemap: https:\/\/noxeras.xyz\/sitemap.xml/.test(robots), /Disallow: \/help\/\n/.test(robots), /Disallow: \/help\n/.test(robots), /Disallow: \/two-step/.test(robots)], [true, true, false, true]);
 const mf = JSON.parse(txt("manifest.webmanifest")); t("manifest: id + shortcuts hợp lệ", [mf.id, mf.shortcuts.length >= 3, mf.shortcuts.every(s => s.url.startsWith("/") && s.name)], ["/", true, true]);
 const LG = require("../api/logo.js");
 t("manifest: mọi icon do api/logo.js vẽ ra (không có tệp ảnh)", mf.icons.every(i => /^\/icons\/[a-z0-9.-]+$/.test(i.src) && LG.names.includes(i.src.slice(7))), true);
@@ -38,20 +38,22 @@ const lres = n => { const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, end
 const pngInfo = b => ({ sig: b.subarray(0, 8).toString("hex"), w: b.readUInt32BE(16), h: b.readUInt32BE(20) });
 for (const [n, w, h] of [["icon-48.png", 48, 48], ["icon-96.png", 96, 96], ["icon-192.png", 192, 192], ["icon-512.png", 512, 512], ["icon-maskable-512.png", 512, 512], ["apple-touch-icon.png", 180, 180], ["og.png", 1200, 630]]) { const r = lres(n); t("logo " + n + ": PNG " + w + "×" + h + ", 200, cache dài", [r.statusCode, r.h["Content-Type"], pngInfo(r.b), /s-maxage=\d{6,}/.test(r.h["Cache-Control"])], [200, "image/png", { sig: "89504e470d0a1a0a", w, h }, true]); }
 { const r = lres("favicon.ico"); t("favicon.ico là ICO (3 kích thước, PNG bên trong)", [r.b.subarray(0, 4).toString("hex"), r.b.readUInt16LE(4), r.b.subarray(r.b.readUInt32LE(18), r.b.readUInt32LE(18) + 4).toString("hex"), r.h["Content-Type"]], ["00000100", 3, "89504e47", "image/x-icon"]); }
-{ const r = lres("logo.svg"); t("logo.svg: SVG có chữ S, không có <script>", [r.h["Content-Type"].startsWith("image/svg+xml"), /<svg[^>]+viewBox="0 0 100 100"/.test(String(r.b)), /<path d="M67 34/.test(String(r.b)), /script|onload/i.test(String(r.b))], [true, true, true, false]); }
+{ const r = lres("logo.svg"); t("logo.svg: SVG có chữ N+X (ba lưỡi sắc cạnh), không có <script>", [r.h["Content-Type"].startsWith("image/svg+xml"), /<svg[^>]+viewBox="0 0 100 100"/.test(String(r.b)), (String(r.b).match(/M[\d. ]+L/g) || []).length === 3, /script|onload/i.test(String(r.b))], [true, true, true, false]); }
+{ const src = txt("assets/js/lib/logo-glyph.js"), pol = JSON.parse(/GLYPH_POLYS = (\[.*?\]);/.exec(src)[1]);
+  t("logo: bản trình duyệt (logo-glyph.js) và bản máy chủ (api/logo.js) trùng nhau, index.html dùng đúng đường vẽ", [JSON.stringify(pol) === JSON.stringify(require("../api/logo.js").POLYS), txt("index.html").includes(pol.map(p => "M" + p.map(q => q.join(" ")).join("L") + "Z").join(""))], [true, true]); }
 t("logo: tên lạ / thử thoát thư mục → 404", ["nope.png", "../package.json", "x/../../etc/passwd", ""].map(n => lres(n).statusCode), [404, 404, 404, 404]);
 { const zlib = require("zlib"), b = lres("icon-512.png").b; let o = 8, idat = []; while (o < b.length) { const L = b.readUInt32BE(o), ty = b.subarray(o + 4, o + 8).toString(); if (ty === "IDAT") idat.push(b.subarray(o + 8, o + 8 + L)); o += 12 + L; }
   const raw = zlib.inflateSync(Buffer.concat(idat)), row = 512 * 4 + 1, px = (x, y) => [...raw.subarray(y * row + 1 + x * 4, y * row + 1 + x * 4 + 4)];
-  t("logo 512: góc trong suốt (bo góc), tâm tối (nét chữ S), nền ô sáng", [px(0, 0)[3], px(256, 256).slice(0, 3), px(100, 100).slice(0, 3)], [0, [10, 10, 10], [250, 250, 250]]); }
+  t("logo 512: góc trong suốt (bo góc), điểm (34,50) trên nét chéo chữ N tối, nền ô sáng", [px(0, 0)[3], px(Math.round(34 * 5.12), 256).slice(0, 3), px(100, 100).slice(0, 3)], [0, [10, 10, 10], [250, 250, 250]]); }
 t("vercel: /logo.svg, /favicon.ico, /icons/* → /api/logo, đặt trước catch-all", ["/logo.svg", "/favicon.ico", "/icons/:x"].map(s => { const i = rw.findIndex(r => r.destination.startsWith("/api/logo") && (r.source === s || (s === "/icons/:x" && /^\/icons\//.test(r.source)))); return i >= 0 && i < rw.length - 1; }), [true, true, true]);
 
 /* ── Cửa hàng: trang sản phẩm có SEO riêng, ví/đơn hàng không lập chỉ mục ── */
 const pageRun = async (p, db) => { const old = globalThis.fetch; globalThis.fetch = async u => ({ ok: true, json: async () => db(String(u)) }); const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, end(b) { this.b = b; } }; Object.defineProperty(res, "statusCode", { value: 0, writable: true }); try { await require("../api/page.js")({ query: { p }, url: "/api/page?p=" + p, headers: {} }, res); } finally { globalThis.fetch = old; } return res; };
 const prod = u => u.includes("nox_shop/items/sp1") ? { name: "Key VIP <30 ngày>", desc: "Giao tự động", price: 59000, stock: 3, active: true } : u.includes("nox_shop/items/off") ? { name: "Ẩn", price: 1, active: false } : null;
 const pg = await pageRun("/shop/sp1", prod);
-t("shop: trang sản phẩm 200 + Product/Offer VND", [pg.statusCode, /"@type":"Product"/.test(pg.b), /"priceCurrency":"VND"/.test(pg.b), /"price":"59000"/.test(pg.b), /schema.org\/InStock/.test(pg.b)], [200, true, true, true, true]);
+t("shop: trang sản phẩm 200 + Product, giá bằng Nox Coin, không còn VND", [pg.statusCode, /"@type":"Product"/.test(pg.b), /VND|priceCurrency/.test(pg.b), /"value":59000/.test(pg.b), /59,000 NC/.test(pg.b)], [200, true, false, true, true]);
 t("shop: escape HTML tên sản phẩm", /Key VIP &lt;30/.test(pg.b) && !/Key VIP <30/.test(pg.b), true);
-t("shop: canonical /shop/sp1 + cho lập chỉ mục", /rel="canonical" href="https:\/\/skibidiscript.vercel.app\/shop\/sp1"/.test(pg.b) && /index,follow/.test(pg.b), true);
+t("shop: canonical /shop/sp1 + cho lập chỉ mục", /rel="canonical" href="https:\/\/noxeras.xyz\/shop\/sp1"/.test(pg.b) && /index,follow/.test(pg.b), true);
 t("shop: sản phẩm ẩn / không có → 404", [(await pageRun("/shop/off", prod)).statusCode, (await pageRun("/shop/zzz", prod)).statusCode], [404, 404]);
 const legacy = await pageRun("/c/mod/old1", u => u.includes("nox_categories") ? { c1: { name: "Mod", node: "mod" } } : u.includes("nox_data/mod/old1") ? { title: "Bài cũ dùng title", description: "Mô tả cũ", script: "x" } : null);
 t("dữ liệu cũ (title/description): trang vẫn 200, lập chỉ mục, không noindex", [legacy.statusCode, /index,follow/.test(legacy.b), /noindex/.test(legacy.b), legacy.h["X-Robots-Tag"] || null, /Bài cũ dùng title/.test(legacy.b)], [200, true, false, null, true]);
@@ -61,15 +63,23 @@ t("dữ liệu cũ (title/description): trang vẫn 200, lập chỉ mục, khô
 const pw = await pageRun("/wallet", () => null); t("ví/đơn hàng: noindex", [pw.statusCode, /noindex/.test(pw.b), pw.h["X-Robots-Tag"]], [200, true, "noindex"]);
 const lib = await pageRun("/library", () => null); t("/library: có tiêu đề riêng, lập chỉ mục", /<title>Content library/.test(lib.b) && /index,follow/.test(lib.b), true);
 const smShop = await run("../api/sitemap.js", u => u.includes("nox_shop/items") ? { sp1: { name: "A", active: true }, off: { name: "B", active: false } } : u.includes("shallow") ? {} : {});
-t("sitemap: có /library + sản phẩm đang bán, không có sản phẩm ẩn", [smShop.b.includes("/library</loc>"), smShop.b.includes("/shop/sp1</loc>"), smShop.b.includes("/shop/off")], [true, true, false]);
+t("sitemap: có /library, KHÔNG có đường dẫn hay chữ shop (kể cả khi DB có sản phẩm)", [smShop.b.includes("/library</loc>"), /shop/i.test(smShop.b), smShop.b.includes("/noxeras</loc>")], [true, false, true]);
 t("robots: chặn /wallet /orders", /Disallow: \/wallet/.test(robots) && /Disallow: \/orders/.test(robots), true);
 const ix = txt("index.html");
-t("index: tiêu đề có thương hiệu Skibidi Web / Skibidi Shop", /<title>Skibidi Web — Skibidi Shop/.test(ix), true);
-t("index: liên kết feed + opensearch + canonical", [/rel="alternate" type="application\/atom\+xml"/.test(ix), /rel="search" type="application\/opensearchdescription\+xml"/.test(ix), /rel="canonical" href="https:\/\/skibidiscript\.vercel\.app\/"/.test(ix)], [true, true, true]);
+t("index: tiêu đề có thương hiệu Noxeras (không còn chữ shop)", [/<title>Noxeras — /.test(ix), !/shop/i.test((ix.match(/<title>[^<]*<\/title>/) || [""])[0])], [true, true]);
+{ const vj = JSON.parse(txt("vercel.json")), host = vj.redirects.find(r => (r.has || []).some(h => h.type === "host" && h.value === "skibidiscript.vercel.app"));
+  t("vercel.json: skibidiscript.vercel.app chuyển vĩnh viễn sang noxeras.xyz (giữ đường dẫn), đứng đầu danh sách", [!!host, host && host.destination === "https://noxeras.xyz/:path", host && host.permanent === true, vj.redirects[0] === host], [true, true, true, true]);
+  t("vercel.json: www.noxeras.xyz → noxeras.xyz, /skibidiscript → /noxeras", [vj.redirects.some(r => (r.has || []).some(h => h.value === "www.noxeras.xyz") && r.destination === "https://noxeras.xyz/:path"), vj.redirects.some(r => r.source === "/skibidiscript" && r.destination === "/noxeras")], [true, true]); }
+t("index.html: tự chuyển địa chỉ cũ sang noxeras.xyz khi cấu hình chưa áp dụng", /hostname==="skibidiscript\.vercel\.app"[\s\S]{0,120}location\.replace\("https:\/\/noxeras\.xyz"/.test(ix), true);
+{ const pub = ["index.html", "manifest.webmanifest", "opensearch.xml", "robots.txt"].map(f => txt(f)).join("\n");
+  t("thương hiệu: các tệp công khai không còn chữ skibidi / Skias / Skliquid / SKIB (trừ chuyển hướng địa chỉ cũ)", /skibidi|skias|skliquid|skib\s?os/i.test(pub.replace(/skibidiscript\\?\.vercel\\?\.app/g, "").replace(/(lq-)?skias(\.css)?/g, "")), false);  /* tên tệp/lớp CSS nội bộ (skias.css, lq-skias) không hiển thị cho người dùng */
+  t("thương hiệu: mọi URL tuyệt đối trỏ noxeras.xyz (không còn vercel.app ngoài chuyển hướng)", /https?:\/\/[a-z0-9.-]*vercel\.app/i.test(pub), false); }
+t("sitemap: mọi <loc> thuộc noxeras.xyz, không chữ shop / ski", [(sm.b.match(/<loc>(?!https:\/\/noxeras\.xyz)/g) || []).length, /shop|skibidi|skias/i.test(sm.b)], [0, false]);
+t("index: liên kết feed + opensearch + canonical", [/rel="alternate" type="application\/atom\+xml"/.test(ix), /rel="search" type="application\/opensearchdescription\+xml"/.test(ix), /rel="canonical" href="https:\/\/noxeras\.xyz\/"/.test(ix)], [true, true, true]);
 const ld = JSON.parse(ix.match(/<script type="application\/ld\+json">(.+?)<\/script>/s)[1]), site = ld["@graph"].find(x => x["@type"] === "WebSite"), org = ld["@graph"].find(x => x["@type"] === "Organization");
-t("JSON-LD: alternateName chứa skibidiscript", [site.alternateName.includes("skibidiscript"), org.alternateName.includes("skibidiscript")], [true, true]);
+t("JSON-LD: tên thương hiệu Nox, không còn tên cũ", [site.alternateName.includes("Nox"), org.alternateName.includes("Nox"), !/skibidi/i.test(JSON.stringify([site, org]))], [true, true, true]);
 t("JSON-LD: SearchAction trỏ /search", JSON.stringify(site).includes("/search?q={search_term_string}"), true);
-t("noscript: có nội dung thương hiệu + liên kết", /<noscript>[\s\S]*skibidiscript[\s\S]*href="\/skibidiscript"[\s\S]*<\/noscript>/.test(ix), true);
+t("noscript: có nội dung thương hiệu + liên kết", /<noscript>[\s\S]*Noxeras[\s\S]*href="\/noxeras"[\s\S]*<\/noscript>/.test(ix), true);
 /* ── Cửa hàng: trang chủ + trang mục lục + ảnh sản phẩm + sơ đồ trang dùng chỉ mục nox_shopseo ── */
 const PNG = "data:image/png;base64," + Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").toString("base64");
 const SEO = { sp1: { n: "Key VIP <30 ngày>", d: "Giao tự động", p: 59000, c: "k1", t: 2, h: 5, a: true, i: 1 }, sp2: { n: "Tài khoản", d: "", p: 10000, c: "k2", t: 1, h: 0, a: true, s: 0 }, off: { n: "Ẩn", p: 1, a: false }, bad: { p: 5 } };
@@ -77,19 +87,19 @@ const CATS = { k1: { name: "Key & Mã", sort: 1 }, k2: { name: "Tài khoản", s
 const shopDb = u => u.includes("nox_shopseo") ? SEO : u.includes("nox_shop/cats") ? CATS : u.includes("nox_shop/items/sp1/img") ? PNG : u.includes("nox_shop/items/sp1/active") ? true : u.includes("nox_shop/items/sp1") ? { name: "Key VIP <30 ngày>", price: 59000, active: true, img: PNG } : null;
 const hm = await pageRun("/shop", shopDb);
 const land = await pageRun("/", shopDb);
-t("trang chủ mới: 200, 1 h1, World/Chat/Group Coming Soon, Share trỏ /library, canonical /, không liệt kê sản phẩm", [land.statusCode, (land.b.match(/<h1[ >]/g) || []).length, /World — Coming Soon/.test(land.b) && /Chat — Coming Soon/.test(land.b) && /Group — Coming Soon/.test(land.b), /href="\/library">Share/.test(land.b), /rel="canonical" href="https:\/\/skibidiscript.vercel.app\/"/.test(land.b), /\/shop\/sp1/.test(land.b)], [200, 1, true, true, true, false]);
+t("trang chủ mới: 200, 1 h1, World/Chat/Group Coming Soon, Share trỏ /library, canonical /, không liệt kê sản phẩm", [land.statusCode, (land.b.match(/<h1[ >]/g) || []).length, /World — Coming Soon/.test(land.b) && /Chat — Coming Soon/.test(land.b) && /Group — Coming Soon/.test(land.b), /href="\/library">Share/.test(land.b), /rel="canonical" href="https:\/\/noxeras.xyz\/"/.test(land.b), /\/shop\/sp1/.test(land.b)], [200, 1, true, true, true, false]);
 t("cửa hàng (/shop): 200, có h1 duy nhất, danh sách sản phẩm đang bán + mục lục, không có sản phẩm ẩn/thiếu tên", [hm.statusCode, (hm.b.match(/<h1[ >]/g) || []).length, /href="\/shop\/sp1"/.test(hm.b), /href="\/shop\/c\/k1"/.test(hm.b), /\/shop\/off/.test(hm.b), /\/shop\/bad/.test(hm.b), /"@type":"ItemList"/.test(hm.b)], [200, 1, true, true, false, false, true]);
-t("cửa hàng: hết hàng được ghi, tên được escape", [/Tài khoản<\/a> — 10,000 VND \(out of stock\)/.test(hm.b), /Key VIP &lt;30/.test(hm.b)], [true, true]);
+t("cửa hàng: hết hàng được ghi, tên được escape", [/Tài khoản<\/a> — 10,000 NC \(out of stock\)/.test(hm.b), /Key VIP &lt;30/.test(hm.b)], [true, true]);
 const hmDown = await (async () => { const old = globalThis.fetch; globalThis.fetch = async () => { throw new Error("net"); }; const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, end(b) { this.b = b; } }; Object.defineProperty(res, "statusCode", { value: 0, writable: true }); try { await require("../api/page.js")({ query: { p: "/" }, url: "/" }, res); } finally { globalThis.fetch = old; } return res; })();
 t("cửa hàng khi Firebase lỗi: vẫn 200 (khung trang), không noindex", [hmDown.statusCode, /noindex/.test(hmDown.b)], [200, false]);
 const cp = await pageRun("/shop/c/k1", shopDb);
-t("mục lục: 200 + CollectionPage + ItemList + BreadcrumbList + canonical riêng + index", [cp.statusCode, /"@type":"CollectionPage"/.test(cp.b), /"@type":"ItemList"/.test(cp.b), /"@type":"BreadcrumbList"/.test(cp.b), /rel="canonical" href="https:\/\/skibidiscript.vercel.app\/shop\/c\/k1"/.test(cp.b), /index,follow/.test(cp.b)], [200, true, true, true, true, true]);
-t("mục lục: chỉ liệt kê sản phẩm của mục đó; escape &; og:image là ảnh thật", [/href="\/shop\/sp1"/.test(cp.b), /href="\/shop\/sp2"/.test(cp.b), /Key &amp; Mã/.test(cp.b), /og:image" content="https:\/\/skibidiscript.vercel.app\/img\/shop\/sp1.jpg"/.test(cp.b)], [true, false, true, true]);
+t("mục lục: 200 + CollectionPage + ItemList + BreadcrumbList + canonical riêng + index", [cp.statusCode, /"@type":"CollectionPage"/.test(cp.b), /"@type":"ItemList"/.test(cp.b), /"@type":"BreadcrumbList"/.test(cp.b), /rel="canonical" href="https:\/\/noxeras.xyz\/shop\/c\/k1"/.test(cp.b), /index,follow/.test(cp.b)], [200, true, true, true, true, true]);
+t("mục lục: chỉ liệt kê sản phẩm của mục đó; escape &; og:image là ảnh thật", [/href="\/shop\/sp1"/.test(cp.b), /href="\/shop\/sp2"/.test(cp.b), /Key &amp; Mã/.test(cp.b), /og:image" content="https:\/\/noxeras.xyz\/img\/shop\/sp1.jpg"/.test(cp.b)], [true, false, true, true]);
 t("mục lục không tồn tại / id sai → 404 noindex", [(await pageRun("/shop/c/zzz", shopDb)).statusCode, (await pageRun("/shop/c/a%20b", shopDb)).statusCode], [404, 404]);
 const pimg = await pageRun("/shop/sp1", shopDb);
-t("sản phẩm: JSON-LD image + og:image trỏ /img/shop/<id>.jpg, thẻ img có alt, 1 h1", [/"image":\["https:\/\/skibidiscript.vercel.app\/img\/shop\/sp1.jpg"\]/.test(pimg.b), /og:image" content="https:\/\/skibidiscript.vercel.app\/img\/shop\/sp1.jpg"/.test(pimg.b), /<img src="[^"]+" alt="Key VIP/.test(pimg.b), (pimg.b.match(/<h1[ >]/g) || []).length], [true, true, true, 1]);
+t("sản phẩm: JSON-LD image + og:image trỏ /img/shop/<id>.jpg, thẻ img có alt, 1 h1", [/"image":\["https:\/\/noxeras.xyz\/img\/shop\/sp1.jpg"\]/.test(pimg.b), /og:image" content="https:\/\/noxeras.xyz\/img\/shop\/sp1.jpg"/.test(pimg.b), /<img src="[^"]+" alt="Key VIP/.test(pimg.b), (pimg.b.match(/<h1[ >]/g) || []).length], [true, true, true, 1]);
 /* kiểm tra cơ bản cho mọi loại trang công khai: tiêu đề, mô tả, canonical tuyệt đối khớp địa chỉ, og:*, JSON-LD hợp lệ */
-for (const [p, canon] of [["/", "https://skibidiscript.vercel.app/"], ["/shop/c/k1", "https://skibidiscript.vercel.app/shop/c/k1"], ["/shop/sp1", "https://skibidiscript.vercel.app/shop/sp1"], ["/library", "https://skibidiscript.vercel.app/library"]]) {
+for (const [p, canon] of [["/", "https://noxeras.xyz/"], ["/shop/c/k1", "https://noxeras.xyz/shop/c/k1"], ["/shop/sp1", "https://noxeras.xyz/shop/sp1"], ["/library", "https://noxeras.xyz/library"]]) {
   const r = await pageRun(p, shopDb), g = re => (r.b.match(re) || [])[1] || "";
   const title = g(/<title>([^<]*)<\/title>/), desc = g(/<meta name="description" content="([^"]*)">/), lds = [...r.b.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/gs)].map(m => { try { return JSON.parse(m[1]); } catch (_) { return null; } });
   t("SEO cơ bản " + p, [title.length >= 15 && title.length <= 75, desc.length >= 50 && desc.length <= 170, g(/<link rel="canonical" href="([^"]*)">/), g(/og:url" content="([^"]*)"/), /^https:\/\//.test(g(/og:image" content="([^"]*)"/)), lds.every(Boolean)], [true, true, canon, canon, true, true]);
@@ -100,19 +110,19 @@ t("ảnh sản phẩm: 200, đúng Content-Type, nhị phân, cache dài", [im1.
 t("ảnh sản phẩm: id sai / sản phẩm ẩn / không có ảnh → 404", [(await img("../x", shopDb)).statusCode, (await img("sp1", u => u.includes("/active") ? false : PNG)).statusCode, (await img("sp9", () => null)).statusCode], [404, 404, 404]);
 t("ảnh sản phẩm: Firebase lỗi → 503 (không lưu cache)", (await (async () => { const old = globalThis.fetch; globalThis.fetch = async () => { throw new Error("net"); }; const res = { h: {}, setHeader(k, v) { this.h[k] = v; }, end() {} }; Object.defineProperty(res, "statusCode", { value: 0, writable: true }); try { await require("../api/img.js")({ query: { id: "sp1" } }, res); } finally { globalThis.fetch = old; } return [res.statusCode, res.h["Cache-Control"]]; })()), [503, "no-store"]);
 const sm2 = await run("../api/sitemap.js", u => u.includes("nox_shopseo") ? SEO : u.includes("nox_shop/cats") ? CATS : u.includes("shallow") ? {} : {});
-t("sitemap: dùng chỉ mục nhẹ — có sản phẩm đang bán + mục lục có hàng + ảnh, không có ẩn/trống", [sm2.b.includes("/shop/sp1</loc>"), sm2.b.includes("/shop/c/k1</loc>"), sm2.b.includes("/shop/c/k3"), sm2.b.includes("/shop/off"), sm2.b.includes("/img/shop/sp1.jpg")], [true, true, false, false, true]);
+t("sitemap: chỉ mục cửa hàng không còn xuất hiện (không /shop, không ảnh sản phẩm)", [/\/shop/.test(sm2.b), /img\/shop/.test(sm2.b), /shop/i.test(sm2.b)], [false, false, false]);
 t("vercel.json: /shop là trang cửa hàng (không còn chuyển hướng về /) và /img/ không bị rewrite vào page", [!JSON.parse(txt("vercel.json")).redirects.some(r => r.source === "/shop"), JSON.parse(txt("vercel.json")).rewrites.some(r => r.source.includes("img/shop") && r.destination.startsWith("/api/img")), /img\\\//.test(JSON.parse(txt("vercel.json")).rewrites.at(-1).source) || /img\//.test(JSON.parse(txt("vercel.json")).rewrites.at(-1).source)], [true, true, true]);
-t("robots: cho phép /img/ và sitemap", [/Allow: \/img\//.test(robots), /Sitemap: https:\/\/skibidiscript.vercel.app\/sitemap.xml/.test(robots)], [true, true]);
+t("robots: cho phép /img/ và sitemap", [/Allow: \/img\//.test(robots), /Sitemap: https:\/\/noxeras.xyz\/sitemap.xml/.test(robots)], [true, true]);
 
 
-/* ── Skliquid Glass: danh sách CSS khớp ở hai nơi, mọi luật bị khóa sau data-ui, mọi module nạp được ── */
+/* ── Nox Liquid: danh sách CSS khớp ở hai nơi, mọi luật bị khóa sau data-ui, mọi module nạp được ── */
 const lqCss = (await import("../assets/js/lib/liquid/css.js")).LQ_CSS;
 const lqHtml = (txt("index.html").match(/\["lq-tokens"[^\]]*\]/) || [""])[0].match(/lq-[a-z]+/g) || [];
 t("skliquid: danh sách CSS trong index.html khớp lib/liquid/css.js", lqHtml.map(n => "/assets/css/lq/" + n + ".css"), lqCss);
 t("skliquid: mọi file CSS tồn tại và không rỗng", lqCss.every(u => fs.existsSync(R(u.slice(1))) && txt(u.slice(1)).length > 100), true);
 const lqUnscoped = [];
 for (const u of lqCss) { const css = txt(u.slice(1)).replace(/\/\*[\s\S]*?\*\//g, ""); let depth = 0, cur = ""; for (const ch of css) { if (ch === "{") { if (depth === 0 && cur.trim() && !cur.trim().startsWith("@")) { const sel = cur.trim(); for (const part of sel.split(/,(?![^(]*\))/)) { const q = part.trim(); if (!/data-ui="liquid"/.test(q) && !/^(#lq[A-Za-z]*|body\.lq-|\.nav-lq-toggle|html\[data-motion="reduced"\] #lqBg|html\.lite #lqBg|html\.lite\[data-ui|\.lq-|\.os\b|\.os-|\.lqm|\.lqc|\.lq-)/.test(q) && !/^(from|to|\d+%|[\d%., ]+)$/.test(q)) lqUnscoped.push(u.split("/").pop() + ": " + q.slice(0, 70)); } } depth++; cur = ""; } else if (ch === "}") { depth--; cur = ""; } else if (depth === 0) cur += ch; } }
-t("skliquid: mọi luật CSS chỉ có hiệu lực khi bật Skliquid (nếu không sẽ làm hỏng giao diện chuẩn)", lqUnscoped, []);
+t("skliquid: mọi luật CSS chỉ có hiệu lực khi bật Nox Liquid (nếu không sẽ làm hỏng giao diện chuẩn)", lqUnscoped, []);
 for (const f of fs.readdirSync(R("assets/js/lib/liquid/"))) { const src = txt("assets/js/lib/liquid/" + f); for (const m of src.matchAll(/from "(\.[^"]+)"/g)) if (!fs.existsSync(new URL(m[1], R("assets/js/lib/liquid/" + f)))) t("skliquid: " + f + " import tồn tại " + m[1], false, true); }
 t("skliquid: route /skibos và /dev/liquid có mặt", [/define\("\/skibos"/.test(txt("assets/js/routes.js")), /define\("\/dev\/liquid"/.test(txt("assets/js/routes.js"))], [true, true]);
 t("skliquid: không đụng tới file captcha", /turnstile|captcha/i.test(Object.keys(lqCss).join("")) || lqCss.some(u => /captcha|turnstile/i.test(txt(u.slice(1)))), false);

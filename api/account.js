@@ -6,7 +6,7 @@ const { getApi } = require("./_lib/runtime");
 
 function sameOrigin(req) {
   const o = req.headers.origin; if (!o) return true;
-  try { const h = new URL(o).host; const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).host : "skibidiscript.vercel.app"; return h === req.headers.host || h === site || /^localhost(:\d+)?$/.test(h); } catch (_) { return false; }
+  try { const h = new URL(o).host; const site = process.env.SITE_URL ? new URL(process.env.SITE_URL).host : "noxeras.xyz"; return h === req.headers.host || h === site || h === "www." + site || /^localhost(:\d+)?$/.test(h); } catch (_) { return false; }
 }
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");

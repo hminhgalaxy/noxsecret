@@ -1,4 +1,4 @@
-/* "Bộ não" của Skias: hiểu câu hỏi đơn giản bằng khớp từ khóa (không cần máy chủ, không gọi AI).
+/* "Bộ não" của Nox AI: hiểu câu hỏi đơn giản bằng khớp từ khóa (không cần máy chủ, không gọi AI).
    Thuần logic (không đụng DOM) để kiểm thử được trong Node. Hiểu tiếng Việt có dấu / không dấu và English, có bỏ qua lỗi gõ nhẹ. */
 import { KB, JOKES, DICT } from "./skias-kb.js";
 
@@ -74,7 +74,7 @@ export function answer(raw, opts = {}) {
   const { ui = "en", now = new Date(), rnd = Math.random } = opts, text = String(raw || "").replace(/\s+/g, " ").trim();
   if (!text) return null;
   const lang = detectLang(text, ui), nq = norm(text), tk = nq.split(" ").filter(Boolean), R = (o) => Object.assign({ lang, go: [], report: false }, o);
-  if (GREET.has(nq) || (tk.length <= 3 && GREET.has(tk.slice(0, 2).join(" "))) || (tk.length <= 2 && GREET.has(tk[0]))) return R({ kind: "greet", text: lang === "vi" ? "Xin chào! Mình là Skias 👋 Bạn cần mình giúp gì nào?" : "Hi there! I'm Skias 👋 What can I help you with?" });
+  if (GREET.has(nq) || (tk.length <= 3 && GREET.has(tk.slice(0, 2).join(" "))) || (tk.length <= 2 && GREET.has(tk[0]))) return R({ kind: "greet", text: lang === "vi" ? "Xin chào! Mình là Nox AI 👋 Bạn cần mình giúp gì nào?" : "Hi there! I'm Nox AI 👋 What can I help you with?" });
   if (THANKS.test(nq) && tk.length <= 6) return R({ kind: "thanks", text: lang === "vi" ? "Không có gì đâu! Cần gì cứ gọi mình nhé. 😊" : "You're welcome! Just call me if you need anything. 😊" });
   if (BYE.test(nq) && tk.length <= 5) return R({ kind: "bye", text: lang === "vi" ? "Tạm biệt nhé! Mình vẫn đứng đây nếu bạn cần. 👋" : "Bye for now! I'll be right here if you need me. 👋" });
   const m = mathAnswer(text, lang);
@@ -98,7 +98,7 @@ export function answer(raw, opts = {}) {
     if (sc > bs) { bs = sc; best = e; }
   }
   if (best && bs >= 3) return R({ kind: "kb", id: best.id, text: best[lang], go: lk(best.go, lang), report: !!best.report });
-  return R({ kind: "unknown", text: lang === "vi" ? "Hmm, câu này hơi khó với mình. Bạn thử hỏi ngắn gọn hơn (ví dụ “nạp tiền”, “đơn hàng”, “quên mật khẩu”), hoặc để mình gửi câu hỏi cho dev nhé." : "Hmm, that one's a bit tricky for me. Try asking it shorter (e.g. “top up”, “orders”, “forgot password”), or let me send your question to the dev.", report: true });
+  return R({ kind: "unknown", text: lang === "vi" ? "Hmm, câu này hơi khó với mình. Bạn thử hỏi ngắn gọn hơn (ví dụ “nhiệm vụ”, “đơn hàng”, “quên mật khẩu”), hoặc để mình gửi câu hỏi cho dev nhé." : "Hmm, that one's a bit tricky for me. Try asking it shorter (e.g. “missions”, “orders”, “forgot password”), or let me send your question to the dev.", report: true });
 }
 
 export const KB_SIZE = KB.length;

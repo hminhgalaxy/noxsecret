@@ -24,7 +24,7 @@ export async function mount(ctx) {
       <div class="field"><label for="mT">Văn mẫu</label><select id="mT" name="tpl" translate="no">${tp.replies.map(r => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("")}</select></div>
       <div class="field"><label for="mTo">Gửi tới (email)</label><input id="mTo" name="to" type="email" list="mUsers" autocomplete="off" placeholder="example@gmail.com" inputmode="email"><datalist id="mUsers">${users().map(u => `<option value="${esc(u.email)}">${esc(u.name || "")}</option>`).join("")}</datalist><p class="field-error" data-err="to" role="alert"></p></div>
       <div class="field"><label for="mS">Tiêu đề</label><input id="mS" name="subject" maxlength="150" autocomplete="off" translate="no"></div>
-      <div class="field"><label for="mB">Nội dung</label><textarea id="mB" name="body" rows="11" maxlength="8000" translate="no"></textarea><p class="sub-note">Dùng {{name}} để chèn tên người nhận. Hỗ trợ **in đậm** và danh sách bắt đầu bằng "- ". Thư luôn có logo và chân trang SkibidiScript.</p></div>
+      <div class="field"><label for="mB">Nội dung</label><textarea id="mB" name="body" rows="11" maxlength="8000" translate="no"></textarea><p class="sub-note">Dùng {{name}} để chèn tên người nhận. Hỗ trợ **in đậm** và danh sách bắt đầu bằng "- ". Thư luôn có logo và chân trang Noxeras.</p></div>
       <p class="form-error" id="mE" role="alert"></p><p class="form-ok" id="mOk" role="status"></p>
       <div class="form-acts"><button class="btn ghost" id="mTest" type="button">Gửi thử cho tôi</button><button class="btn primary" id="mSend" type="submit">${ICO.mail}Gửi thư</button></div></form>
     <span class="dsec">Xem trước</span><iframe class="mail-frame" id="mFrame" sandbox title="Email preview"></iframe>

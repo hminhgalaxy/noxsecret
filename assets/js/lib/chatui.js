@@ -20,7 +20,7 @@ export const QUICK = ["Cảm ơn bạn đã báo, mình đang kiểm tra ngay.",
 /* box: phần tử chứa. opts: { uid, tid, asDev, peer:{name}, extra(thread) → html, onExtra(head, thread), onBack } → hàm dọn dẹp */
 export function mountConversation(box, { uid, tid, asDev = false, peer, extra, onExtra, onBack }) {
   let thread = null, msgs = [], stick = true, sending = false, fresh = 0;
-  const peerName = () => asDev ? ((peer && peer.name) || "Người dùng") : "Dev · skibidiscript";
+  const peerName = () => asDev ? ((peer && peer.name) || "Người dùng") : "Dev · Noxeras";
   box.innerHTML = `<div class="chat cv"><header class="cv-head" id="chHead"></header>
     <div class="cv-logwrap"><div class="chat-log cv-log" id="chLog" role="log" aria-live="polite" aria-label="Tin nhắn"></div><button class="cv-down" id="chDown" type="button" aria-label="Xuống tin mới nhất" hidden>${ICO.chevD}<i id="chNew" hidden></i></button></div>
     ${asDev ? `<div class="cv-quick" id="chQuick" aria-label="Trả lời nhanh">${QUICK.map(q => `<button type="button" translate="no">${esc(q)}</button>`).join("")}</div>` : ""}

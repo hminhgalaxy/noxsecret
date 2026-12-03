@@ -1,8 +1,8 @@
-/* Skias — kéo thả, thu nhỏ thành chấm, nhớ vị trí. Dùng chung cho cả hai giao diện (thường và Skliquid Glass).
+/* Nox AI — kéo thả, thu nhỏ thành chấm, nhớ vị trí. Dùng chung cho cả hai giao diện (thường và Nox Liquid).
    • Kéo quả cầu bằng chuột/ngón tay (kéo quá 6px mới tính là kéo, nên bấm vẫn mở khung chat như cũ); phím mũi tên khi đang chọn quả cầu cũng di chuyển được.
    • Vị trí lưu theo TỶ LỆ màn hình (cookie ssw_sk_pos) nên đổi cỡ cửa sổ/xoay máy vẫn không bị lệch hay rơi ra ngoài.
    • Khung chat và bong bóng tự lật lên/xuống và trái/phải để không bao giờ bị cắt khỏi màn hình.
-   • "Thu nhỏ" biến Skias thành chấm nhỏ (ssw_sk_mini); bấm vào chấm để phóng to lại. */
+   • "Thu nhỏ" biến Nox AI thành chấm nhỏ (ssw_sk_mini); bấm vào chấm để phóng to lại. */
 import { kvGet, kvSet } from "./cookie.js";
 
 const K_POS = "ssw_sk_pos", K_MINI = "ssw_sk_mini", MARGIN = 6, DRAG_PX = 6;
@@ -34,7 +34,7 @@ export function initSkiasMove(root, fig, hooks = {}) {
     pos = { fx: a.x1 > a.x0 ? (left - a.x0) / (a.x1 - a.x0) : 0, fy: a.y1 > a.y0 ? (top - a.y0) / (a.y1 - a.y0) : 1 };
     apply(); if (save) kvSet(K_POS, JSON.stringify({ fx: +pos.fx.toFixed(4), fy: +pos.fy.toFixed(4) }));
   };
-  const setMini = (on, save = true) => { root.classList.toggle("mini", !!on); fig.setAttribute("aria-label", on ? "Skias (thu nhỏ — bấm để phóng to)" : (fig.dataset.label || "Skias")); if (save) kvSet(K_MINI, on ? "1" : null); requestAnimationFrame(apply); hooks.onMini && hooks.onMini(!!on); };
+  const setMini = (on, save = true) => { root.classList.toggle("mini", !!on); fig.setAttribute("aria-label", on ? "Nox AI (thu nhỏ — bấm để phóng to)" : (fig.dataset.label || "Nox AI")); if (save) kvSet(K_MINI, on ? "1" : null); requestAnimationFrame(apply); hooks.onMini && hooks.onMini(!!on); };
 
   fig.addEventListener("pointerdown", e => {
     if (e.button !== 0 && e.pointerType === "mouse") return;

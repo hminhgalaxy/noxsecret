@@ -81,3 +81,6 @@
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root[data-glass="on"] :is(#side,.pop-root>.pop,.cf,.pop-menu,#cw .cw-panel,#hdr,#tabbar,.toast){background:var(--bg)!important}
 }
+/* Dải thông báo bảo trì: viên kính bo tròn (không vuông góc) */
+:root[data-glass="on"] #mnBanner{border-radius:26px;background:radial-gradient(120% 140% at 0% 0%,var(--lq-sheen),transparent 55%),color-mix(in srgb,var(--bg) 90%,var(--warn) 6%);
+  -webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 1px 1px 0 var(--lq-rim-a),inset -1px -1px 0 var(--lq-lo),0 16px 36px -20px var(--lq-drop)}

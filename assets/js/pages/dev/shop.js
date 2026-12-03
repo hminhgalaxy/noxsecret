@@ -1,9 +1,9 @@
-/* Dev · Cửa hàng: hàng hóa (ảnh, giá, số lượng, mục lục, nội dung giao), mục lục, đơn hàng, nạp tiền & ví. */
+/* Dev · Cửa hàng: hàng hóa (ảnh, giá bằng Nox Coin, số lượng, mục lục, nội dung giao), mục lục, đơn hàng. */
 import { esc, toast, fmtTime, copyText } from "../../lib/util.js";
 import { ICO } from "../../lib/icons.js";
 import * as S from "../../lib/store.js";
 import { db } from "../../lib/firebase.js";
-import { shop, subscribeShop, startShop, money, signedMoney, MODES, normProduct, catList, catName, devRefund, devDeliver, devSeoSync } from "../../lib/shop.js";
+import { shop, subscribeShop, startShop, coin, signedCoin, MODES, normProduct, catList, catName, devRefund, devDeliver, devSeoSync } from "../../lib/shop.js";
 import { fileToItemImage } from "../../lib/avatar.js";
 import { openPopup } from "../../lib/popup.js";
 import { popConfirm, popForm } from "../../lib/shoppop.js";
@@ -19,7 +19,7 @@ const userLabel = uid => { const u = userOf(uid); return u ? (u.email || u.name 
 export function mount(ctx) {
   if (locked(ctx)) return;
   startShop();
-  ctx.setPage({ title: "Cửa hàng", sub: "Thêm hàng, ảnh, số lượng, giá; quản lý mục lục và đơn hàng. Tiền nạp xem ở mục Nạp tiền.", crumbs: devCrumb, noindex: true });
+  ctx.setPage({ title: "Cửa hàng", sub: "Thêm hàng, ảnh, số lượng, giá; quản lý mục lục và đơn hàng. Giá tính bằng Nox Coin; coin do người dùng kiếm từ mục Nhiệm vụ.", crumbs: devCrumb, noindex: true });
   let tab = "items", orders = null;
   ctx.el.innerHTML = `<div class="chips dv-tabs" id="dvT" role="tablist">${TABS.map(([v, l]) => `<button type="button" role="tab" data-t="${v}" class="${v === tab ? "on" : ""}" aria-selected="${v === tab}">${l}</button>`).join("")}</div><div id="dvB"></div>`;
   const body = ctx.el.querySelector("#dvB");
@@ -34,14 +34,14 @@ export function mount(ctx) {
     const L = shop.items;
     body.innerHTML = `<div class="dv-bar"><span class="dsec">${L ? L.length : 0} sản phẩm</span><button class="btn primary sm" id="addP" type="button">${ICO.plus}Thêm sản phẩm</button></div>
       <div class="dlist" id="pl">${L === null ? '<div class="ld-row"><span class="ld-spin" aria-hidden="true"></span><span>Đang tải…</span></div>' : L.length ? L.map(p => `<div class="drow dv-p${p.active ? "" : " off"}" data-id="${esc(p.id)}"><span class="dv-th">${p.img ? `<img src="${esc(p.img)}" alt="">` : ICO.bag}</span>
-        <span class="nm"><span translate="no">${esc(p.name)}</span> ${p.active ? "" : '<span class="badge">Đang ẩn</span>'}<small>${money(p.price)} · ${p.stock === null ? "Không giới hạn" : "Kho " + p.stock} · Đã bán ${p.sold}${p.cat && catName(p.cat) ? " · " + esc(catName(p.cat)) : ""}</small></span>
+        <span class="nm"><span translate="no">${esc(p.name)}</span> ${p.active ? "" : '<span class="badge">Đang ẩn</span>'}<small>${coin(p.price)} · ${p.stock === null ? "Không giới hạn" : "Kho " + p.stock} · Đã bán ${p.sold}${p.cat && catName(p.cat) ? " · " + esc(catName(p.cat)) : ""}</small></span>
         <button class="ib" type="button" data-vis aria-label="${p.active ? "Ẩn sản phẩm" : "Hiện sản phẩm"}">${p.active ? ICO.eye : ICO.eyeOff}</button><button class="ib" type="button" data-ed aria-label="Sửa sản phẩm">${ICO.pencil}</button><button class="ib del" type="button" data-del aria-label="Xóa sản phẩm">${ICO.trash}</button></div>`).join("") : `<div class="statebox sm">${ICO.bag}<p>Chưa có sản phẩm. Bấm “Thêm sản phẩm” để bắt đầu.</p></div>`}</div>`;
     body.querySelector("#addP").addEventListener("click", () => productForm(null));
     body.querySelector("#pl").addEventListener("click", e => {
       const row = e.target.closest(".dv-p"); if (!row) return; const p = (shop.items || []).find(x => x.id === row.dataset.id); if (!p) return;
       if (e.target.closest("[data-ed]")) productForm(p);
       else if (e.target.closest("[data-vis]")) ref("nox_shop/items/" + p.id + "/active").set(!p.active).then(() => { seoSync(); toast(p.active ? "Đã ẩn sản phẩm." : "Đã hiện sản phẩm."); }).catch(x => toast(friendly(x), "err"));
-      else if (e.target.closest("[data-del]")) popConfirm({ tone: "danger", title: "Xóa sản phẩm này?", message: "Sản phẩm biến khỏi cửa hàng. Đơn hàng đã bán vẫn được giữ trong lịch sử của khách.", details: [["Sản phẩm", p.name], ["Giá", money(p.price)], ["Đã bán", String(p.sold)]], ok: "Xóa sản phẩm" }).then(y => y && Promise.all([ref("nox_shop/items/" + p.id).remove(), ref("nox_shopsecret/" + p.id).remove()]).then(() => { seoSync(); toast("Đã xóa sản phẩm."); }).catch(x => toast(friendly(x), "err")));
+      else if (e.target.closest("[data-del]")) popConfirm({ tone: "danger", title: "Xóa sản phẩm này?", message: "Sản phẩm biến khỏi cửa hàng. Đơn hàng đã bán vẫn được giữ trong lịch sử của khách.", details: [["Sản phẩm", p.name], ["Giá", coin(p.price)], ["Đã bán", String(p.sold)]], ok: "Xóa sản phẩm" }).then(y => y && Promise.all([ref("nox_shop/items/" + p.id).remove(), ref("nox_shopsecret/" + p.id).remove()]).then(() => { seoSync(); toast("Đã xóa sản phẩm."); }).catch(x => toast(friendly(x), "err")));
     });
   };
 
@@ -53,7 +53,7 @@ export function mount(ctx) {
     const h = openPopup({ id: "pform", variant: "sheet", wide: true, title: p ? "Sửa sản phẩm" : "Thêm sản phẩm", icon: "bag" });
     h.setBody(`<form class="pf" id="pf" novalidate>
       <div class="field"><label for="pfN">Tên sản phẩm <b class="req" aria-hidden="true">*</b></label><input id="pfN" maxlength="120" autocomplete="off" value="${esc(p ? p.name : "")}"></div>
-      <div class="pf-2"><div class="field"><label for="pfP">Giá (₫) <b class="req" aria-hidden="true">*</b></label><input id="pfP" inputmode="numeric" autocomplete="off" value="${p ? p.price : ""}" placeholder="50000"></div>
+      <div class="pf-2"><div class="field"><label for="pfP">Giá (Nox Coin) <b class="req" aria-hidden="true">*</b></label><input id="pfP" inputmode="numeric" autocomplete="off" value="${p ? p.price : ""}" placeholder="500"></div>
         <div class="field"><label for="pfC">Mục lục</label><select id="pfC"><option value="">— Không thuộc mục nào —</option>${cats.map(c => `<option value="${esc(c.id)}"${p && p.cat === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div></div>
       <div class="field"><label for="pfM">Cách giao hàng</label><select id="pfM">${Object.entries(MODES).map(([v, l]) => `<option value="${v}"${(p ? p.mode : "text") === v ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></div>
       <div class="field" id="pfSecW"><label for="pfS" id="pfSL"></label><textarea id="pfS" rows="5" maxlength="20000" spellcheck="false" autocomplete="off"></textarea><p class="field-hint" id="pfSH"></p></div>
@@ -92,7 +92,7 @@ export function mount(ctx) {
       const name = $("#pfN").value.trim(), price = Number($("#pfP").value.replace(/\D/g, "")), m = mode(), now = Date.now();
       const stRaw = $("#pfSt").value.trim(), st = stRaw === "" ? null : Number(stRaw.replace(/\D/g, ""));
       if (!name) { err.textContent = "Vui lòng nhập tên sản phẩm."; return; }
-      if (!(price >= 0 && price <= 1e9) || $("#pfP").value.trim() === "") { err.textContent = "Giá không hợp lệ (0 đến 1.000.000.000 ₫)."; return; }
+      if (!(price >= 0 && price <= 1e9) || $("#pfP").value.trim() === "") { err.textContent = "Giá không hợp lệ (0 đến 1.000.000.000 Nox Coin)."; return; }
       if (st !== null && !(st >= 0 && st <= 99999)) { err.textContent = "Số lượng từ 0 đến 99.999, hoặc để trống nếu không giới hạn."; return; }
       const id = p ? p.id : ref("nox_shop/items").push().key, item = { name, price, mode: m, active: $("#pfA").checked, desc: $("#pfD").value.trim(), createdAt: p && p.createdAt ? p.createdAt : now, updatedAt: now, sold: p ? p.sold : 0 };
       if ($("#pfC").value) item.cat = $("#pfC").value;
@@ -129,11 +129,11 @@ export function mount(ctx) {
     const pend = orders.filter(o => o.status === "pending" && Date.now() - (o.ts || 0) > 5 * 60000).length, man = orders.filter(o => o.status === "paid" && o.manual && !o.delivered).length;
     body.innerHTML = `<div class="dv-bar"><span class="dsec">${orders.length} đơn</span>${man ? `<span class="badge strong">${man} đơn giao tay</span>` : ""}${pend ? `<span class="badge">${pend} đơn kẹt cần kiểm tra</span>` : ""}</div>
       <div class="dlist">${orders.length ? orders.slice(0, 200).map(o => `<div class="drow dv-o" data-uid="${esc(o.uid)}" data-id="${esc(o.id)}"><span class="nm"><span translate="no">#${esc(o.id.slice(-8).toUpperCase())} · ${esc(userLabel(o.uid))}</span><small translate="no">${esc((o.items || []).map(i => i.name + " ×" + i.qty).join(", "))} · ${esc(fmtTime(o.ts))}</small></span>
-        <span class="od-st ${o.status === "paid" ? "ok" : o.status === "refunded" ? "bad" : "warn"}">${o.status === "paid" ? (o.manual ? (o.delivered ? "Đã giao tay" : "Cần giao tay") : "Hoàn tất") : o.status === "refunded" ? "Đã hoàn" : "Đang xử lý"}</span><b>${money(o.total)}</b>${o.status === "paid" && o.manual && !o.delivered ? `<button class="btn soft sm" data-dv type="button">Đã giao</button>` : ""}${o.status === "paid" ? `<button class="btn ghost sm" data-rf type="button">Hoàn tiền</button>` : ""}</div>`).join("") : `<div class="statebox sm">${ICO.receipt}<p>Chưa có đơn hàng nào.</p></div>`}</div>`;
+        <span class="od-st ${o.status === "paid" ? "ok" : o.status === "refunded" ? "bad" : "warn"}">${o.status === "paid" ? (o.manual ? (o.delivered ? "Đã giao tay" : "Cần giao tay") : "Hoàn tất") : o.status === "refunded" ? "Đã hoàn" : "Đang xử lý"}</span><b>${coin(o.total)}</b>${o.status === "paid" && o.manual && !o.delivered ? `<button class="btn soft sm" data-dv type="button">Đã giao</button>` : ""}${o.status === "paid" ? `<button class="btn ghost sm" data-rf type="button">Hoàn tiền</button>` : ""}</div>`).join("") : `<div class="statebox sm">${ICO.receipt}<p>Chưa có đơn hàng nào.</p></div>`}</div>`;
     body.querySelector(".dlist").addEventListener("click", async e => {
       const rf = e.target.closest("[data-rf]"), dv = e.target.closest("[data-dv]"), b = rf || dv; if (!b) return; const row = b.closest(".dv-o"), o = orders.find(x => x.id === row.dataset.id && x.uid === row.dataset.uid); if (!o) return;
       if (dv) { b.disabled = true; devDeliver(o.uid, o.id).then(() => toast("Đã đánh dấu đã giao.")).catch(x => { b.disabled = false; toast(x.message, "err"); }); return; }
-      if (!(await popConfirm({ tone: "warn", icon: "back", title: "Hoàn tiền đơn này?", message: "Tiền sẽ được cộng lại vào ví của khách. Hàng đã giao không tự thu hồi.", details: [["Đơn", "#" + o.id.slice(-8).toUpperCase()], ["Khách", userLabel(o.uid)], ["Hoàn lại", money(o.total), "strong"]], ok: "Hoàn tiền" }))) return;
+      if (!(await popConfirm({ tone: "warn", icon: "back", title: "Hoàn tiền đơn này?", message: "Tiền sẽ được cộng lại vào ví của khách. Hàng đã giao không tự thu hồi.", details: [["Đơn", "#" + o.id.slice(-8).toUpperCase()], ["Khách", userLabel(o.uid)], ["Hoàn lại", coin(o.total), "strong"]], ok: "Hoàn tiền" }))) return;
       b.disabled = true; devRefund(o.uid, o.id).then(() => toast("Đã hoàn tiền.")).catch(x => { b.disabled = false; toast(x.message, "err"); }); });
   };
 

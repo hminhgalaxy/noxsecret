@@ -1,28 +1,18 @@
-/* Cửa hàng + ví + nạp tiền THỦ CÔNG qua hóa đơn + tệp đính kèm chat (chạy trên máy chủ, ghi bằng quyền Admin).
-   NGUYÊN TẮC AN TOÀN TIỀN: trình duyệt KHÔNG BAO GIỜ ghi vào ví / đơn hàng / lịch sử giao dịch / hóa đơn (Rules đóng hết);
-   mọi thay đổi số dư đi qua `walletApply` — một giao dịch (transaction) nguyên tử của Realtime Database:
-   (1) không cho âm tiền, (2) mỗi khoản có "khoá chống cộng trùng" (applied/<key>) nên gọi lại nhiều lần cũng chỉ cộng một lần.
-   Luồng nạp tiền (không còn webhook / QR tự động):
-     khách tạo hóa đơn (creating) → DEV nhận + gửi mã QR (ready) → khách chuyển tiền rồi gửi ảnh bill (bill)
-     → DEV vào "Nhập tiền", nhập mã code + mã bảo mật (ngẫu nhiên, sinh ở máy chủ) → máy chủ đối chiếu rồi chuyển tiền từ ví DEV sang ví khách (done).
-     DEV không thể nhập số tiền khác hóa đơn hay đổi id: số tiền/ id lấy từ hóa đơn trên máy chủ, ô nhập chỉ để xác nhận.
+/* Cửa hàng + ví Nox Coin + tệp đính kèm chat (chạy trên máy chủ, ghi bằng quyền Admin).
+   Tiền tệ duy nhất là Nox Coin (SC). KHÔNG còn nạp tiền: coin kiếm bằng Nhiệm vụ (trình duyệt ghi, Rules kiểm tra từng lần nhận)
+   và tiêu khi mua hàng. NGUYÊN TẮC AN TOÀN: mua hàng / hoàn tiền đi qua `walletApply` — một giao dịch (transaction) nguyên tử của Realtime Database:
+   (1) không cho âm, (2) mỗi khoản có "khoá chống trùng" (applied/<key>) nên gọi lại nhiều lần cũng chỉ trừ/cộng một lần.
    Dữ liệu (trong nox_*):
-     wallet/<uid>     { balance, applied{key:ts}, createdAt, devGrant? }
-     inv/<uid>/<id>   { amount, code, status: creating|ready|bill|crediting|done|rejected|cancelled|expired, ts, upd, note?, reason?, hasQr?, hasBill? }
-     invq/<id>        { uid, amount, status, ts, upd }  (chỉ mục cho DEV)
-     invsec/<id>      { sec, tries, lockUntil }         (mã bảo mật: chỉ DEV đọc)
-     invfile/<uid>/<id>/{qr,bill}  (ảnh QR do DEV gửi, ảnh bill của khách)
-     invopen/<uid>    id hóa đơn đang mở (mỗi khách chỉ một hóa đơn mở)
-     txs/<uid>/<id>   { type: topup|purchase|refund|adjust|send, amount(+/-), balance, note, ref, ts }
+     wallet/<uid>     { balance, applied{key:ts}, createdAt, devGrant?, lastClaim? }
+     txs/<uid>/<id>   { type: mission|purchase|refund|adjust, amount(+/-), balance?, note, ref?, mid?, ts }
      orders/<uid>/<id>{ status: pending|paid|refunded, items[], total, delivery[], ts }
+     missions/<id>    { title, desc, reward, period, check, on, ord, ts }  (DEV ghi, ai cũng đọc) · mclaim/<uid>/<id> { last, n }
      shop/{cats,items}  (công khai, chỉ DEV ghi) · shopsecret/<id> (chỉ DEV: nội dung giao hàng)
      files/<uid>/<tid>/<fid> (tệp đính kèm chat, chỉ API ghi) · filemeta (bản nhỏ để Rules kiểm tra) · filecount/<uid>/<tid> */
 const crypto = require("crypto");
 
 const MIN = 60 * 1000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-const MIN_TOPUP = 2000, MAX_TOPUP = 50000000, MAX_ORDER = 1000000000, DEV_GRANT = 130000000;
-const CREATING_TTL = 3 * DAY, READY_TTL = DAY, KEEP_TTL = 30 * DAY, WRONG_MAX = 5, LOCK_MS = 10 * MIN;
-const OPEN = ["creating", "ready", "bill", "crediting"];
+const MAX_ORDER = 1000000000, DEV_GRANT = 1000000;
 const ID_RE = /^[A-Za-z0-9_-]{1,60}$/;
 const cleanTxt = (v, max) => String(v == null ? "" : v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[đĐ]/g, c => (c === "đ" ? "d" : "D")).replace(/[^A-Za-z0-9 ]/g, "").replace(/\s+/g, " ").trim().slice(0, max);
 
@@ -87,7 +77,7 @@ function createShop(deps) {
   }
   const logTx = (uid, id, o) => db.set("nox_txs/" + uid + "/" + id, Object.assign({ ts: now() }, o));
 
-  /* ───── Ví: tạo lần đầu; tài khoản DEV được cấp sẵn 130.000.000₫ đúng MỘT lần (cờ devGrant nằm trong cùng giao dịch nên không thể cấp lại) ───── */
+  /* ───── Ví: tạo lần đầu; tài khoản DEV được cấp sẵn 1.000.000 Nox Coin đúng MỘT lần (cờ devGrant nằm trong cùng giao dịch nên không thể cấp lại) ───── */
   async function ensureWallet(uid, email) {
     const isDev = !!email && String(email).trim().toLowerCase() === DEV;
     let granted = false;
@@ -112,10 +102,6 @@ function createShop(deps) {
   };
 
   /* ───── Hóa đơn nạp tiền ───── */
-  const ALNUM = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", MIXED = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-  const randStr = (alpha, min, max) => { const n = rnd(min, max + 1); let o = ""; for (let i = 0; i < n; i++) o += alpha[rnd(0, alpha.length)]; return o; };
-  const normCode = (v) => String(v == null ? "" : v).toUpperCase().replace(/[\s-]/g, "");
-  const same = (a, b) => { const x = crypto.createHash("sha256").update(String(a)).digest(), y = crypto.createHash("sha256").update(String(b)).digest(); return crypto.timingSafeEqual(x, y); };
   const IMG_RE = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/;
   function readImage(data) { /* data URL ảnh png/jpeg/webp ≤ 300 KB, chữ ký đầu tệp phải khớp */
     const m = IMG_RE.exec(String(data || "")); if (!m) return null;
@@ -123,95 +109,13 @@ function createShop(deps) {
     if (!buf.length || buf.length > LIMIT.image || !sniff(buf, ext)) return null;
     return "data:image/" + m[1] + ";base64," + buf.toString("base64");
   }
-  const invPath = (uid, id) => "nox_inv/" + uid + "/" + id;
-  /* Chuyển trạng thái nguyên tử: chỉ chạy khi trạng thái hiện tại nằm trong `from`; trả hóa đơn mới hoặc null */
-  async function moveInv(uid, id, from, patch) {
-    let hit = null;
-    await db.tx(invPath(uid, id), (cur) => {
-      hit = null;
-      if (!cur || typeof cur !== "object" || !from.includes(cur.status)) return cur;
-      hit = Object.assign({}, cur, patch, { upd: now() }); return hit;
-    });
-    if (hit) { try { await db.update("nox_invq/" + id, { status: hit.status, upd: hit.upd }); } catch (_) {} }
-    return hit;
-  }
-  async function release(uid, id) { await db.tx("nox_invopen/" + uid, (cur) => (cur === id ? null : cur)); }
-  async function finish(uid, id, from, patch) { /* sang trạng thái kết thúc: nhả khoá "đang mở" + xoá ảnh QR (không còn cần) */
-    const h = await moveInv(uid, id, from, patch);
-    if (h) { try { await release(uid, id); await db.remove("nox_invfile/" + uid + "/" + id + "/qr"); } catch (_) {} }
-    return h;
-  }
-  const expiredInv = (v, t) => v && ((v.status === "creating" && t - (v.ts || 0) > CREATING_TTL) || (v.status === "ready" && t - (v.upd || v.ts || 0) > READY_TTL));
-  async function pruneOld(uid) { /* dọn hóa đơn đã kết thúc quá 30 ngày của chính người này */
-    const t = now(), all = (await db.get("nox_inv/" + uid)) || {};
-    for (const k of Object.keys(all)) { const v = all[k] || {}; if (!OPEN.includes(v.status) && t - (v.upd || v.ts || 0) > KEEP_TTL) { await db.remove(invPath(uid, k)); await db.remove("nox_invq/" + k); await db.remove("nox_invsec/" + k); await db.remove("nox_invfile/" + uid + "/" + k); } }
-  }
-  /* Hóa đơn đang mở của một người (nếu đã hết hạn thì đóng luôn) */
-  async function openOf(uid) {
-    const id = await db.get("nox_invopen/" + uid); if (!id) return null;
-    const v = await db.get(invPath(uid, id));
-    if (!v || !OPEN.includes(v.status)) { await release(uid, id); return null; }
-    if (expiredInv(v, now())) { await finish(uid, id, [v.status], { status: "expired" }); return null; }
-    return Object.assign({ id }, v);
-  }
-  const devInvoice = async (body) => { /* DEV chỉ chọn hóa đơn bằng id; mọi thứ còn lại lấy từ máy chủ */
-    const id = String(body.id || ""); if (!ID_RE.test(id)) return { err: fail(400, "bad_request", "Missing invoice.") };
-    const q = await db.get("nox_invq/" + id); if (!q || !ID_RE.test(String(q.uid || ""))) return { err: fail(404, "not_found", "That invoice doesn't exist.") };
-    const v = await db.get(invPath(q.uid, id)); if (!v) return { err: fail(404, "not_found", "That invoice doesn't exist.") };
-    return { id, uid: q.uid, v };
-  };
-
   const A = {
-    /* Số dư + hóa đơn nạp đang mở (tạo ví lần đầu) */
+    /* Số dư ví (tạo ví lần đầu). Tiền trong ví là Nox Coin; chỉ kiếm bằng Nhiệm vụ (ghi từ trình duyệt, Rules kiểm tra) hoặc mua/hoàn tiền (máy chủ). */
     async "wallet-info"({ token }) {
       const { u, err } = await verifiedUser(token); if (err) return err;
-      const w = await ensureWallet(u.uid, u.email), o = await openOf(u.uid);
-      return ok({ balance: Math.floor(w.balance || 0), min: MIN_TOPUP, max: MAX_TOPUP, open: o ? o.id : null });
+      const w = await ensureWallet(u.uid, u.email);
+      return ok({ balance: Math.floor(w.balance || 0) });
     },
-    /* Khách tạo hóa đơn nạp: số tiền ≥ 2.000₫, bội của 1.000₫. Mỗi khách chỉ có một hóa đơn mở. */
-    async "inv-create"({ token, body }) {
-      const { u, err } = await verifiedUser(token); if (err) return err;
-      const amount = int(body.amount);
-      if (!(amount >= MIN_TOPUP && amount <= MAX_TOPUP) || amount % 1000 !== 0) return fail(400, "bad_amount", "Choose an amount from 2,000 to 50,000,000 VND, in steps of 1,000.");
-      if (!(await limit("inv:" + u.uid, 12, HOUR))) return fail(429, "rate_limited", "Too many requests. Try again in a while.");
-      await ensureWallet(u.uid, u.email);
-      const o = await openOf(u.uid); if (o) return fail(409, "open_invoice", "You already have an open top-up invoice.", { id: o.id });
-      const id = newId("i"), t = now();
-      const claim = await db.tx("nox_invopen/" + u.uid, (cur) => (cur === null ? id : cur));
-      if (!claim.committed || claim.value !== id) { const o2 = await openOf(u.uid); return fail(409, "open_invoice", "You already have an open top-up invoice.", o2 ? { id: o2.id } : undefined); }
-      const code = randStr(ALNUM, 9, 12), sec = randStr(MIXED, 10, 14);
-      try {
-        await db.set("nox_invsec/" + id, { sec, tries: 0 });
-        await db.set("nox_invq/" + id, { uid: u.uid, amount, status: "creating", ts: t, upd: t });
-        await db.set(invPath(u.uid, id), { amount, code, status: "creating", ts: t, upd: t });
-      } catch (e) { try { await release(u.uid, id); } catch (_) {} throw e; }
-      try { await pruneOld(u.uid); } catch (_) {}
-      return ok({ id, amount, code, status: "creating" });
-    },
-    /* Khách hủy khi chưa gửi bill */
-    async "inv-cancel"({ token, body }) {
-      const { u, err } = await verifiedUser(token); if (err) return err;
-      const id = String(body.id || ""); if (!ID_RE.test(id)) return fail(400, "bad_request", "Missing invoice.");
-      const v = await db.get(invPath(u.uid, id)); if (!v) return fail(404, "not_found", "That invoice doesn't exist.");
-      const h = await finish(u.uid, id, ["creating", "ready"], { status: "cancelled" });
-      if (!h) return fail(409, "wrong_state", v.status === "cancelled" ? "That invoice was already cancelled." : "This invoice can't be cancelled any more.");
-      return ok({ status: "cancelled" });
-    },
-    /* Khách gửi ảnh bill chuyển tiền (chỉ khi DEV đã gửi QR) */
-    async "inv-bill"({ token, body }) {
-      const { u, err } = await verifiedUser(token); if (err) return err;
-      const id = String(body.id || ""); if (!ID_RE.test(id)) return fail(400, "bad_request", "Missing invoice.");
-      if (!(await limit("invbill:" + u.uid, 10, HOUR))) return fail(429, "rate_limited", "Too many requests. Try again in a while.");
-      const v = await db.get(invPath(u.uid, id)); if (!v) return fail(404, "not_found", "That invoice doesn't exist.");
-      if (v.status !== "ready") return fail(409, "wrong_state", "This invoice isn't waiting for a receipt.");
-      const img = readImage(body.image); if (!img) return fail(400, "bad_file", "Send a PNG, JPG or WebP picture (up to 300 KB).");
-      await db.set("nox_invfile/" + u.uid + "/" + id + "/bill", img);
-      const h = await moveInv(u.uid, id, ["ready"], { status: "bill", billAt: now(), hasBill: true });
-      if (!h) return fail(409, "wrong_state", "This invoice isn't waiting for a receipt.");
-      return ok({ status: "bill" });
-    },
-
-    /* Mua hàng: trừ ví + giữ hàng + giao hàng trong một luồng; lỗi giữa chừng thì hoàn lại hàng và xoá đơn */
     async "shop-buy"({ token, body }) {
       const { u, err } = await verifiedUser(token); if (err) return err;
       if (!(await limit("buy:" + u.uid, 30, HOUR))) return fail(429, "rate_limited", "Too many orders. Try again in a while.");
@@ -281,60 +185,6 @@ function createShop(deps) {
     },
 
     /* ───── Chỉ DEV ───── */
-    /* DEV nhận yêu cầu và gửi mã QR để khách chuyển tiền */
-    async "inv-accept"({ token, body }) {
-      const { err } = await devOnly(token); if (err) return err;
-      const d = await devInvoice(body); if (d.err) return d.err;
-      const qr = readImage(body.qr); if (!qr) return fail(400, "bad_file", "Upload the QR as a PNG, JPG or WebP picture (up to 300 KB).");
-      const note = String(body.note || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
-      await db.set("nox_invfile/" + d.uid + "/" + d.id + "/qr", qr);
-      const h = await moveInv(d.uid, d.id, ["creating", "ready"], { status: "ready", hasQr: true, note });
-      if (!h) { await db.remove("nox_invfile/" + d.uid + "/" + d.id + "/qr"); return fail(409, "wrong_state", "This invoice can't take a QR any more."); }
-      return ok({ status: "ready" });
-    },
-    async "inv-reject"({ token, body }) {
-      const { err } = await devOnly(token); if (err) return err;
-      const d = await devInvoice(body); if (d.err) return d.err;
-      const reason = String(body.reason || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
-      const h = await finish(d.uid, d.id, ["creating", "ready", "bill"], { status: "rejected", reason });
-      if (!h) return fail(409, "wrong_state", "This invoice can't be declined any more.");
-      return ok({ status: "rejected" });
-    },
-    /* "Nhập tiền": DEV nhập mã code + mã bảo mật; số tiền và id do hóa đơn quyết định, không sửa được */
-    async "inv-credit"({ token, body }) {
-      const { u, err } = await devOnly(token); if (err) return err;
-      if (!(await limit("invcredit:" + u.uid, 60, HOUR))) return fail(429, "rate_limited", "Too many attempts. Try again in a while.");
-      const d = await devInvoice(body); if (d.err) return d.err;
-      const { id, uid } = d; let v = d.v;
-      if (v.status === "done") return ok({ already: true, status: "done" });
-      if (!["bill", "crediting"].includes(v.status)) return fail(409, "wrong_state", v.status === "creating" || v.status === "ready" ? "The customer hasn't sent the receipt yet." : "This invoice can't be paid any more.");
-      if (uid === u.uid) return fail(400, "self", "You can't top up your own wallet this way.");
-      const sec = (await db.get("nox_invsec/" + id)) || {}, t = now();
-      if (sec.lockUntil && sec.lockUntil > t) return fail(429, "locked", "Too many wrong entries. Try again in " + Math.ceil((sec.lockUntil - t) / 60000) + " minute(s).");
-      const amount = int(body.amount);
-      const good = amount === v.amount && same(normCode(body.code), normCode(v.code)) && typeof sec.sec === "string" && same(String(body.sec || "").trim(), sec.sec);
-      if (!good) {
-        const tries = (sec.tries || 0) + 1;
-        await db.update("nox_invsec/" + id, tries >= WRONG_MAX ? { tries: 0, lockUntil: t + LOCK_MS } : { tries });
-        return fail(400, "mismatch", amount !== v.amount ? "The amount must be exactly " + v.amount + " VND for this invoice." : "The code or security code doesn't match this invoice.");
-      }
-      if ((sec.tries || 0) > 0) await db.update("nox_invsec/" + id, { tries: 0 });
-      /* Từ đây mọi bước đều có khoá chống trùng nên gọi lại sau khi lỗi giữa chừng vẫn an toàn (không cộng/trừ hai lần) */
-      v = await moveInv(uid, id, ["bill"], { status: "crediting" }) || v;
-      const dw = await ensureWallet(u.uid, u.email); void dw;
-      const out = await walletApply(u.uid, -v.amount, { key: "invout_" + id });
-      if (!out.ok && !out.dup) {
-        await moveInv(uid, id, ["crediting"], { status: "bill" });
-        return out.reason === "insufficient" ? fail(402, "dev_insufficient", "Your wallet doesn't have enough balance (" + out.balance + " VND).") : fail(409, "conflict", "Please try again.");
-      }
-      if (out.ok) await logTx(u.uid, "invout_" + id, { type: "send", amount: -v.amount, balance: out.balance, ref: id, note: "Top-up " + v.code });
-      await ensureWallet(uid);
-      const inn = await walletApply(uid, v.amount, { key: "inv_" + id });
-      if (!inn.ok && !inn.dup) return fail(409, "conflict", "The money left your wallet but the customer isn't credited yet. Press the button again to finish.");
-      if (inn.ok) await logTx(uid, "inv_" + id, { type: "topup", amount: v.amount, balance: inn.balance, ref: id, note: "Top-up " + v.code });
-      await finish(uid, id, ["crediting", "bill"], { status: "done", doneAt: now() });
-      return ok({ status: "done", balance: out.ok ? out.balance : undefined });
-    },
     async "seo-sync"({ token }) { /* dựng lại chỉ mục SEO của cửa hàng từ toàn bộ sản phẩm (DEV; tự gọi sau mỗi lần lưu/xóa/ẩn sản phẩm) */
       const { err } = await devOnly(token); if (err) return err;
       return ok({ count: await seoSyncAll() });
@@ -387,4 +237,4 @@ function createShop(deps) {
 
   return { actions: A, ensureWallet };
 }
-module.exports = { createShop, MIN_TOPUP, MAX_TOPUP, DEV_GRANT, EXT, sniff };
+module.exports = { createShop, DEV_GRANT, EXT, sniff };

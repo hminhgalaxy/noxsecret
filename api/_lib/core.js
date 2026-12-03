@@ -23,7 +23,7 @@ function createApi(deps) {
   const rnd = deps.randomInt || ((a, b) => crypto.randomInt(a, b));
   const DEV = lc(env.DEV_EMAIL || "hminhgalaxy@gmail.com");
   const SITE = (env.SITE_URL || T.SITE).replace(/\/+$/, "");
-  const salt = env.CODE_SALT || "skibidiscript";
+  const salt = env.CODE_SALT || "skibidiscript"; /* giữ nguyên giá trị mặc định cũ để các mã đã băm vẫn khớp; đặt CODE_SALT riêng nếu muốn */
   const configured = () => !!(auth && db && sendMail);
   const actionLink = (mode, code) => SITE + "/auth/action?mode=" + mode + "&oobCode=" + encodeURIComponent(code);
   const hashCode = (uid, purpose, code) => crypto.createHmac("sha256", salt).update(uid + "|" + purpose + "|" + code).digest("hex");

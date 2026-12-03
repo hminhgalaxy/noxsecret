@@ -1,5 +1,5 @@
-/* Skias — quả cầu vàng mặt cười (góc dưới bên trái, không đè lên thanh dưới, cookie, chat nổi). Khung nói/khung chat là kính mờ
-   ĐẶC (độ đục cao + làm mờ mạnh) nên chữ phía sau không bao giờ lộ ra đè lên chữ của Skias.
+/* Nox AI — quả cầu vàng mặt cười (góc dưới bên trái, không đè lên thanh dưới, cookie, chat nổi). Khung nói/khung chat là kính mờ
+   ĐẶC (độ đục cao + làm mờ mạnh) nên chữ phía sau không bao giờ lộ ra đè lên chữ của Nox AI.
    Màu chữ trên nền nhấn luôn dùng cặp --strong/--on-strong (đã đảm bảo tương phản). Tên lớp tin nhắn: .bot / .usr (không dùng .me, trùng CSS khác). */
 #sk{position:fixed;left:8px;bottom:calc(var(--bar-h) + var(--safe-b) + 16px);z-index:235;pointer-events:none;--sk-ink:#1a1208;--sk-acc:var(--strong,#0a0a0a);--sk-pane:color-mix(in srgb,var(--surface) 92%,transparent);--sk-yellow:#ffd21f}
 #sk[hidden]{display:none}
@@ -101,7 +101,7 @@
 .sk-ic:hover{background:var(--line);color:var(--text)}.sk-ic:active{transform:scale(.92)}
 .sk-new:hover svg{animation:skSpin .6s var(--ez)}
 .sk-ic:focus-visible,.sk-mode:focus-visible,.sk-send:focus-visible,.sk-down:focus-visible,.sk-chip:focus-visible{outline:2px solid var(--sk-acc);outline-offset:2px}
-/* công tắc Tự động / Skias AI có thanh trượt */
+/* công tắc Tự động / Nox AI+ có thanh trượt */
 .sk-modes{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:10px 12px 0;padding:3px;border-radius:15px;background:var(--bg-soft);border:1px solid var(--line)}
 .sk-pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:12px;background:var(--strong);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .34s var(--ez)}
 .sk-modes[data-m=ai] .sk-pill{transform:translateX(100%)}
