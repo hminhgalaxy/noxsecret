@@ -1,0 +1,141 @@
+/* Nox AI — GIỌT NƯỚC nhỏ (hình vẽ bằng SVG trong skdrop.js). Màu / cỡ / mắt / nụ cười / hiệu ứng suy nghĩ / hiệu ứng vui do dev chọn ở Dev › Nox AI:
+   ailook.js đặt các biến --skd-* và thuộc tính data-skd-* lên phần tử gốc có lớp .skd (nút thật #sk hoặc khung xem trước trong trang dev).
+   Bản Nox Liquid (kính trong có khúc xạ) nằm ở assets/css/lq/lq-skias.css. Không dùng filter/opacity<1 trên .sk-fig để kính phía sau còn thấy nền. */
+.skd{--skd-c1:hsl(205 100% 84%);--skd-c2:hsl(205 90% 60%);--skd-c3:hsl(205 90% 40%);--skd-ink:hsl(205 70% 15%);--skd-rim:hsl(205 80% 30% / .38);--skd-glow:hsl(205 95% 62% / .5);
+  --skd-base:54px;--skd-w:var(--skd-base);--sk-ink:var(--skd-ink)}
+.skd[data-skd-k=s]{--skd-base:42px}.skd[data-skd-k=l]{--skd-base:72px}
+@media(min-width:1024px){.skd{--skd-base:60px}.skd[data-skd-k=s]{--skd-base:46px}.skd[data-skd-k=l]{--skd-base:80px}}
+#sk.mini{--skd-w:calc(var(--skd-base)*.72)}
+
+/* ── Nút ── */
+.sk-fig{position:relative;display:block;width:var(--skd-w);height:calc(var(--skd-w)*1.24);padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .35s var(--ez),opacity .3s,width .3s var(--ez),height .3s var(--ez)}
+.sk-fig:hover{transform:translateY(-2px) scale(1.07)}.sk-fig:active{transform:scale(1.06,.9)}
+.sk-fig:focus-visible{outline:3px solid var(--sk-acc);outline-offset:3px;border-radius:50%}
+/* khi đang cuộn trang: mờ bớt cho khỏi che chữ; đứng yên 1,6 giây thì rõ lại */
+#sk.peek:not(.open)[data-st=idle] .sk-fig{opacity:.6}
+#sk.peek .sk-fig:hover,#sk.peek .sk-fig:focus-visible{transform:none;opacity:1}
+.sk-svg{display:block;overflow:visible;filter:drop-shadow(0 4px 5px rgba(0,20,60,.26)) drop-shadow(0 6px 11px var(--skd-glow))}
+.sk-glass{display:none}
+
+/* ── Hình vẽ ── */
+.skd .skd-s1{stop-color:var(--skd-c1)}.skd .skd-s2{stop-color:var(--skd-c2)}.skd .skd-s3{stop-color:var(--skd-c3)}
+.skd .sk-face{stroke:var(--skd-rim);stroke-width:1.4}
+.skd .sk-depth{fill:var(--skd-c3);opacity:.34}
+.skd .sk-shine{fill:none;stroke:#fff;stroke-width:4.2;stroke-linecap:round;opacity:.78}
+.skd .sk-neck{fill:#fff;opacity:.55}
+.skd .sk-spark{fill:#fff;opacity:.85}
+.skd .sk-blush{fill:#ff8fa3;opacity:.34}
+.skd .sk-ball{fill:var(--skd-ink)}
+.skd .sk-glint{fill:#fff;opacity:.92}
+.skd .sk-shadow{fill:rgba(0,0,0,.26)}
+.skd .sk-m{fill:none;stroke:var(--skd-ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.skd path.sk-mOpen{fill:hsl(350 55% 32%);stroke-width:3}
+.skd .sk-joy{fill:none;stroke:var(--skd-ink);stroke-width:4.4;stroke-linecap:round}
+/* kiểu mắt / nụ cười do dev chọn */
+.skd:not([data-skd-eyes=dots]) .sk-ed,.skd:not([data-skd-eyes=oval]) .sk-eo{display:none}
+.skd:not([data-skd-smile=soft]) .sk-sm-soft,.skd:not([data-skd-smile=wide]) .sk-sm-wide,.skd:not([data-skd-smile=cat]) .sk-sm-cat{display:none}
+/* nét mặt theo trạng thái */
+.skd .sk-mFlat,.skd .sk-mOpen,.skd .sk-joy{display:none}
+.skd[data-st=think] .sk-mSmile,.skd[data-st=talk] .sk-mSmile{display:none}
+.skd[data-st=think] .sk-mFlat{display:inline}
+.skd[data-st=talk] .sk-mOpen{display:inline;transform-box:view-box;transform-origin:50px 93px}
+.skd[data-st=happy] .sk-eye,.skd[data-st=wave] .sk-eye{display:none}
+.skd[data-st=happy] .sk-joy,.skd[data-st=wave] .sk-joy{display:inline}
+.skd[data-skd-eyes=none] .sk-joy{display:none!important}
+.skd[data-st=happy] .sk-m.sk-mSmile,.skd[data-st=wave] .sk-m.sk-mSmile{stroke-width:4.8}
+.skd[data-st=think] .sk-eyes{transform:translate(-2.5px,-3px);animation:none}
+
+/* ── Chuyển động: nảy như thạch, nghiêng, nhìn quanh, chớp mắt (có chớp đôi) ── */
+.skd .sk-all{transform-box:view-box;transform-origin:50px 116px;animation:skdFloat 3.8s ease-in-out infinite}
+.skd .sk-head{transform-box:view-box;transform-origin:50px 112px;animation:skdSway 7s ease-in-out infinite}
+.skd .sk-eyes{animation:skdLook 8s ease-in-out infinite}
+.skd .sk-eye{transform-box:fill-box;transform-origin:center;animation:skdBlink 5.2s infinite}
+.skd .sk-shadow{transform-box:fill-box;transform-origin:center;animation:skdShadow 3.8s ease-in-out infinite}
+.skd[data-skd-idle="0"][data-st=idle] :is(.sk-all,.sk-head,.sk-eyes,.sk-shadow){animation:none}
+.skd[data-st=talk] .sk-mOpen{animation:skdTalk .26s ease-in-out infinite alternate}
+.skd[data-st=wave] .sk-all{animation:skdHop .55s ease-in-out 3}
+.skd[data-st=think] .sk-head{animation:skdTilt 2.2s ease-in-out infinite}
+@keyframes skdFloat{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(.985,1.02)}}
+@keyframes skdShadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.84);opacity:.65}}
+@keyframes skdSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
+@keyframes skdBlink{0%,86%,100%{transform:scaleY(1)}88%{transform:scaleY(.07)}91%{transform:scaleY(1)}93%{transform:scaleY(.07)}96%{transform:scaleY(1)}}
+@keyframes skdLook{0%,18%,100%{transform:translate(0,0)}26%,44%{transform:translate(3px,.5px)}52%,70%{transform:translate(-3px,.6px)}78%,90%{transform:translate(0,-1.4px)}}
+@keyframes skdTalk{from{transform:scaleY(.45)}to{transform:scaleY(1.12)}}
+@keyframes skdHop{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.08,.9)}45%{transform:translateY(-10px) scale(.95,1.07)}}
+@keyframes skdTilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(5deg)}}
+
+/* ── Hiệu ứng (lớp .sk-fx: sáu chấm CSS, chọn kiểu bằng data-skd-think / data-skd-happy) ── */
+.sk-fx{position:absolute;inset:0;pointer-events:none}
+.sk-fx i{position:absolute;display:none}
+/* SUY NGHĨ — gợn nước: hai vòng sóng lan ra quanh chân giọt */
+.skd[data-skd-think=ripple][data-st=think] .sk-fx i:nth-child(-n+2){display:block;left:14%;width:72%;top:91%;height:12%;border:2px solid var(--skd-c2);border-radius:50%;opacity:0;animation:skdRipple 1.7s ease-out infinite}
+.skd[data-skd-think=ripple][data-st=think] .sk-fx i:nth-child(2){animation-delay:.55s}
+@keyframes skdRipple{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+/* SUY NGHĨ — ba chấm xoay quanh giọt */
+.skd[data-skd-think=orbit][data-st=think] .sk-fx{transform-origin:50% 64%;animation:skdOrbit 1.5s linear infinite}
+.skd[data-skd-think=orbit][data-st=think] .sk-fx i:nth-child(-n+3){display:block;left:calc(50% - 3px);top:calc(64% - 3px);width:6px;height:6px;border-radius:50%;background:var(--skd-c2);box-shadow:0 0 6px var(--skd-c1)}
+.skd[data-skd-think=orbit][data-st=think] .sk-fx i:nth-child(1){transform:rotate(0deg) translateY(calc(var(--skd-w)*-.74))}
+.skd[data-skd-think=orbit][data-st=think] .sk-fx i:nth-child(2){transform:rotate(120deg) translateY(calc(var(--skd-w)*-.74))}
+.skd[data-skd-think=orbit][data-st=think] .sk-fx i:nth-child(3){transform:rotate(240deg) translateY(calc(var(--skd-w)*-.74))}
+@keyframes skdOrbit{to{transform:rotate(360deg)}}
+/* SUY NGHĨ — lắc như thạch */
+.skd[data-skd-think=wobble][data-st=think] .sk-head{transform-origin:50px 116px;animation:skdJelly .8s ease-in-out infinite}
+@keyframes skdJelly{0%,100%{transform:scale(1.07,.93)}50%{transform:scale(.93,1.08)}}
+/* SUY NGHĨ — lấp lánh: bốn ngôi sao nhỏ chớp quanh giọt */
+.skd[data-skd-think=sparkle][data-st=think] .sk-fx i:nth-child(-n+4){display:block;width:10px;height:10px;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);background:radial-gradient(circle,#fff 0 26%,var(--skd-c2) 28%);opacity:0;animation:skdTwinkle 1.2s ease-in-out infinite}
+.skd[data-skd-think=sparkle][data-st=think] .sk-fx i:nth-child(1){left:-8%;top:14%}
+.skd[data-skd-think=sparkle][data-st=think] .sk-fx i:nth-child(2){left:92%;top:30%;animation-delay:.3s}
+.skd[data-skd-think=sparkle][data-st=think] .sk-fx i:nth-child(3){left:-4%;top:64%;animation-delay:.6s}
+.skd[data-skd-think=sparkle][data-st=think] .sk-fx i:nth-child(4){left:78%;top:0;animation-delay:.9s}
+@keyframes skdTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(40deg)}}
+/* SUY NGHĨ — bong bóng nhỏ bay lên từ đỉnh giọt */
+.skd[data-skd-think=bubbles][data-st=think] .sk-fx i:nth-child(-n+3){display:block;left:calc(50% - 4px);top:8%;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--skd-c2);background:color-mix(in srgb,var(--skd-c1) 45%,transparent);opacity:0;animation:skdBub 1.8s ease-in infinite}
+.skd[data-skd-think=bubbles][data-st=think] .sk-fx i:nth-child(2){margin-left:8px;animation-delay:.6s}
+.skd[data-skd-think=bubbles][data-st=think] .sk-fx i:nth-child(3){margin-left:-8px;animation-delay:1.2s}
+@keyframes skdBub{0%{transform:translateY(0) scale(.4);opacity:0}25%{opacity:1}100%{transform:translateY(-28px) scale(1);opacity:0}}
+/* SUY NGHĨ — đám mây có ba chấm */
+.sk-cloud{position:absolute;left:68%;top:-30px;display:none;pointer-events:none}
+.skd[data-skd-think=cloud][data-st=think] .sk-cloud{display:block}
+.sk-cloud i{position:absolute;border-radius:50%;background:var(--surface);border:1.5px solid var(--line-strong,var(--line))}
+.sk-c1{width:5px;height:5px;left:0;top:36px;animation:skdPuff 1.4s infinite}
+.sk-c2{width:8px;height:8px;left:6px;top:26px;animation:skdPuff 1.4s .25s infinite}
+.sk-c3{position:absolute;left:10px;top:0;display:flex;gap:4px;align-items:center;min-width:46px;height:26px;padding:0 10px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line-strong,var(--line));box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.sk-c3 b{width:6px;height:6px;border-radius:50%;background:var(--text);animation:skdDot 1.2s ease-in-out infinite}
+.sk-c3 b:nth-child(2){animation-delay:.18s}.sk-c3 b:nth-child(3){animation-delay:.36s}
+@keyframes skdDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}
+@keyframes skdPuff{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.1);opacity:1}}
+/* VUI — nhảy lên */
+.skd[data-skd-happy=hop][data-st=happy] .sk-all{animation:skdJump .5s ease-out 4}
+@keyframes skdJump{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:scale(1.08,.9)}55%{transform:translateY(-14px) scale(.95,1.07)}}
+/* VUI — xoay tròn như đồng xu (xoay quanh trục dọc) */
+.skd[data-skd-happy=spin][data-st=happy] .sk-all{animation:skdFlip .9s ease-in-out 2}
+@keyframes skdFlip{0%,100%{transform:scaleX(1)}25%{transform:scaleX(.02)}50%{transform:scaleX(-1)}75%{transform:scaleX(.02)}}
+/* VUI — bắn nước: sáu giọt nhỏ tung ra rồi rơi xuống */
+.skd[data-skd-happy=splash][data-st=happy] .sk-all{animation:skdJump .45s ease-out 4}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i{display:block;left:calc(50% - 3px);top:18%;width:6px;height:8px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:var(--skd-c2);opacity:0;animation:skdSplash .75s ease-out 3}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i:nth-child(1){--dx:-30px;--dy:-16px}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i:nth-child(2){--dx:30px;--dy:-20px;animation-delay:.05s}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i:nth-child(3){--dx:-16px;--dy:-30px;animation-delay:.1s}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i:nth-child(4){--dx:18px;--dy:-32px;animation-delay:.15s}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i:nth-child(5){--dx:-38px;--dy:-4px;animation-delay:.08s}
+.skd[data-skd-happy=splash][data-st=happy] .sk-fx i:nth-child(6){--dx:38px;--dy:-6px;animation-delay:.12s}
+@keyframes skdSplash{0%{transform:translate(0,0) scale(.5);opacity:1}45%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:1}100%{transform:translate(calc(var(--dx)*1.25),calc(var(--dy) + 30px)) scale(.8);opacity:0}}
+
+/* ── Khung xem trước trong trang Dev › Nox AI ── */
+.skd-prev{position:relative;display:grid;place-items:center;min-height:190px;border-radius:var(--r-lg,20px);border:1px solid var(--line);background:radial-gradient(circle at 50% 30%,var(--bg-soft),transparent 70%),var(--surface)}
+.skd-prev .sk-fig{--skd-w:calc(var(--skd-base)*1.9);cursor:default}
+.skd-prev .sk-fig:hover,.skd-prev .sk-fig:active{transform:none}
+.skd-prev .sk-cloud{left:70%;top:-34px}
+
+/* các hàng chọn trong trang Dev › Nox AI */
+.np-row{display:grid;gap:6px;margin:12px 0}
+.np-l{font-size:13px;font-weight:650;color:var(--text-2)}
+.np-seg,.np-states{display:flex;flex-wrap:wrap;justify-self:start;max-width:100%;border-radius:22px}
+.np-states{margin:12px 0 4px}
+.np-sw{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.np-dot{width:36px;height:36px;border-radius:50%;border:2px solid transparent;background:radial-gradient(circle at 34% 26%,hsl(var(--h) 100% 84%),hsl(var(--h) var(--s) 58%) 58%,hsl(var(--h) var(--s) 40%));cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s var(--ez),border-color .2s}
+.np-dot:hover{transform:scale(1.1)}.np-dot.on{border-color:var(--text);transform:scale(1.12)}
+
+/* giảm chuyển động */
+html[data-motion=reduced] .skd *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.skd *{animation:none!important;transition:none!important}}

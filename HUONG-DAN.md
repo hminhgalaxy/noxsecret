@@ -375,3 +375,21 @@ Website chạy Node trên Vercel (đã dùng `FIREBASE_SERVICE_ACCOUNT` + `fireb
 - Tất cả được kiểm bằng Chromium tự động (ảnh chụp + thao tác chuột giả lập); **chưa thử trên điện thoại/Safari/Firefox thật**. Khúc xạ chỉ có ở nhân Chromium; trình duyệt khác tự rơi về làm mờ nhẹ.
 - Núm công tắc / thanh trượt khi đứng yên vẫn là nút thường (chỉ phình thành kính khi bấm giữ).
 - Cửa sổ Danh mục nổi là cửa sổ kéo được nên có thể che chữ trang — kéo đi chỗ khác hoặc thu nhỏ thành chấm.
+
+## Đợt Nox Liquid 11 — giọt nước Nox AI, khóa Nox AI+, sửa lỗi Search Console
+
+### Việc bạn phải làm sau khi cập nhật
+1. **Dán lại `database.rules.json`** vào Firebase Console › Realtime Database › Rules › Publish (có thêm khóa `nox_theme/aiLook`: ai cũng đọc, chỉ dev ghi, tối đa 600 ký tự). Chưa dán thì trang Dev › Nox AI lưu sẽ báo lỗi quyền, còn nút Nox AI vẫn dùng ngoại hình mặc định.
+2. Deploy lên Vercel rồi vào **Google Search Console › Lập chỉ mục trang › "Xác thực bản sửa"** cho hai mục "Trang thay thế với thẻ canonical phù hợp" và "Trang có chuyển hướng".
+
+### Mới
+- **Nox AI là một giọt nước nhỏ** (vẽ bằng SVG/CSS, không dùng tệp ảnh): `assets/js/lib/skdrop.js` (hình), `assets/css/skdrop.css` (kiểu + hiệu ứng), `assets/js/lib/ailook.js` (đọc/áp ngoại hình). Bản thường: giọt xanh bóng. Bản Nox Liquid: giọt kính trong, phần bụng là viên kính có **khúc xạ thật** (hồ sơ "D" trong `liquid/filters.js`).
+- **Dev › Nox AI** (`/dev/nox-ai`): xem trước trực tiếp và chỉnh sắc màu / độ đậm / quầng sáng / cỡ (nhỏ-vừa-lớn) / mắt (tròn, bầu dục, không) / nụ cười (nhẹ, rộng, mèo) / hiệu ứng khi suy nghĩ (gợn nước, chấm xoay, lắc thạch, lấp lánh, bong bóng, đám mây) / hiệu ứng khi vui (nhảy, xoay, bắn nước) / nảy khi chờ. Bấm "Lưu cho cả website" → mọi người thấy ngay, không cần tải lại. Lưu ở `nox_theme/aiLook`.
+- **Nox AI+ chỉ dành cho dev**: người thường thấy nút có ổ khóa + nhãn "Dev", bấm vào chỉ hiện một dòng giải thích và không bao giờ tải/gọi Puter. Chế độ Tự động (trả lời theo kho câu hỏi của web) vẫn dùng bình thường. Công tắc chế độ có biểu tượng mới (khung chat / con chip AI / ổ khóa).
+- **Nút "…" của trình nhạc** (bản Liquid) đổi thành **biểu tượng loa**; đang phát thì sóng loa chạy, đang tắt tiếng thì có dấu gạch chéo.
+- **Bỏ thông báo ví dev** (toast "ví Admin…") — trạng thái ví vẫn xem được ở Dev › Cửa hàng.
+- **Search Console**: trang riêng tư (nhiệm vụ, yêu thích, thông báo, Nox OS, đăng nhập…) chỉ `noindex`, **không còn khai canonical về trang chủ**; địa chỉ lạ trả **404 thật** (trước đây trả 200); `/missions` bị bỏ khỏi sitemap (vì là trang noindex); `/index.html` chuyển 301 về `/`. Các chuyển hướng cũ (skibidiscript.vercel.app, www, /scripts, /apk…) là **cố ý** nên Google vẫn liệt kê trong "Trang có chuyển hướng" — không phải lỗi.
+
+### Chưa kiểm chứng (nói thật)
+- Mọi thứ được kiểm bằng Chromium tự động; khúc xạ của giọt kính chỉ có ở nhân Chromium (Safari/Firefox thấy kính mờ nhẹ, vẫn đúng hình).
+- Google cần vài ngày đến vài tuần mới cập nhật lại báo cáo Search Console.

@@ -5,7 +5,8 @@ import { esc } from "../util.js";
 let box = null, au = null, un = null, cur = "", token = 0, armed = false, offPrefs = null, failed = 0;
 const list = () => (store.tracks || []).filter(t => t.lq);
 const SVG = {
-  eq: '<span class="lqm-eq" aria-hidden="true"><i></i><i></i><i></i></span>',
+  /* biểu tượng loa: hai vạch sóng nhấp nháy khi đang phát, có gạch chéo khi tắt / tạm dừng */
+  eq: '<svg class="lqm-spk" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.6h2.9l4.1-3.4a.6.6 0 0 1 1 .46v10.68a.6.6 0 0 1-1 .46l-4.1-3.4H4.5a.6.6 0 0 1-.6-.6v-3.6a.6.6 0 0 1 .6-.6Z" fill="currentColor" stroke-width="1.2"/><path class="w1" d="M16 9.2a4 4 0 0 1 0 5.6"/><path class="w2" d="M18.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="mu" d="M16.2 9.6l4.4 4.8M20.6 9.6l-4.4 4.8"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10-6.5a1 1 0 0 0 0-1.72l-10-6.5A1 1 0 0 0 8 5.5Z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.6"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6"/></svg>',
   next: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6.2v11.6a.9.9 0 0 0 1.4.75l8.2-5.8a.9.9 0 0 0 0-1.5L7.4 5.45A.9.9 0 0 0 6 6.2ZM17 5.5h1.8v13H17z"/></svg>'

@@ -78,6 +78,10 @@ t("DEV đặt nền riêng cho Nox Liquid", U("nox_theme", { lqBgType: "image", 
 t("user KHÔNG đổi nền Nox Liquid", U("nox_theme", { lqBgType: "image", lqBgData: "x" }, USER), false);
 t("lqBgType sai giá trị bị từ chối", U("nox_theme", { lqBgType: "evil" }, DEV), false);
 t("DEV xóa nền Nox Liquid (none)", U("nox_theme", { lqBgType: "none", lqBgData: "" }, DEV), true);
+t("khách đọc ngoại hình Nox AI (aiLook)", R("nox_theme/aiLook", null), true);
+t("DEV lưu ngoại hình Nox AI", U("nox_theme", { aiLook: '{"h":200,"k":1}', updatedAt: 3 }, DEV), true);
+t("user KHÔNG đổi ngoại hình Nox AI", U("nox_theme", { aiLook: '{"h":10}' }, USER), false);
+t("aiLook quá dài bị từ chối", U("nox_theme", { aiLook: "x".repeat(601) }, DEV), false);
 t("user KHÔNG ghi API key", W("nox_theme/api", { endpoint: "https://x.io", key: "k" }, USER), false);
 t("DEV ghi API key", W("nox_theme/api", { endpoint: "https://x.io", key: "k" }, DEV), true);
 

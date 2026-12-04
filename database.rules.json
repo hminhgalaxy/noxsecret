@@ -154,6 +154,11 @@
     ".read": true,
     ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
+   },
+   "aiLook": {
+    ".read": true,
+    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+    ".validate": "newData.isString() && newData.val().length <= 600"
    }
   },
   "nox_users": {

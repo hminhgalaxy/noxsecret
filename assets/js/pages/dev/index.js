@@ -16,6 +16,7 @@ const SHORTCUTS = [
   { href: "/dev/users", t: "Người dùng", d: "Những tài khoản đã đăng nhập vào website.", i: "users" },
   { href: "/dev/theme", t: "Giao diện", d: "Hình nền, video nền và nhạc nền.", i: "paint" },
   { href: "/dev/liquid", t: "Nox Liquid", d: "Nền và nhạc riêng cho giao diện kính lỏng.", i: "sparkles" },
+  { href: "/dev/nox-ai", t: "Nox AI", d: "Chỉnh ngoại hình giọt nước Nox AI: màu, cỡ, mắt, nụ cười, hiệu ứng suy nghĩ và vui.", i: "drop" },
   { href: "/dev/os", t: "Nox OS", d: "Đăng phiên bản mới (1.00.1 → 1.00.2…) kèm ảnh, giờ phát hành và mô tả. Người dùng cập nhật trong Nox OS.", i: "cpu" },
   { href: "/dev/updates", t: "Cập nhật", d: "Đăng tin \"Cập nhật này có gì?\" và làm sáng chuông thông báo.", i: "bell" },
   { href: "/dev/connect", t: "Kết nối máy chủ", d: "Dán khóa quản trị máy chủ, kiểm tra và lấy giá trị để dán vào Vercel; xem máy chủ đã nhận chưa.", i: "server" },

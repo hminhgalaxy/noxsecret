@@ -53,6 +53,6 @@ t("md: liên kết chỉ cho http(s) và đường dẫn nội bộ", [md("[a](j
 t("md: dấu \" không thoát được khỏi thuộc tính href", /href="[^"]*"\s+onmouseover/.test(md('[a](https://x.com/"onmouseover="y)')), false);
 t("md: rỗng / null / quá dài không làm sập", [md(""), md(null), md("a".repeat(20000)).length < 8100], ["", "", true]);
 t("mdPartial: đang gõ dở **đậm, `mã, ``` đều tự đóng tạm", [mdPartial("Đây là **đậm dở"), mdPartial("x `co"), mdPartial("```\nabc"), mdPartial("abc **")], ["<p>Đây là <strong>đậm dở</strong></p>", "<p>x <code>co</code></p>", "<pre><code>abc</code></pre>", "<p>abc </p>"]);
-t("kho: câu về Nox AI+ nói rõ ai cũng dùng được (không còn 'chỉ dev')", [/ai cũng dùng được/.test(KB.find(e => e.id === "skias-ai").vi), /open to everyone/.test(KB.find(e => e.id === "skias-ai").en), /chỉ dành cho tài khoản dev/.test(KB.find(e => e.id === "skias-ai").vi)], [true, true, false]);
+t("kho: câu về Nox AI+ nói rõ hiện chỉ dành cho dev (có ổ khóa), người thường vẫn dùng chế độ Tự động", [/CHỈ dành cho dev/.test(KB.find(e => e.id === "skias-ai").vi), /for the dev only/.test(KB.find(e => e.id === "skias-ai").en), /ai cũng dùng được|open to everyone/.test(KB.find(e => e.id === "skias-ai").vi + KB.find(e => e.id === "skias-ai").en)], [true, true, false]);
 
 console.log(`\n${pass} đạt, ${fail} lỗi`); process.exit(fail ? 1 : 0);

@@ -54,6 +54,7 @@ export const ICO = {
   layers:`<svg viewBox="0 0 24 24" ${SW}><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>`,
   pen:`<svg viewBox="0 0 24 24" ${SW}><path d="M4 20l4-1 11-11-3-3L5 16Z"/><path d="m14 6 3 3"/></svg>`,
   target:`<svg viewBox="0 0 24 24" ${SW}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>`,
+  drop:`<svg viewBox="0 0 24 24" ${SW}><path d="M12 3c3.3 4.3 6.2 7.5 6.2 11A6.2 6.2 0 0 1 5.8 14C5.8 10.5 8.7 7.3 12 3Z"/><path d="M9 14.5a3 3 0 0 0 2.2 2.8"/></svg>`,
   sparkles:`<svg viewBox="0 0 24 24" ${SW}><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 16v4M17 18h4"/></svg>`,
   chip:`<svg viewBox="0 0 24 24" ${SW}><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9Z"/></svg>`,
   bulb:`<svg viewBox="0 0 24 24" ${SW}><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.900c.6.5 1 1.200 1 2.100h5c0-.9.4-1.600 1-2.100A6 6 0 0 0 12 3Z"/></svg>`,

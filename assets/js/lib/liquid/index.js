@@ -12,7 +12,7 @@ import { initMusic, stopMusic } from "./music.js";
 import { initSkiasUi, stopSkiasUi } from "./skias-ui.js";
 let running = false, starting = null, mo = null;
 /* Phần tử được gắn khúc xạ thật (SVG): thanh nổi, popup, cửa sổ nổi và các nút. Thẻ nội dung chỉ dùng kính CSS để máy vẫn mượt. */
-const REF = "#hdr,#tabbar,#lqCats,#lqMusic,#lqEditBar,section.pop,.cw-panel,.sk-hd,.sk-form,.btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.cartbtn,.chip,.cw-fab,.side-close,.pop-x";
+const REF = "#hdr,#tabbar,#lqCats,#lqMusic,#lqEditBar,section.pop,.cw-panel,.sk-hd,.sk-form,.sk-glass,.btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.cartbtn,.chip,.cw-fab,.side-close,.pop-x";
 const refracting = () => getLqMat() !== "solid";
 function scanRefract() { prune(); if (!refracting()) return; document.querySelectorAll(REF).forEach(el => { if (!el.dataset.lqR) { el.dataset.lqR = "1"; refract(el); } }); }
 function clearRefract() { document.querySelectorAll("[data-lq-r]").forEach(el => { unrefract(el); delete el.dataset.lqR; }); }

@@ -2,7 +2,7 @@
 const SITE = "https://noxeras.xyz";
 const DB = "https://noxgalaxy-2cd71-default-rtdb.asia-southeast1.firebasedatabase.app";
 const BASE = []; // danh mục gốc cũ đã bị xóa
-const STATIC = ["/", "/noxeras", "/library", "/categories", "/missions", "/about", "/guide", "/security", "/terms", "/privacy"];
+const STATIC = ["/", "/noxeras", "/library", "/categories", "/about", "/guide", "/security", "/terms", "/privacy"];
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 async function keys(path) {
   try { const r = await fetch(DB + "/" + path + ".json?shallow=true"); if (!r.ok) return []; const j = await r.json(); return j && typeof j === "object" ? Object.keys(j) : []; } catch (_) { return []; }

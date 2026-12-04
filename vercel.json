@@ -5,14 +5,29 @@
   "redirects": [
     {
       "source": "/:path(.*)",
-      "has": [{ "type": "host", "value": "skibidiscript.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "skibidiscript.vercel.app"
+        }
+      ],
       "destination": "https://noxeras.xyz/:path",
       "permanent": true
     },
     {
       "source": "/:path(.*)",
-      "has": [{ "type": "host", "value": "www.noxeras.xyz" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.noxeras.xyz"
+        }
+      ],
       "destination": "https://noxeras.xyz/:path",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
       "permanent": true
     },
     {

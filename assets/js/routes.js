@@ -72,6 +72,7 @@ export function registerRoutes() {
   define("/dev/mail", { load: L("dev/mail"), guard: "dev", title: "Gửi thư", needs: ["users"] });
   define("/dev/os", { load: L("dev/os"), guard: "dev", title: "Nox OS", needs: ["osrel"] });
   define("/dev/liquid", { load: L("dev/liquid"), guard: "dev", title: "Nox Liquid", needs: ["theme"] });
+  define("/dev/nox-ai", { load: L("dev/nox-ai"), guard: "dev", title: "Nox AI", needs: ["theme"] });
   define("/dev/theme", { load: L("dev/theme"), guard: "dev", title: "Giao diện", needs: ["theme"] });
   define("/dev/updates", { load: L("dev/updates"), guard: "dev", title: "Cập nhật", needs: ["updates"] });
   define("/dev/test", { load: L("dev/test"), guard: "dev", title: "Kiểm tra hệ thống", needs: [] });

@@ -30,7 +30,9 @@ export function applySeo(o = {}) {
   const url = SITE + (path && path !== "/" ? path.replace(/\/$/, "") : "/");
   document.title = full;
   meta('meta[name="description"]', "content", d);
-  meta('link[rel="canonical"]', "href", url);
+  /* trang noindex: không có canonical (khớp với phía máy chủ); trang công khai: luôn có canonical, kể cả khi vào từ một trang noindex rồi chuyển trang trong ứng dụng */
+  let can = document.head.querySelector('link[rel="canonical"]');
+  if (noindex) { if (can) can.remove(); } else { if (!can) { can = document.createElement("link"); can.rel = "canonical"; document.head.appendChild(can); } can.setAttribute("href", url); }
   meta('meta[name="robots"]', "content", noindex ? "noindex,nofollow" : "index,follow,max-image-preview:large");
   meta('meta[property="og:title"]', "content", full); meta('meta[name="twitter:title"]', "content", full);
   meta('meta[property="og:description"]', "content", d); meta('meta[name="twitter:description"]', "content", d);

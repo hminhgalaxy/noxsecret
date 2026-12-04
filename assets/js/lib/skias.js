@@ -1,7 +1,7 @@
-/* Nox AI — quả cầu vàng mặt cười biết nói của website (vẽ hoàn toàn bằng code, không dùng tệp ảnh). Chào mỗi lần vào web, trả lời
+/* Nox AI — giọt nước nhỏ biết nói của website (vẽ hoàn toàn bằng code, không dùng tệp ảnh; dev chỉnh ngoại hình ở Dev › Nox AI). Chào mỗi lần vào web, trả lời
    câu hỏi (Việt/Anh) từ kho câu trả lời có sẵn, có hiệu ứng "đang suy nghĩ", chớp mắt, gõ chữ; bấm "Dừng" để ngắt bất cứ lúc nào.
    Khi bạn nhờ (hoặc đồng ý sau khi Nox AI phát hiện lỗi) Nox AI xem xét tình trạng rồi gửi thẳng cho dev qua khung chat.
-   Có chế độ "Nox AI+" (dùng puter.js) cho mọi người dùng — Puter có thể mở cửa sổ nhỏ để đăng nhập Puter lần đầu. Không có gợi ý/mẹo tự bật ra.
+   Có chế độ "Nox AI+" (dùng puter.js) — CHỈ DÀNH CHO DEV; người dùng thường thấy nút bị khóa. Puter có thể mở cửa sổ nhỏ để đăng nhập Puter lần đầu. Không có gợi ý/mẹo tự bật ra.
    Toàn bộ nội dung đánh dấu translate="no" vì tự mình có cả hai ngôn ngữ. Tắt/bật trong Cài đặt. */
 import { getLang, onLangChange } from "./i18n.js";
 import { session, onAuth } from "./auth.js";
@@ -14,6 +14,8 @@ import { navigate } from "./router.js";
 import { db } from "./firebase.js";
 import * as H from "./help.js";
 import { initSkiasMove } from "./skias-move.js";
+import { dropInner } from "./skdrop.js";
+import { bindLook } from "./ailook.js";
 
 const L = (vi, en) => (getLang() === "vi" ? vi : en);
 const real = () => !!(session.user && !session.isGuest && !session.user.isAnonymous);
@@ -22,22 +24,6 @@ let wired = false, open = false, state = "idle", stT = 0, hideT = 0, peekT = 0, 
 let sends = 0, lastSend = 0, offered = 0, greeted = false, opened = false;
 const hist = [], seenErr = new Set(), wait = ms => new Promise(r => setTimeout(r, RM() ? Math.min(ms, 80) : ms)), sleep = ms => new Promise(r => setTimeout(r, ms));
 
-/* ───── Quả cầu vàng mặt cười (SVG vẽ bằng code): mắt bầu dục đen, nụ cười rộng, chớp mắt, nhìn quanh ───── */
-const FIG = `<svg class="sk-svg" viewBox="0 0 120 124" width="100%" height="100%" aria-hidden="true" focusable="false">
-  <defs><radialGradient id="skgB" cx="36%" cy="26%" r="86%"><stop offset="0" stop-color="#fff7b0"/><stop offset=".34" stop-color="#ffdc34"/><stop offset=".78" stop-color="#f7ae08"/><stop offset="1" stop-color="#e08a00"/></radialGradient></defs>
-  <ellipse class="sk-shadow" cx="60" cy="117" rx="32" ry="4.6"/>
-  <g class="sk-all"><g class="sk-head">
-    <circle class="sk-face" cx="60" cy="60" r="52" fill="url(#skgB)"/>
-    <ellipse class="sk-shine" cx="39" cy="28" rx="17" ry="9" transform="rotate(-32 39 28)"/>
-    <ellipse class="sk-blush" cx="26" cy="76" rx="8.5" ry="5"/><ellipse class="sk-blush" cx="94" cy="76" rx="8.5" ry="5"/>
-    <g class="sk-eyes">
-      <g class="sk-eye"><ellipse class="sk-ball" cx="42" cy="47" rx="7" ry="12.5"/><circle class="sk-glint" cx="40" cy="41.5" r="2.3"/></g>
-      <g class="sk-eye"><ellipse class="sk-ball" cx="78" cy="47" rx="7" ry="12.5"/><circle class="sk-glint" cx="76" cy="41.5" r="2.3"/></g>
-      <path class="sk-joy" d="M32 52 Q42 37 52 52"/><path class="sk-joy" d="M68 52 Q78 37 88 52"/>
-    </g>
-    <path class="sk-m sk-mSmile" d="M28 71 Q60 103 92 71"/><path class="sk-m sk-mFlat" d="M42 84 Q58 79 78 85"/><path class="sk-m sk-mOpen" d="M33 71 Q60 109 87 71 Q60 78 33 71Z"/>
-  </g></g></svg>`;
-const CLOUD = `<span class="sk-cloud" aria-hidden="true"><i class="sk-c1"></i><i class="sk-c2"></i><span class="sk-c3"><b></b><b></b><b></b></span></span>`;
 const ICON = {
   neu: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>',
   off: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.7 10.7 0 0 1 12 19.5C6 19.5 2 12 2 12a18.7 18.7 0 0 1 4.1-5.1M9.9 4.6A9.7 9.7 0 0 1 12 4.5c6 0 10 7.5 10 7.5a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/></svg>',
@@ -45,7 +31,11 @@ const ICON = {
   min: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   send: '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
   stop: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>',
-  down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>'
+  down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
+  /* ba biểu tượng của công tắc chế độ: khung chat (Tự động), con chip AI (Nox AI+), ổ khóa (khóa với người thường) */
+  chat: '<svg class="sk-mi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 10h8M8 13h5"/></svg>',
+  chip: '<svg class="sk-mi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/><path d="M10 12.2l1.5 1.5L14.4 10.4"/></svg>',
+  lock: '<svg class="sk-mi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
 };
 
 function setState(s, ms = 0) {
@@ -139,6 +129,7 @@ function loadPuter() {
 const SYS = "You are Nox AI, the friendly assistant of the website Noxeras. Users complete Missions to earn Nox Coin (the only currency on the site; there is no real-money top-up) and spend it on products that are delivered instantly in their order, and there is also a free content library. Answer briefly and kindly in the same language as the user (Vietnamese or English). You may use simple Markdown (bold, short lists). Speak plainly: do not use technical jargon (no talk of databases, servers, APIs, tokens, code or developer tools). Never ask for passwords or one-time codes, and never reveal or guess other people's information.";
 const textOf = r => { if (r == null) return ""; if (typeof r === "string") return r; const c = r.message ? r.message.content : r.content != null ? r.content : r.text; if (typeof c === "string") return c; if (Array.isArray(c)) return c.map(x => (typeof x === "string" ? x : x && x.text) || "").join(""); return typeof r.toString === "function" && r.toString !== Object.prototype.toString ? String(r) : ""; };
 async function askAI(text) {
+  if (!canAI()) { ai = false; paintModes(); return; } /* khóa kép: dù có cách nào bật được cờ ai, người thường cũng không bao giờ gọi Puter */
   const j = begin(L("Nox AI+ đang nghĩ…", "Nox AI+ is thinking…")), ty = typing(); j.onStop = () => ty.remove(); setState("think");
   let out = "";
   try {
@@ -159,19 +150,29 @@ async function askAI(text) {
   end(j); setState("talk", done ? 1800 : 0);
 }
 function paintSub(s) { if (!subEl) return; subEl.querySelector(".sk-subt").textContent = s || (ai ? L("Đang dùng Nox AI+", "Using Nox AI+") : L("Trợ lý của Noxeras", "Noxeras assistant")); subEl.classList.toggle("busy", !!s); }
+/* Nox AI+ chỉ dành cho dev: người thường thấy nút có ổ khóa + nhãn "Dev", bấm vào chỉ nhận một dòng giải thích (không bao giờ gọi AI). */
+/* Nhớ "đã là dev" cho tới khi đăng xuất: quyền dev có thể chớp tắt vài giây khi làm mới phiên (lỗi cũ: chế độ AI tự nhảy về Tự động) nên không khóa lại giữa chừng.
+   Chỉ được bật khi session.isDev thật sự đúng, nên người thường không thể tự mở khóa. */
+let devOK = false;
+const canAI = () => { if (session.isDev) devOK = true; else if (!session.user || session.isGuest) devOK = false; return devOK; };
 function paintModes() {
   if (!btnAuto) return;
-    modesEl.dataset.m = ai ? "ai" : "auto";
+  const can = canAI();
+  modesEl.dataset.m = ai ? "ai" : "auto"; modesEl.dataset.lock = can ? "" : "1";
   btnAuto.classList.toggle("on", !ai); btnAuto.setAttribute("aria-pressed", String(!ai));
-  btnAI.classList.toggle("on", ai); btnAI.setAttribute("aria-pressed", String(ai)); btnAI.classList.remove("locked"); btnAI.removeAttribute("aria-disabled");
-  btnAuto.innerHTML = `<span aria-hidden="true">💬</span> ${esc(L("Tự động", "Auto"))}`;
-  btnAI.innerHTML = `<span aria-hidden="true">✨</span> Nox AI+`;
-  btnAI.title = L("Trò chuyện với trí tuệ nhân tạo", "Chat with the AI");
+  btnAI.classList.toggle("on", ai); btnAI.setAttribute("aria-pressed", String(ai)); btnAI.classList.toggle("locked", !can); btnAI.setAttribute("aria-disabled", String(!can));
+  btnAuto.innerHTML = `${ICON.chat}<span>${esc(L("Tự động", "Auto"))}</span>`;
+  btnAI.innerHTML = `${can ? ICON.chip : ICON.lock}<span>Nox AI+</span>${can ? "" : `<em class="sk-devtag">Dev</em>`}`;
+  btnAI.title = can ? L("Trò chuyện với trí tuệ nhân tạo (chỉ dev)", "Chat with the AI (dev only)") : L("Nox AI+ chỉ dành cho dev", "Nox AI+ is for the dev only");
   root.classList.toggle("ai", ai); paintSub(busy && job ? subEl.querySelector(".sk-subt").textContent : "");
   input.placeholder = ai ? L("Hỏi Nox AI+ bất cứ điều gì…", "Ask Nox AI+ anything…") : L("Hỏi Nox AI điều gì đó…", "Ask Nox AI something…");
 }
 function pickMode(wantAI) {
   if (!!wantAI === ai) return;
+  if (wantAI && !canAI()) { /* khóa: không đổi chế độ, chỉ báo nhẹ và rung nút */
+    btnAI.classList.remove("shake"); void btnAI.offsetWidth; btnAI.classList.add("shake"); note(L("🔒 Nox AI+ hiện chỉ dành cho dev. Bạn vẫn hỏi mình ở chế độ Tự động nhé.", "🔒 Nox AI+ is for the dev only right now. You can still ask me in Auto mode."));
+    return;
+  }
   if (busy && !stop()) return;
   ai = !!wantAI; paintModes();
   note(ai ? L("✨ Đã bật Nox AI+ — hỏi mình bất cứ điều gì.", "✨ Nox AI+ is on — ask me anything.") : L("💬 Đã về chế độ Tự động.", "💬 Back to Auto mode."));
@@ -182,7 +183,8 @@ async function ask(text) {
   text = String(text || "").trim(); if (!text || busy) return;
   addMsg("usr", esc(text)); setChips([]);
   if (mode === "report") { mode = ""; return sendReport(text); }
-  if (ai) return askAI(text);
+  if (ai && canAI()) return askAI(text);
+  ai = false;
   const r = answer(text, { ui: getLang() });
   const j = begin(L("Nox AI đang nghĩ…", "Nox AI is thinking…")), ty = typing(); j.onStop = () => ty.remove(); setState("think");
   await wait(Math.min(1500, 450 + text.length * 14));
@@ -274,18 +276,18 @@ function apply() { if (!root) return; if (move) move.sync(); const on = isSkiasO
 
 export function initSkias() {
   if (wired) return; wired = true;
-  root = document.createElement("div"); root.id = "sk"; root.setAttribute("translate", "no"); root.dataset.st = "idle"; root.hidden = true;
+  root = document.createElement("div"); root.id = "sk"; root.className = "skd"; root.setAttribute("translate", "no"); root.dataset.st = "idle"; root.hidden = true;
   root.innerHTML = `<section class="sk-panel" role="dialog" aria-label="Nox AI" hidden>
       <header class="sk-hd"><span class="sk-mav big" aria-hidden="true"></span><div class="sk-who"><b>Nox AI</b><small class="sk-sub"><i class="sk-dot"></i><span class="sk-subt"></span></small></div>
         <button class="sk-ic sk-new" type="button">${ICON.neu}</button><button class="sk-ic sk-off" type="button">${ICON.off}</button><button class="sk-ic sk-dock" type="button">${ICON.dock}</button><button class="sk-ic sk-min" type="button">${ICON.min}</button></header>
-      <div class="sk-modes" role="group" data-m="auto"><i class="sk-pill" aria-hidden="true"></i><button type="button" class="sk-mode sk-auto on"></button><button type="button" class="sk-mode sk-ai locked"></button></div>
+      <div class="sk-modes" role="group" data-m="auto"><i class="sk-pill" aria-hidden="true"></i><button type="button" class="sk-mode sk-auto on"></button><button type="button" class="sk-mode sk-ai"></button></div>
       <div class="sk-logwrap"><div class="sk-log" role="log" aria-live="polite"></div><button class="sk-down" type="button" hidden>${ICON.down}</button></div>
       <div class="sk-chips" hidden></div>
       <form class="sk-form" novalidate><input class="sk-in" type="text" maxlength="20000" autocomplete="off" enterkeyhint="send"><button class="sk-send" type="button"></button></form>
     </section>
     <div class="sk-bubble" role="status" hidden></div>
-    <button class="sk-fig" type="button" aria-haspopup="dialog" aria-expanded="false">${FIG}${CLOUD}</button>`;
-  document.body.appendChild(root);
+    <button class="sk-fig" type="button" aria-haspopup="dialog" aria-expanded="false">${dropInner("m")}</button>`;
+  document.body.appendChild(root); bindLook(root);
   const q = s => root.querySelector(s);
   fig = q(".sk-fig"); bubble = q(".sk-bubble"); panel = q(".sk-panel"); logEl = q(".sk-log"); chips = q(".sk-chips"); form = q(".sk-form"); input = q(".sk-in"); subEl = q(".sk-sub"); btnAuto = q(".sk-auto"); btnAI = q(".sk-ai"); btnSend = q(".sk-send"); modesEl = q(".sk-modes"); downEl = q(".sk-down");
   const labels = () => {

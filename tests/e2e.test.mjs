@@ -134,7 +134,7 @@ const contrastAudit = page => page.evaluate(() => {
   return bad;
 });
 const AUDIT_ROUTES = ["/", "/categories", "/c/mod", "/c/mod/-s1", "/notifications", "/settings", "/login", "/register", "/forgot-password", "/search?q=farm", "/khong/co"];
-const DEV_ROUTES = ["/profile", "/dev", "/dev/data", "/dev/data/c/mod", "/dev/categories", "/dev/users", "/dev/theme", "/dev/system", "/dev/updates", "/dev/test", "/c/mod/create"];
+const DEV_ROUTES = ["/profile", "/dev", "/dev/data", "/dev/data/c/mod", "/dev/categories", "/dev/users", "/dev/theme", "/dev/nox-ai", "/dev/system", "/dev/updates", "/dev/test", "/c/mod/create"];
 async function audit(page, widths, routes) {
   const by = new Map();
   for (const w of widths) { await page.setViewportSize({ width: w, height: w < 500 ? 780 : 800 });
@@ -366,7 +366,7 @@ test("khách không thể thêm/sửa dữ liệu (đổi qua Rules)", async ({ 
 /* ───────── Dev Panel ───────── */
 test("Dev Panel: các trang quản trị đều mở được và không có chữ kỹ thuật", async ({ page }) => {
   await loginDev(page);
-  for (const r of ["/dev", "/dev/data", "/dev/data/c/mod", "/dev/data/c/mod", "/dev/categories", "/dev/users", "/dev/theme", "/dev/system", "/dev/updates"]) {
+  for (const r of ["/dev", "/dev/data", "/dev/data/c/mod", "/dev/data/c/mod", "/dev/categories", "/dev/users", "/dev/theme", "/dev/nox-ai", "/dev/system", "/dev/updates"]) {
     await go(page, r); await page.waitForTimeout(300); eq(path(page), r); const t = await visibleText(page); ok(!TECH.test(t), r + " có chữ kỹ thuật: " + (t.match(TECH) || [])[0]);
   }
 });
@@ -1575,8 +1575,8 @@ test("Đợt Shop 4 — Nox AI: hiệu ứng suy nghĩ, gửi dev (xem xét lỗ
   await page.waitForSelector("#sk .sk-bubble.on .sk-btn.pri", { timeout: 6000 }); ok(/Check & send|Xem & gửi dev/.test(await page.textContent("#sk .sk-btn.pri")), "phát hiện lỗi → chỉ ĐỀ NGHỊ, chưa tự gửi");
   let d0 = await db(page); ok(!(d0.nox_msgs && d0.nox_msgs.uUSER), "chưa có tin nhắn nào gửi đi khi người dùng chưa đồng ý");
   await page.click("#sk .sk-btn.pri"); await page.waitForSelector("#sk .sk-steps", { timeout: 4000 });
-  ok(await page.evaluate(() => document.querySelector("#sk").dataset.st) === "think", "đang ở trạng thái suy nghĩ (cái đầu + đám mây)");
-  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#sk .sk-cloud")).display) === "block", "đám mây suy nghĩ hiện ra");
+  ok(await page.evaluate(() => document.querySelector("#sk").dataset.st) === "think", "đang ở trạng thái suy nghĩ (giọt nước + gợn nước)");
+  ok(await page.evaluate(() => getComputedStyle(document.querySelector("#sk .sk-fx i")).display) === "block", "hiệu ứng suy nghĩ (gợn nước) hiện ra");
   if (process.env.SHOT) { await page.screenshot({ path: process.env.SHOT + "/think.png", clip: await page.evaluate(() => { const f = document.querySelector("#sk .sk-fig").getBoundingClientRect(); return { x: Math.max(0, f.x - 20), y: Math.max(0, f.y - 80), width: 200, height: Math.min(innerHeight - Math.max(0, f.y - 80), 200) }; }), scale: "css" }); }
   await page.waitForSelector("#sk .sk-steps li.ok >> nth=2", { timeout: 12000 }); await page.waitForSelector("#sk .sk-m-row.bot:has-text('✅')", { timeout: 8000 });
   const d = await db(page), msgs = Object.values((d.nox_msgs && d.nox_msgs.uUSER && d.nox_msgs.uUSER.chat) || {});
@@ -1627,24 +1627,24 @@ test("English: cửa hàng, ví, giỏ hàng, nhiệm vụ, lịch sử, chat n�
 }, { lang: "en", timeout: 150000 });
 
 /* ───────── Đợt Shop 4: Nox AI (đầu to, chớp mắt, khung mờ, không gợi ý, Nox AI+ chỉ dev), UI, từ kỹ thuật ───────── */
-test("Đợt Shop 4 — Nox AI: chỉ còn cái đầu to, chớp mắt, khung nói mờ đặc, không có gợi ý, nút Nox AI+ dùng được với người thường", async ({ page }) => {
+test("Đợt Shop 4 — Nox AI: giọt nước nhỏ, chớp mắt, khung nói mờ đặc, không có gợi ý, nút Nox AI+ bị khóa với người thường (chỉ dev)", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("ssw_gfx", "mid"); } catch (_) {} });
   await installApi(page); await go(page, "/"); await skiasOn(page); await page.waitForSelector("#sk .sk-bubble.on", { timeout: 9000 });
   const r = await page.evaluate(() => { const f = document.querySelector("#sk .sk-fig").getBoundingClientRect(), b = getComputedStyle(document.querySelector("#sk .sk-bubble")), eye = document.querySelector("#sk .sk-eye");
     const al = c => { const m = c.match(/\/\s*([\d.]+)\)/) || c.match(/rgba\([^)]*,\s*([\d.]+)\)/); return m ? +m[1] : 1; };
     return { w: f.width, h: f.height, legs: document.querySelectorAll("#sk .sk-legL,#sk .sk-armL,#sk .sc-legL").length, eyes: document.querySelectorAll("#sk .sk-eye").length, blink: getComputedStyle(eye).animationName, blinkDur: getComputedStyle(eye).animationDuration, bf: b.backdropFilter || b.webkitBackdropFilter, alpha: al(b.backgroundColor), sup: CSS.supports("backdrop-filter", "blur(1px)") }; });
-  ok(r.w >= 80 && r.h >= 80, "đầu to (≥ 80px): " + r.w + "×" + r.h); eq(r.legs, 0, "không còn tay chân"); eq(r.eyes, 2, "hai mắt");
-  ok(/skBlink/.test(r.blink) && parseFloat(r.blinkDur) > 1, "mắt có hiệu ứng chớp: " + r.blink + " " + r.blinkDur);
+  ok(r.w >= 40 && r.w <= 84 && r.h > r.w, "giọt nước nhỏ (40–84px, cao hơn rộng): " + r.w + "×" + r.h); eq(r.legs, 0, "không có tay chân"); eq(r.eyes, 4, "bốn nhóm mắt (hai kiểu tròn/bầu dục, mỗi kiểu hai mắt; CSS chỉ hiện một kiểu)");
+  ok(/skdBlink/.test(r.blink) && parseFloat(r.blinkDur) > 1, "mắt có hiệu ứng chớp: " + r.blink + " " + r.blinkDur);
   ok(!r.sup || /blur\(2\d/.test(r.bf), "khung nói làm mờ mạnh: " + r.bf); ok(r.alpha >= 0.85, "khung nói đủ đục để chữ phía sau không đè lên: alpha " + r.alpha);
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
   const p = await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#sk .sk-panel")); const m = c.backgroundColor.match(/\/\s*([\d.]+)\)/) || c.backgroundColor.match(/rgba\([^)]*,\s*([\d.]+)\)/); return { a: m ? +m[1] : 1, chips: document.querySelectorAll("#sk .sk-chip").length, hidden: document.querySelector("#sk .sk-chips").hidden }; });
   ok(p.a >= 0.85, "khung chat đủ đục: " + p.a); eq(p.chips, 0, "không còn nút câu hỏi gợi ý"); ok(p.hidden, "khu gợi ý ẩn");
   await page.fill("#sk .sk-in", "xin chào"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-m-row.bot:has-text('Nox AI') >> nth=1", { timeout: 5000 }); eq(await page.locator("#sk .sk-chip").count(), 0, "trả lời xong cũng không có gợi ý");
-  eq(await page.locator("#sk .sk-ai.locked").count(), 0, "Nox AI+ không còn bị khóa với người thường"); ok(!(await page.getAttribute("#sk .sk-ai", "aria-disabled")), "nút AI không bị vô hiệu");
-  eq(await page.evaluate(() => !!document.querySelector('script[src*="puter.com"]')), false, "chưa bấm AI thì chưa tải puter.js (nhẹ cho người không dùng)");
-  await page.click("#sk .sk-ai"); await page.waitForSelector("#sk .sk-ai.on"); eq(await page.locator("#sk .sk-m-row.bot:has-text('🔒')").count(), 0, "không còn thông báo khóa");
-  await page.fill("#sk .sk-in", "hello ai"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-msg:has-text('AI mock: hello ai')", { timeout: 8000 }); eq(await page.evaluate(() => window.__puterCalls || 0), 1, "người dùng thường gọi được Puter AI");
-  ok(await page.evaluate(() => /Noxeras/.test(window.__puterMsgs[0].content) && /no technical jargon|do not use technical jargon/i.test(window.__puterMsgs[0].content)), "lời dặn hệ thống: nói dễ hiểu, không dùng từ kỹ thuật");
+  eq(await page.locator("#sk .sk-ai.locked").count(), 1, "Nox AI+ bị khóa với người thường"); eq(await page.getAttribute("#sk .sk-ai", "aria-disabled"), "true", "nút AI báo vô hiệu cho trình đọc màn hình"); ok(await page.locator("#sk .sk-ai .sk-devtag").count() === 1 && /Dev/.test(await page.locator("#sk .sk-ai .sk-devtag").innerText()), "có nhãn Dev + ổ khóa");
+  eq(await page.evaluate(() => !!document.querySelector('script[src*="puter.com"]')), false, "chưa tải puter.js");
+  await page.click("#sk .sk-ai", { force: true }); await page.waitForSelector("#sk .sk-note:has-text('chỉ dành cho dev')"); eq(await page.getAttribute("#sk .sk-modes", "data-m"), "auto", "bấm nút khóa → vẫn ở Tự động, chỉ có ghi chú giải thích");
+  await idleChat(page); await page.fill("#sk .sk-in", "hello ai"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-msg:has-text('Hi there')", { timeout: 8000 }); eq(await page.evaluate(() => window.__puterCalls || 0), 0, "người dùng thường KHÔNG gọi được Puter AI");
+  eq(await page.evaluate(() => !!document.querySelector('script[src*="puter.com"]')), false, "vẫn không tải puter.js");
   eq(await cleanBox(page), [], "Nox AI không đè nút cố định nào");
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/skias-panel.png" });
 });
@@ -1685,20 +1685,43 @@ test("Đợt Shop 4 — UI điện thoại: nút Ngôn ngữ/Giao diện nằm h
 /* ───────── Đợt Shop 5: Nox AI quả cầu vàng, khung chat mới (Markdown, dừng, chat mới), logo vẽ bằng code ───────── */
 const lum = c => { const m = c.match(/[\d.]+/g).map(Number), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(m[0]) + .7152 * f(m[1]) + .0722 * f(m[2]); };
 const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
-const devAI = async page => { await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); await skiasOn(page); await authed(page); await page.evaluate(() => new Promise((res, rej) => { const e = document.createElement("script"); e.src = "https://js.puter.com/v2/"; e.onload = res; e.onerror = rej; document.head.appendChild(e); })); await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on"); await page.click("#sk .sk-ai"); await page.waitForSelector("#sk .sk-ai.on"); };
+const devAI = async page => { await installApi(page); await loginDev(page); await skiasOn(page); await authed(page); await page.evaluate(() => new Promise((res, rej) => { const e = document.createElement("script"); e.src = "https://js.puter.com/v2/"; e.onload = res; e.onerror = rej; document.head.appendChild(e); })); await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on"); await page.click("#sk .sk-ai"); await page.waitForSelector("#sk .sk-ai.on"); };
 const aiSay = async (page, text) => { await page.fill("#sk .sk-in", text); await page.keyboard.press("Enter"); };
 const idleChat = page => page.waitForFunction(() => !document.querySelector("#sk .sk-send.stop"), null, { timeout: 8000 });
-test("Đợt Shop 5 — Nox AI là quả cầu vàng mặt cười: mắt bầu dục đen, nụ cười rộng, chớp mắt, ảnh đại diện cùng kiểu (không dùng tệp ảnh)", async ({ page }) => {
-  await installApi(page); await go(page, "/"); await skiasOn(page); await page.waitForSelector("#sk .sk-fig svg");
-  const r = await page.evaluate(() => { const q = s => document.querySelector("#sk " + s), face = q(".sk-face"), balls = [...document.querySelectorAll("#sk .sk-ball")].map(e => ({ rx: +e.getAttribute("rx"), ry: +e.getAttribute("ry"), f: getComputedStyle(e).fill })), grad = document.querySelector("#skgB"), stops = [...grad.querySelectorAll("stop")].map(x => x.getAttribute("stop-color"));
-    return { fill: face.getAttribute("fill"), balls, stops, smile: !!q(".sk-mSmile"), eyes: document.querySelectorAll("#sk .sk-eye").length, blink: getComputedStyle(q(".sk-eye")).animationName, imgs: document.querySelectorAll("#sk img, #sk image").length, r: +face.getAttribute("r"), figW: q(".sk-fig").getBoundingClientRect().width }; });
-  eq(r.fill, "url(#skgB)", "thân quả cầu tô bằng dải màu"); ok(r.stops.every(c => { const n = parseInt(c.slice(1), 16), R = n >> 16, G = (n >> 8) & 255, B = n & 255; return R >= 220 && G >= 130 && B <= 180; }), "dải màu vàng: " + r.stops.join(","));
-  eq(r.eyes, 2, "hai mắt"); ok(r.balls.every(b => b.ry > b.rx * 1.4 && /rgb\(26, 18, 8\)|rgb\(0, 0, 0\)/.test(b.f)), "mắt là hình bầu dục dọc màu đen"); ok(r.smile, "có nụ cười"); ok(/skBlink/.test(r.blink), "chớp mắt"); eq(r.imgs, 0, "không dùng thẻ ảnh"); ok(r.figW >= 80, "to rõ: " + r.figW);
+test("Nox AI là giọt nước: vẽ bằng SVG (không tệp ảnh), mặt cười, chớp mắt, ảnh đại diện cùng màu; dev đổi màu / mắt / nụ cười / hiệu ứng thì nút đổi theo", async ({ page }) => {
+  await installApi(page); await loginDev(page); await skiasOn(page); await authed(page); await page.waitForSelector("#sk .sk-fig svg");
+  const r = await page.evaluate(() => { const q = s => document.querySelector("#sk " + s), vis = s => [...document.querySelectorAll("#sk " + s)].filter(e => getComputedStyle(e).display !== "none").length, grad = document.querySelector("#skdGm");
+    return { fill: q(".sk-face").getAttribute("fill"), stops: grad ? grad.querySelectorAll("stop").length : 0, s2: getComputedStyle(q(".skd-s2")).stopColor, smileVis: vis(".sk-mSmile"), eyesVis: vis(".sk-eye"), blink: getComputedStyle(q(".sk-eye")).animationName, imgs: document.querySelectorAll("#sk img, #sk image").length, w: q(".sk-fig").getBoundingClientRect().width, h: q(".sk-fig").getBoundingClientRect().height, k: document.getElementById("sk").dataset.skdK, think: document.getElementById("sk").dataset.skdThink };
+  });
+  eq(r.fill, "url(#skdGm)", "thân giọt tô bằng dải màu"); eq(r.stops, 3, "dải màu ba điểm"); ok(/^rgb\(/.test(r.s2) || /^hsl|^color/.test(r.s2), "màu giọt lấy từ biến màu: " + r.s2);
+  eq(r.eyesVis, 2, "đang thấy hai mắt (kiểu tròn)"); eq(r.smileVis, 1, "đang thấy một nụ cười"); ok(/skdBlink/.test(r.blink), "chớp mắt"); eq(r.imgs, 0, "không dùng thẻ ảnh"); ok(r.w >= 40 && r.w <= 84 && r.h > r.w, "giọt nhỏ, cao hơn rộng: " + r.w + "×" + r.h); eq([r.k, r.think], ["m", "ripple"], "mặc định: cỡ vừa, gợn nước");
+  /* dev đổi ngoại hình (nox_theme/aiLook) → nút cập nhật ngay, không cần tải lại */
+  await page.evaluate(() => firebase.database().ref("nox_theme/aiLook").set(JSON.stringify({ h: 300, s: 70, g: 0, k: "l", eyes: "oval", smile: "cat", think: "sparkle", happy: "splash", idle: 0 })));
+  await page.waitForFunction(() => document.getElementById("sk").dataset.skdK === "l", null, { timeout: 5000 });
+  const r2 = await page.evaluate(() => { const root = document.getElementById("sk"), d = root.dataset, vis = s => [...root.querySelectorAll(s)].filter(e => getComputedStyle(e).display !== "none").length; return { d: [d.skdK, d.skdEyes, d.skdSmile, d.skdThink, d.skdHappy, d.skdIdle], c2: root.style.getPropertyValue("--skd-c2"), eyes: vis(".sk-eye"), ball: getComputedStyle(root.querySelector(".sk-eo .sk-ball")).fill, w: root.querySelector(".sk-fig").getBoundingClientRect().width }; });
+  eq(r2.d, ["l", "oval", "cat", "sparkle", "splash", "0"], "thuộc tính ngoại hình đã đổi"); ok(/300/.test(r2.c2), "màu đổi theo sắc 300: " + r2.c2); eq(r2.eyes, 2, "vẫn hai mắt (kiểu bầu dục)"); ok(r2.w > r.w + 10, "cỡ lớn hơn: " + r2.w + " > " + r.w);
+  await page.evaluate(() => firebase.database().ref("nox_theme/aiLook").set("{ not json")); await page.waitForFunction(() => document.getElementById("sk").dataset.skdK === "m", null, { timeout: 5000 }); ok(true, "chuỗi hỏng → về ngoại hình mặc định, không lỗi");
   await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on"); const a = await page.evaluate(() => { const e = document.querySelector("#sk .sk-hd .sk-mav"), c = getComputedStyle(e), b = getComputedStyle(e, "::before"); return { bg: c.backgroundImage, w: e.getBoundingClientRect().width, blink: b.animationName }; });
-  ok(/radial-gradient/.test(a.bg) && a.w >= 40 && /skBlinkAv/.test(a.blink), "ảnh đại diện là mặt cười vẽ bằng CSS, có chớp mắt: " + JSON.stringify(a));
+  ok(/radial-gradient/.test(a.bg) && a.w >= 40 && /skBlinkAv/.test(a.blink), "ảnh đại diện là giọt nhỏ vẽ bằng CSS, có chớp mắt: " + JSON.stringify(a));
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + "/skias5-panel.png" });
 });
-test("Đợt Shop 5 — khung chat mới: tin người dùng là MỘT khung (không bị bọc đôi), chữ đủ tương phản, nút Tự động/Nox AI+ trượt, ô nhập + nút gửi", async ({ page }) => {
+test("Dev › Nox AI: xem trước, chọn màu / cỡ / mắt / nụ cười / hiệu ứng, Lưu cho cả website; người thường không vào được", async ({ page }) => {
+  if (process.env.UI === "liquid") await page.addInitScript(() => { document.cookie = "ssw_ui=liquid;path=/"; });
+  await installApi(page); await loginDev(page); await skiasOn(page); await authed(page); await go(page, "/dev/nox-ai"); await page.waitForSelector("#npPrev .sk-svg");
+  eq(await page.locator("#npSave").isDisabled(), true, "chưa sửa gì thì nút Lưu tắt");
+  const state = st => page.evaluate(s => { document.querySelector('#npSt [data-st="' + s + '"]').click(); return document.getElementById("npPrev").dataset.st; }, st);
+  eq(await state("think"), "think", "bấm 'Suy nghĩ' → khung xem trước chuyển trạng thái");
+  await page.locator('#npPre .np-dot').nth(5).click(); await page.locator('.np-seg[data-k="k"] button[data-v="l"]').click();
+  await page.locator('.np-seg[data-k="eyes"] button[data-v="oval"]').click(); await page.locator('.np-seg[data-k="smile"] button[data-v="cat"]').click(); await page.locator('.np-seg[data-k="think"] button[data-v="bubbles"]').click(); await page.locator('.np-seg[data-k="happy"] button[data-v="splash"]').click();
+  const pv = await page.evaluate(() => { const d = document.getElementById("npPrev").dataset; return [d.skdK, d.skdEyes, d.skdSmile, d.skdThink, d.skdHappy, document.getElementById("npH").value]; }); eq(pv, ["l", "oval", "cat", "bubbles", "splash", "330"], "khung xem trước theo lựa chọn");
+  eq(await page.locator("#npSave").isDisabled(), false, "đã sửa → Lưu bật");
+  await page.click("#npSave"); await until(async () => { const d = await db(page); return d.nox_theme && /"h":330/.test(d.nox_theme.aiLook || ""); }); const d = await db(page), o = JSON.parse(d.nox_theme.aiLook); eq([o.h, o.k, o.eyes, o.smile, o.think, o.happy], [330, "l", "oval", "cat", "bubbles", "splash"], "đã lưu vào nox_theme/aiLook");
+  await page.waitForFunction(() => document.getElementById("sk").dataset.skdK === "l", null, { timeout: 5000 }); ok(true, "nút Nox AI của website đổi theo ngay");
+  eq(await page.locator("#npSave").isDisabled(), true, "lưu xong → Lưu tắt lại");
+  if (process.env.SHOT) { await page.screenshot({ path: process.env.SHOT + "/dev-nox-ai-" + (process.env.UI || "std") + ".png", fullPage: true }); }
+  await page.click("#npReset"); eq(await page.evaluate(() => document.getElementById("npPrev").dataset.skdK), "m", "Về mặc định");
+});
+test("Đợt Shop 5 — khung chat mới: tin người dùng là MỘT khung (không bị bọc đôi), chữ đủ tương phản, nút Tự động/Nox AI+ (khóa), ô nhập + nút gửi", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("ssw_gfx", "mid"); } catch (_) {} });
   await installApi(page); await go(page, "/"); await skiasOn(page); await page.click("#sk .sk-fig"); await page.waitForSelector("#sk .sk-panel.on");
   await page.fill("#sk .sk-in", "xin chào"); await page.keyboard.press("Enter"); await page.waitForSelector("#sk .sk-m-row.usr"); await idleChat(page);
@@ -1709,7 +1732,7 @@ test("Đợt Shop 5 — khung chat mới: tin người dùng là MỘT khung (kh
   ok(!r.rowBox && !r.colBox, "bao ngoài tin người dùng không có nền/viền (không còn khung đôi): " + JSON.stringify(r)); ok(ratio(r.msgBg, r.msgFg) >= 4.5, "chữ tin người dùng tương phản: " + r.msgBg + " / " + r.msgFg + " = " + ratio(r.msgBg, r.msgFg).toFixed(1));
   ok(ratio(r.pillBg, r.onFg) >= 4.5, "nút chế độ đang chọn tương phản"); ok(ratio(r.sendBg, r.sendFg) >= 4.5, "nút gửi tương phản"); ok(r.time, "có giờ gửi"); ok(/^(flex|flow)-end$/.test(r.align), "tin người dùng nằm bên phải: " + r.align); ok(r.bot, "tin của Nox AI có ảnh đại diện"); ok(r.inH >= 44, "ô nhập đủ cao để bấm: " + r.inH);
   const botFg = await page.evaluate(() => { const m = document.querySelector("#sk .sk-m-row.bot .sk-msg"), c = getComputedStyle(m); return [c.backgroundColor, c.color]; }); ok(ratio(...botFg) >= 4.5, "chữ tin của Nox AI tương phản " + botFg.join(" / "));
-  await page.click("#sk .sk-ai"); eq(await page.getAttribute("#sk .sk-modes", "data-m"), "ai", "bấm Nox AI+ → thanh trượt chạy sang AI (không bị khóa)");
+  await page.click("#sk .sk-ai", { force: true }); eq(await page.getAttribute("#sk .sk-modes", "data-m"), "auto", "người thường bấm Nox AI+ (khóa) → thanh trượt đứng yên ở Tự động");
 });
 test("Đợt Shop 5 — Nox AI+ hiển thị Markdown đúng (đậm, danh sách, mã), an toàn trước chèn HTML/liên kết độc, và chế độ AI không bị tự nhảy về Tự động", async ({ page }) => {
   await devAI(page);

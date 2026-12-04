@@ -1,4 +1,4 @@
-/* Nox AI — quả cầu vàng mặt cười (góc dưới bên trái, không đè lên thanh dưới, cookie, chat nổi). Khung nói/khung chat là kính mờ
+/* Nox AI — giọt nước nhỏ (góc dưới bên trái, không đè lên thanh dưới, cookie, chat nổi; hình + hiệu ứng nằm ở skdrop.css). Khung nói/khung chat là kính mờ
    ĐẶC (độ đục cao + làm mờ mạnh) nên chữ phía sau không bao giờ lộ ra đè lên chữ của Nox AI.
    Màu chữ trên nền nhấn luôn dùng cặp --strong/--on-strong (đã đảm bảo tương phản). Tên lớp tin nhắn: .bot / .usr (không dùng .me, trùng CSS khác). */
 #sk{position:fixed;left:8px;bottom:calc(var(--bar-h) + var(--safe-b) + 16px);z-index:235;pointer-events:none;--sk-ink:#1a1208;--sk-acc:var(--strong,#0a0a0a);--sk-pane:color-mix(in srgb,var(--surface) 92%,transparent);--sk-yellow:#ffd21f}
@@ -8,70 +8,13 @@
 @media(max-width:860px){body:has(.ck) #sk{display:none}}
 @media(max-width:640px){body.cw-open #sk{display:none}}
 
-/* ── Quả cầu ── */
-.sk-fig{position:relative;display:block;width:86px;height:90px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3));transition:transform .3s var(--ez),opacity .3s}
-.sk-fig:hover{transform:translateY(-2px) scale(1.05)}.sk-fig:active{transform:scale(.94)}
-@media(min-width:1024px){.sk-fig{width:112px;height:117px}}
-.sk-fig:focus-visible{outline:3px solid var(--sk-acc);outline-offset:3px;border-radius:50%}
-/* khi đang cuộn trang: nép sang trái một chút cho khỏi che chữ; đứng yên 2 giây thì ló ra lại */
-#sk.peek:not(.open)[data-st=idle] .sk-fig{opacity:.6}
-#sk.peek .sk-fig:hover,#sk.peek .sk-fig:focus-visible{transform:none;opacity:1}
-.sk-svg{overflow:visible}
-.sk-svg .sk-face{stroke:rgba(150,85,0,.38);stroke-width:1.6}
-.sk-svg .sk-shine{fill:#fff;opacity:.5}
-.sk-svg .sk-blush{fill:#ff7a3d;opacity:.26}
-.sk-svg .sk-ball{fill:var(--sk-ink)}
-.sk-svg .sk-glint{fill:#fff;opacity:.9}
-.sk-svg .sk-shadow{fill:rgba(0,0,0,.28)}
-.sk-svg .sk-m{fill:none;stroke:#3a2100;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
-.sk-svg path.sk-mOpen{fill:#5a1a14;stroke-width:4}
-.sk-svg .sk-joy{fill:none;stroke:var(--sk-ink);stroke-width:6;stroke-linecap:round}
-/* nét mặt theo trạng thái */
-.sk-mFlat,.sk-mOpen,.sk-joy{display:none}
-[data-st=think] .sk-mSmile,[data-st=talk] .sk-mSmile{display:none}
-[data-st=think] .sk-mFlat{display:inline}
-[data-st=talk] .sk-mOpen{display:inline;transform-box:view-box;transform-origin:60px 71px}
-[data-st=happy] .sk-eye,[data-st=wave] .sk-eye{display:none}
-[data-st=happy] .sk-joy,[data-st=wave] .sk-joy{display:inline}
-[data-st=happy] .sk-mSmile,[data-st=wave] .sk-mSmile{stroke-width:7}
-[data-st=think] .sk-eyes{transform:translate(-4px,-5px);animation:none}
-/* chuyển động: nảy nhẹ, nghiêng, nhìn quanh và CHỚP MẮT (có chớp đôi) */
-.sk-all{transform-box:view-box;transform-origin:60px 112px;animation:skFloat 3.8s ease-in-out infinite}
-.sk-head{transform-box:view-box;transform-origin:60px 100px;animation:skSway 7s ease-in-out infinite}
-.sk-eyes{animation:skLook 8s ease-in-out infinite}
-.sk-eye{transform-box:fill-box;transform-origin:center;animation:skBlink 5.2s infinite}
-.sk-shadow{transform-box:fill-box;transform-origin:center;animation:skShadow 3.8s ease-in-out infinite}
-[data-st=talk] .sk-mOpen{animation:skTalk .26s ease-in-out infinite alternate}
-[data-st=wave] .sk-all{animation:skHop .55s ease-in-out 3}
-[data-st=happy] .sk-all{animation:skJump .5s ease-out 4}
-[data-st=think] .sk-head{animation:skTilt 2.2s ease-in-out infinite}
-@keyframes skFloat{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-4px) scale(.99,1.015)}}
-@keyframes skShadow{0%,100%{transform:scaleX(1);opacity:1}50%{transform:scaleX(.86);opacity:.7}}
-@keyframes skSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
-@keyframes skBlink{0%,86%,100%{transform:scaleY(1)}88%{transform:scaleY(.07)}91%{transform:scaleY(1)}93%{transform:scaleY(.07)}96%{transform:scaleY(1)}}
-@keyframes skLook{0%,18%,100%{transform:translate(0,0)}26%,44%{transform:translate(4px,.6px)}52%,70%{transform:translate(-4px,.8px)}78%,90%{transform:translate(0,-1.8px)}}
-@keyframes skTalk{from{transform:scaleY(.45)}to{transform:scaleY(1.12)}}
-@keyframes skHop{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.05,.94)}45%{transform:translateY(-12px) scale(.97,1.04)}}
-@keyframes skJump{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
-@keyframes skTilt{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(5deg)}}
-/* đám mây suy nghĩ */
-.sk-cloud{position:absolute;left:68%;top:-30px;display:none;pointer-events:none}
-[data-st=think] .sk-cloud{display:block}
-.sk-cloud i{position:absolute;border-radius:50%;background:var(--surface);border:1.5px solid var(--line-strong,var(--line))}
-.sk-c1{width:5px;height:5px;left:0;top:36px;animation:skPuff 1.4s infinite}
-.sk-c2{width:8px;height:8px;left:6px;top:26px;animation:skPuff 1.4s .25s infinite}
-.sk-c3{position:absolute;left:10px;top:0;display:flex;gap:4px;align-items:center;min-width:46px;height:26px;padding:0 10px;border-radius:16px;background:var(--surface);border:1.5px solid var(--line-strong,var(--line));box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.sk-c3 b{width:6px;height:6px;border-radius:50%;background:var(--text);animation:skDot 1.2s ease-in-out infinite}
-.sk-c3 b:nth-child(2){animation-delay:.18s}.sk-c3 b:nth-child(3){animation-delay:.36s}
-@keyframes skDot{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}
-@keyframes skPuff{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.1);opacity:1}}
+/* ── Nút Nox AI (giọt nước): xem skdrop.css ── */
 
 /* ── Bong bóng nói và khung chat: kính mờ đặc ── */
 .sk-bubble,.sk-panel{background:var(--sk-pane);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);color:var(--text);border:1px solid var(--line-strong,var(--line))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.sk-bubble,.sk-panel{background:var(--surface)}}
-.sk-bubble{position:absolute;left:74px;bottom:54px;width:max-content;max-width:min(280px,calc(100vw - 96px));padding:12px 34px 12px 14px;border-radius:18px 18px 18px 5px;box-shadow:0 14px 36px rgba(0,0,0,.38);font-size:14px;line-height:1.45;opacity:0;transform:translateY(6px) scale(.96);transform-origin:0 100%;transition:opacity .2s,transform .3s var(--ez);cursor:pointer}
+.sk-bubble{position:absolute;left:calc(var(--skd-w,54px) + 10px);bottom:calc(var(--skd-w,54px)*.7);width:max-content;max-width:min(280px,calc(100vw - 96px));padding:12px 34px 12px 14px;border-radius:18px 18px 18px 5px;box-shadow:0 14px 36px rgba(0,0,0,.38);font-size:14px;line-height:1.45;opacity:0;transform:translateY(6px) scale(.96);transform-origin:0 100%;transition:opacity .2s,transform .3s var(--ez);cursor:pointer}
 .sk-bubble.on{opacity:1;transform:none}
-@media(min-width:1024px){.sk-bubble{left:96px;bottom:68px}}
 .sk-bt span{display:block;font-weight:700}.sk-bt small{display:block;margin-top:3px;color:var(--text-2);font-size:12.5px}
 .sk-bx{position:absolute;top:6px;right:7px;width:26px;height:26px;border:0;border-radius:50%;background:none;color:var(--text-2);font-size:18px;line-height:1;cursor:pointer}
 .sk-bx:hover{background:var(--line)}
@@ -79,11 +22,11 @@
 .sk-btn{min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line-strong,var(--line));background:var(--bg-soft);color:var(--text);font:inherit;font-size:13px;cursor:pointer}
 .sk-btn.pri{background:var(--strong);color:var(--on-strong);border-color:transparent;font-weight:700}
 
-/* mặt cười thu nhỏ (ảnh đại diện) — cũng vẽ bằng CSS, có chớp mắt */
-.sk-mav{--s:26px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 34% 26%,#fff7b0,#ffdc34 38%,#f7ae08 78%,#e08a00);box-shadow:0 1px 3px rgba(0,0,0,.28)}
-.sk-mav::before{content:"";position:absolute;left:calc(var(--s)*.27);top:calc(var(--s)*.25);width:calc(var(--s)*.12);height:calc(var(--s)*.27);border-radius:50%;background:var(--sk-ink);box-shadow:calc(var(--s)*.34) 0 0 var(--sk-ink);animation:skBlinkAv 4.6s infinite}
-.sk-mav::after{content:"";position:absolute;left:calc(var(--s)*.21);top:calc(var(--s)*.45);width:calc(var(--s)*.58);height:calc(var(--s)*.27);border:0 solid #3a2100;border-bottom-width:calc(var(--s)*.09);border-radius:0 0 50% 50%/0 0 100% 100%}
-.sk-mav.big{--s:42px;box-shadow:0 0 0 3px color-mix(in srgb,var(--sk-yellow) 35%,transparent),0 2px 8px rgba(0,0,0,.25)}
+/* giọt nước thu nhỏ (ảnh đại diện) — vẽ bằng CSS, cùng màu với giọt do dev chọn, có chớp mắt */
+.sk-mav{--s:26px;position:relative;flex:none;width:var(--s);height:var(--s);border-radius:50% 50% 50% 50%/64% 64% 36% 36%;background:radial-gradient(circle at 34% 26%,var(--skd-c1,#cdeaff),var(--skd-c2,#3fa4f0) 58%,var(--skd-c3,#1f6fb8));box-shadow:0 1px 3px rgba(0,0,0,.28),inset 0 -2px 3px rgba(0,30,80,.18)}
+.sk-mav::before{content:"";position:absolute;left:calc(var(--s)*.3);top:calc(var(--s)*.42);width:calc(var(--s)*.11);height:calc(var(--s)*.2);border-radius:50%;background:var(--skd-ink,#10233f);box-shadow:calc(var(--s)*.29) 0 0 var(--skd-ink,#10233f);animation:skBlinkAv 4.6s infinite}
+.sk-mav::after{content:"";position:absolute;left:calc(var(--s)*.31);top:calc(var(--s)*.6);width:calc(var(--s)*.38);height:calc(var(--s)*.16);border:0 solid var(--skd-ink,#10233f);border-bottom-width:calc(var(--s)*.07);border-radius:0 0 50% 50%/0 0 100% 100%}
+.sk-mav.big{--s:42px;box-shadow:0 0 0 3px color-mix(in srgb,var(--skd-c2,#3fa4f0) 30%,transparent),0 2px 8px rgba(0,0,0,.25)}
 @keyframes skBlinkAv{0%,88%,100%{transform:scaleY(1)}90%{transform:scaleY(.08)}93%{transform:scaleY(1)}}
 
 /* ── Khung chat ── */
@@ -101,13 +44,19 @@
 .sk-ic:hover{background:var(--line);color:var(--text)}.sk-ic:active{transform:scale(.92)}
 .sk-new:hover svg{animation:skSpin .6s var(--ez)}
 .sk-ic:focus-visible,.sk-mode:focus-visible,.sk-send:focus-visible,.sk-down:focus-visible,.sk-chip:focus-visible{outline:2px solid var(--sk-acc);outline-offset:2px}
-/* công tắc Tự động / Nox AI+ có thanh trượt */
+/* công tắc Tự động / Nox AI+ có thanh trượt (Nox AI+ chỉ dành cho dev: người thường thấy ổ khóa + nhãn Dev) */
 .sk-modes{position:relative;display:grid;grid-template-columns:1fr 1fr;margin:10px 12px 0;padding:3px;border-radius:15px;background:var(--bg-soft);border:1px solid var(--line)}
 .sk-pill{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:12px;background:var(--strong);box-shadow:0 2px 8px rgba(0,0,0,.25);transition:transform .34s var(--ez)}
 .sk-modes[data-m=ai] .sk-pill{transform:translateX(100%)}
-.sk-mode{position:relative;min-height:38px;padding:6px 10px;border:0;border-radius:12px;background:none;color:var(--text-2);font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;transition:color .25s}
+.sk-modes[data-lock="1"] .sk-pill{width:calc(50% - 3px)}
+.sk-mode{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:6px 10px;border:0;border-radius:12px;background:none;color:var(--text-2);font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;transition:color .25s}
 .sk-mode.on{color:var(--on-strong)}
-.sk-mode.locked:not(.on){opacity:.75}
+.sk-mi{flex:none}
+.sk-devtag{flex:none;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.05em;line-height:1;padding:3px 6px;border-radius:999px;background:color-mix(in srgb,var(--text) 14%,transparent);color:var(--text-2)}
+.sk-mode.locked{cursor:not-allowed}
+.sk-mode.locked:not(.on){opacity:.82}
+.sk-mode.shake{animation:skdShake .42s}
+@keyframes skdShake{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 .sk-logwrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 .sk-log{flex:1;min-height:0;overflow:auto;padding:14px 12px 10px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;scroll-behavior:smooth}
 .sk-m-row{display:flex;align-items:flex-end;gap:8px;animation:skIn .34s var(--ez) both}
@@ -165,18 +114,18 @@ html[data-motion=reduced] #sk *{animation:none!important;transition:none!importa
 
 /* ── Kéo thả / thu nhỏ / lật khung theo vị trí (skias-move.js) ── */
 #sk.moved,#sk.drag{transition:none!important}
-#sk.drag .sk-fig{cursor:grabbing;transform:scale(1.08) rotate(-4deg);filter:drop-shadow(0 14px 18px rgba(0,0,0,.4))}
+#sk.drag .sk-fig{cursor:grabbing;transform:scale(1.1) rotate(-4deg)}
+#sk.drag .sk-svg{filter:drop-shadow(0 14px 14px rgba(0,0,0,.34))}
 .sk-fig{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 #sk.below .sk-panel{bottom:auto;top:calc(100% + 8px);transform-origin:0 0}
-#sk.below .sk-bubble{bottom:auto;top:54px;transform-origin:0 0;border-radius:5px 18px 18px 18px}
-#sk.right .sk-bubble{left:auto;right:74px;transform-origin:100% 100%;border-radius:18px 18px 5px 18px}
+#sk.below .sk-bubble{bottom:auto;top:calc(var(--skd-w,54px)*.7);transform-origin:0 0;border-radius:5px 18px 18px 18px}
+#sk.right .sk-bubble{left:auto;right:calc(var(--skd-w,54px) + 10px);transform-origin:100% 100%;border-radius:18px 18px 5px 18px}
 #sk.right.below .sk-bubble{transform-origin:100% 0;border-radius:18px 5px 18px 18px}
-@media(min-width:1024px){#sk.right .sk-bubble{right:96px}#sk.below .sk-bubble{top:68px}}
-#sk.mini .sk-fig{width:46px;height:48px;opacity:.9}
-@media(min-width:1024px){#sk.mini .sk-fig{width:52px;height:54px}}
+#sk.mini .sk-fig{opacity:.92}
 #sk.mini .sk-bubble,#sk.mini .sk-cloud{display:none!important}
 #sk.mini .sk-fig::after{content:"";position:absolute;inset:-6px;border-radius:50%}
 #sk.mini .sk-all{animation-duration:5s}
+#sk.mini .sk-fx{display:none}
 
 /* Điện thoại: khung chat là một tờ cố định giữa thanh trên và thanh tab → không bao giờ bị cắt, dù quả cầu đang nằm ở đâu */
 @media(max-width:700px){

@@ -17,7 +17,7 @@ const PAGES = {
   "/terms": ["Terms of use — Noxeras", "The rules for using Noxeras."],
   "/privacy": ["Privacy policy — Noxeras", "What data Noxeras keeps, why, and how you can control it."],
 };
-const PRIVATE = /^\/(dev|login|register|forgot-password|two-step|auth|profile|settings|search|favorites|inbox|wallet|orders|help\/|notifications)/;
+const PRIVATE = /^\/(dev|login|register|forgot-password|two-step|auth|profile|settings|search|favorites|inbox|wallet|orders|help|notifications|missions|skibos)(\/|$)/; /* trang riêng tư / tiện ích: không lập chỉ mục, KHÔNG khai báo canonical về trang chủ */
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const clip = (s, n) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s; };
 async function getJson(p, timeout = 2500) {
@@ -39,7 +39,8 @@ function head(h, m) {
   h = setTag(h, /<title>[\s\S]*?<\/title>/, `<title>${t}</title>`);
   h = setTag(h, /<meta name="description" content="[^"]*">/, `<meta name="description" content="${d}">`);
   h = setTag(h, /<meta name="robots" content="[^"]*">/, `<meta name="robots" content="${m.noindex ? "noindex,nofollow" : "index,follow,max-image-preview:large"}">`);
-  h = setTag(h, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${u}">`);
+  /* Trang noindex không được trỏ canonical sang trang khác (Google báo "Trang thay thế với thẻ canonical phù hợp" và lẫn tín hiệu) → bỏ hẳn thẻ canonical */
+  h = m.noindex ? h.replace(/<link rel="canonical" href="[^"]*">\s*/, "") : setTag(h, /<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${u}">`);
   h = setTag(h, /<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${t}">`);
   h = setTag(h, /<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${d}">`);
   h = setTag(h, /<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${u}">`);
@@ -132,7 +133,8 @@ async function resolve(p) {
       body: `<h1>${esc(it.name)}</h1><p>${esc(clip(it.desc, 600))}</p><p><a href="${esc(root)}">${esc(label)}</a></p>${nav}`,
       ld: { "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "@id": url + "#page", url, name: String(it.name), description: d, ...(it.ts ? { datePublished: new Date(it.ts).toISOString() } : {}), ...(img ? { primaryImageOfPage: { "@type": "ImageObject", url: img } } : {}), isPartOf: { "@id": SITE + "/#site" }, publisher: { "@id": SITE + "/#org" } }, crumbs([["Home", SITE + "/"], [label, SITE + root], [String(it.name), url]])] } };
   }
-  return { ok: true, noindex: true, title: NAME, desc: "Noxeras — Nox AI, Nox OS and Nox Liquid.", url: SITE + "/" };
+  if (/\/(edit|create)$/.test(p)) return { ok: true, noindex: true, title: NAME, desc: "Noxeras — Nox AI, Nox OS and Nox Liquid.", url: SITE + "/" }; /* trang soạn nội dung của biên tập viên */
+  return { ok: false }; /* địa chỉ lạ: trả 404 thật (trước đây trả 200 + noindex nên Google coi là trang trùng với trang chủ) */
 }
 module.exports = async (req, res) => {
   let p = "";

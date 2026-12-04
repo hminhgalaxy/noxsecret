@@ -58,8 +58,8 @@ function mapFor(w, h, radius, bezel, mag, half) {
 }
 export const bezelOf = (w, h, k = .46) => Math.max(8, Math.min(38, Math.min(w, h) * k));
 /* Hồ sơ khúc xạ: bz = độ dày vành (tỉ lệ cạnh ngắn), str = độ mạnh của lệch, mag = độ phóng đại mặt kính, disp = độ tách màu.
-   B = thanh/khung lớn, S = nút nhỏ, L = viên thấu kính (tab, thanh chọn: nhỏ + có chữ bên dưới nên nhẹ tay để chữ vẫn đọc được), T = núm công tắc/thanh trượt */
-const PF = { B: { bz: .46, str: 1, mag: 1, disp: 1 }, S: { bz: .4, str: .85, mag: 1.1, disp: .8 }, L: { bz: .2, str: .34, mag: 1, disp: 0 }, T: { bz: .3, str: .7, mag: 1.35, disp: .5 } };
+   B = thanh/khung lớn, S = nút nhỏ, L = viên thấu kính (tab, thanh chọn: nhỏ + có chữ bên dưới nên nhẹ tay để chữ vẫn đọc được), T = núm công tắc/thanh trượt, D = giọt nước Nox AI (viên tròn nhỏ, phóng nhẹ) */
+const PF = { B: { bz: .46, str: 1, mag: 1, disp: 1 }, S: { bz: .4, str: .85, mag: 1.1, disp: .8 }, L: { bz: .2, str: .34, mag: 1, disp: 0 }, T: { bz: .3, str: .7, mag: 1.35, disp: .5 }, D: { bz: .34, str: .78, mag: 1.18, disp: .7 } };
 function filterSvg(id, w, h, radius, pk = "B") {
   const f = PF[pk] || PF.B, bezel = bezelOf(w, h, f.bz), s = bezel * 2.1 * f.str, url = mapFor(w, h, radius, bezel, f.mag, s / 2);
   /* Mỗi kênh màu lệch một mức khác nhau (tán sắc). Lớp nền phía sau có thể BÁN TRONG SUỐT (khi nằm trong một thẻ cũng có backdrop-filter, nền chỉ gồm lớp phủ mờ của thẻ):
@@ -92,7 +92,7 @@ const BAR = "#hdr,#tabbar";
 /* Mức phóng đại của thấu kính: viên chạy của tab/nhóm chọn phóng mạnh, nút nhỏ phóng nhẹ, khung lớn không phóng */
 const LENS = ".lq-ind";
 const LENS_S = ".btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.cartbtn,.chip,.cw-fab,.side-close,.pop-x";
-const pkOf = el => el.matches(LENS) ? "L" : el.matches(LENS_S) ? "S" : "B";
+const pkOf = el => el.matches(LENS) ? "L" : el.matches(".sk-glass") ? "D" : el.matches(LENS_S) ? "S" : "B";
 function apply(el, rec) {
   const r = el.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w < 14 || h < 14) return;
   const rr = radiusOf(el), bu = pkOf(el), sig = w + "x" + h + "r" + rr + "k" + bu; if (rec.sig === sig) return; rec.sig = sig;
