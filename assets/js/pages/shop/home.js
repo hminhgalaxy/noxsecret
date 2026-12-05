@@ -2,9 +2,9 @@
 import { esc, vi, toast } from "../../lib/util.js";
 import { ICO } from "../../lib/icons.js";
 import { session } from "../../lib/auth.js";
-import { shop, subscribeShop, visibleProducts, catList, catName, coin, soldOut, stockLabel, addToCart, balance, canUseWallet } from "../../lib/shop.js";
+import { shop, subscribeShop, visibleProducts, catList, catName, coin, soldOut, stockLabel, addToCart, balance } from "../../lib/shop.js";
 import { navigate } from "../../lib/router.js";
-import { openCart } from "../../lib/cart.js";
+import "../../lib/cart.js";
 
 const SORTS = [["new", "Mới nhất"], ["hot", "Bán chạy"], ["asc", "Giá thấp → cao"], ["desc", "Giá cao → thấp"]];
 export const productCardHTML = (p, i = 0) => `<article class="pcard${soldOut(p) ? " out" : ""}" style="--d:${Math.min(i, 12) * 40}ms" data-href="/shop/${esc(p.id)}" tabindex="0">

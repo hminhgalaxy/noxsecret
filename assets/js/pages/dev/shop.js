@@ -1,9 +1,9 @@
 /* Dev · Cửa hàng: hàng hóa (ảnh, giá bằng Nox Coin, số lượng, mục lục, nội dung giao), mục lục, đơn hàng. */
-import { esc, toast, fmtTime, copyText } from "../../lib/util.js";
+import { esc, toast, fmtTime } from "../../lib/util.js";
 import { ICO } from "../../lib/icons.js";
 import * as S from "../../lib/store.js";
 import { db } from "../../lib/firebase.js";
-import { shop, subscribeShop, startShop, coin, signedCoin, MODES, normProduct, catList, catName, devRefund, devDeliver, devSeoSync } from "../../lib/shop.js";
+import { shop, subscribeShop, startShop, coin, MODES, catList, catName, devRefund, devDeliver, devSeoSync } from "../../lib/shop.js";
 import { fileToItemImage } from "../../lib/avatar.js";
 import { openPopup } from "../../lib/popup.js";
 import { popConfirm, popForm } from "../../lib/shoppop.js";

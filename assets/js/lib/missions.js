@@ -4,23 +4,34 @@
 import { db, TS } from "./firebase.js";
 import { session, onAuth } from "./auth.js";
 import { shop } from "./shop.js";
+import { favs } from "./favs.js";
 
 export const MS = { missions: null, claims: null, loaded: false };
 const subs = new Set(), emit = t => subs.forEach(f => { try { f(t); } catch (e) { console.error(e); } });
 export const subscribeMissions = fn => { subs.add(fn); return () => subs.delete(fn); };
 
 export const PERIODS = { daily: "Hằng ngày", weekly: "Hằng tuần", once: "Một lần" };
-export const CHECKS = { none: "Không cần điều kiện", email: "Đã xác minh email", twofa: "Đã bật xác minh 2 bước", profile: "Đã viết giới thiệu bản thân", order: "Đã mua hàng ít nhất một lần" };
+export const CHECKS = { none: "Không cần điều kiện", email: "Đã xác minh email", twofa: "Đã bật xác minh 2 bước", profile: "Đã viết giới thiệu bản thân", order: "Đã mua hàng ít nhất một lần",
+  avatar: "Đã có ảnh đại diện", name: "Đã đặt tên hiển thị", saved: "Đã lưu ít nhất một mục", age7: "Là thành viên từ 7 ngày", age30: "Là thành viên từ 30 ngày" };
+const AGE = { age7: 7, age30: 30 }; /* ngày; khớp rules (604800000 ms và 2592000000 ms) */
 export const COOLDOWN = { daily: 20 * 3600e3, weekly: 6.5 * 86400e3 }; /* khớp rules: daily ≥ 20 giờ, weekly ≥ 6,5 ngày */
 export const MAX_REWARD = 10000;
-export const DEFAULTS = [ /* viết bằng tiếng Anh vì website mặc định tiếng Anh; DEV sửa lại tự do */
+export const DEFAULTS = [ /* viết bằng tiếng Anh vì website mặc định tiếng Anh; DEV sửa lại tự do. Nhiệm vụ có điều kiện đều được rules kiểm lại ở máy chủ. */
   { title: "Daily check-in", desc: "Open Missions every day and claim your check-in gift.", reward: 10, period: "daily", check: "none", icon: "calendar" },
   { title: "Welcome gift", desc: "A present for new members. Claimable once.", reward: 100, period: "once", check: "none", icon: "gift" },
   { title: "Verify your email", desc: "Verify your email address to keep your account safe.", reward: 50, period: "once", check: "email", icon: "mail" },
   { title: "Turn on 2-step verification", desc: "Enable 2-step verification in Settings › Security.", reward: 100, period: "once", check: "twofa", icon: "shield" },
   { title: "Complete your profile", desc: "Write a short bio about yourself in your Profile.", reward: 30, period: "once", check: "profile", icon: "user" },
+  { title: "Add a profile picture", desc: "Pick an avatar in your Profile so people recognise you.", reward: 30, period: "once", check: "avatar", icon: "image", link: "/profile" },
+  { title: "Choose a display name", desc: "Set the name shown on your profile.", reward: 20, period: "once", check: "name", icon: "pen", link: "/profile" },
+  { title: "Save your first item", desc: "Save something you like, then it follows you to every device.", reward: 20, period: "once", check: "saved", icon: "heart", link: "/" },
   { title: "Your first purchase", desc: "Buy any product in the shop.", reward: 40, period: "once", check: "order", icon: "bag", link: "/shop" },
-  { title: "Weekly regular", desc: "Visit and claim an extra gift every week.", reward: 70, period: "weekly", check: "none", icon: "star" }
+  { title: "One week with Nox", desc: "Be a member for 7 days. Thank you for staying!", reward: 50, period: "once", check: "age7", icon: "rocket" },
+  { title: "One month with Nox", desc: "Be a member for 30 days. A big thank-you gift.", reward: 150, period: "once", check: "age30", icon: "trophy" },
+  { title: "Weekly regular", desc: "Visit and claim an extra gift every week.", reward: 70, period: "weekly", check: "none", icon: "star" },
+  { title: "Weekly explorer", desc: "Look around the shop and the new features, then claim your weekly treat.", reward: 40, period: "weekly", check: "none", icon: "globe", link: "/shop" },
+  { title: "Meet Nox AI", desc: "Say hi to the little water drop in the corner. Claimable once.", reward: 15, period: "once", check: "none", icon: "drop" },
+  { title: "Try a new look", desc: "Switch the theme or turn on Nox Liquid in Settings, then come back for a gift.", reward: 15, period: "once", check: "none", icon: "moon", link: "/settings" }
 ];
 const real = () => !!(session.user && !session.isGuest);
 let started = false, offUser = null, uidNow = "";
@@ -44,6 +55,11 @@ export function condition(m) {
   if (m.check === "twofa" && !(session.sec && session.sec.twofa === true)) return { ok: false, why: "Cần bật xác minh 2 bước.", fix: "/settings" };
   if (m.check === "profile" && !String(session.profile && session.profile.bio || "").trim()) return { ok: false, why: "Cần viết giới thiệu bản thân.", fix: "/profile" };
   if (m.check === "order" && !(shop.orders && shop.orders.length)) return { ok: false, why: "Cần mua hàng ít nhất một lần.", fix: m.link || "/shop" };
+  const pf = session.profile || {};
+  if (m.check === "avatar" && !String(pf.photo || "").trim()) return { ok: false, why: "Cần chọn ảnh đại diện.", fix: "/profile" };
+  if (m.check === "name" && String(pf.name || "").trim().length < 2) return { ok: false, why: "Cần đặt tên hiển thị.", fix: "/profile" };
+  if (m.check === "saved" && !favs().length) return { ok: false, why: "Cần lưu ít nhất một mục.", fix: m.link || "/" };
+  if (AGE[m.check]) { const days = Math.floor((Date.now() - (Number(pf.createdAt) || Date.now())) / 86400e3); if (!(Number(pf.createdAt) > 0) || days < AGE[m.check]) return { ok: false, why: "Cần là thành viên từ " + AGE[m.check] + " ngày" + (pf.createdAt ? " (còn " + (AGE[m.check] - Math.max(0, days)) + " ngày)." : "."), fix: "" }; }
   return { ok: true };
 }
 /* trạng thái: ready (nhận được) · wait (đang chờ, còn left ms) · done (nhiệm vụ một lần đã nhận) · locked (chưa đủ điều kiện) */
@@ -84,4 +100,9 @@ export function saveMission(id, f) {
   return db.ref("nox_missions/" + key).set(o).then(() => key);
 }
 export const deleteMission = id => { guard(); return db.ref("nox_missions/" + id).remove(); };
-export function seedDefaults() { guard(); const up = {}, now = Date.now(); DEFAULTS.forEach((d, i) => { const k = db.ref("nox_missions").push().key; up["nox_missions/" + k] = { ...d, on: true, ord: i, ts: now + i }; }); return db.ref().update(up); }
+/* Nạp nhiệm vụ mẫu: chỉ thêm những nhiệm vụ CHƯA có (so theo tên), không nhân đôi khi bấm lại. Trả về số nhiệm vụ đã thêm. */
+export function seedDefaults() {
+  guard(); const up = {}, now = Date.now(), have = new Set((MS.missions || []).map(m => m.title.trim().toLowerCase())); let n = 0, ord = Math.max(-1, ...(MS.missions || []).map(m => m.ord));
+  DEFAULTS.forEach(d => { if (have.has(d.title.toLowerCase())) return; const k = db.ref("nox_missions").push().key; up["nox_missions/" + k] = { ...d, on: true, ord: ++ord, ts: now + n }; n++; });
+  return n ? db.ref().update(up).then(() => n) : Promise.resolve(0);
+}

@@ -86,19 +86,19 @@ function acquire(w, h, r, pk) {
 function release(key) {
   const p = pool.get(key); if (!p) return; p.n--; if (p.n > 0) return; pool.delete(key); const f = host && host.querySelector("#" + p.id); if (f) f.remove();
 }
-const POP = "#lqCats,#lqMusic,#lqEditBar,section.pop,.cw-panel,.sk-hd,.sk-form,.sk-logwrap,.sk-modes";
+const POP = "#side,#ckBar,#lqCats,#lqMusic,#lqEditBar,section.pop,.cw-panel,.sk-hd,.sk-form,.sk-logwrap,.sk-modes";
 /* Thanh nổi phủ lên nội dung đang cuộn: làm mờ nhẹ để chữ phía sau không đè lên chữ trên thanh */
 const BAR = "#hdr,#tabbar";
 /* Mức phóng đại của thấu kính: viên chạy của tab/nhóm chọn phóng mạnh, nút nhỏ phóng nhẹ, khung lớn không phóng */
 const LENS = ".lq-ind";
-const LENS_S = ".btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.cartbtn,.chip,.cw-fab,.side-close,.pop-x";
+const LENS_S = ".btn,#btnMenu,.bell,.hdr-btn,.walletbtn,.cartbtn,.chip,.cw-fab,.side-close,.pop-x,.lqc-it,.lqc-b,.sk-chip,.sk-ic,.sk-send";
 const pkOf = el => el.matches(LENS) ? "L" : el.matches(".sk-glass") ? "D" : el.matches(LENS_S) ? "S" : "B";
 function apply(el, rec) {
   const r = el.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height); if (w < 14 || h < 14) return;
   const rr = radiusOf(el), bu = pkOf(el), sig = w + "x" + h + "r" + rr + "k" + bu; if (rec.sig === sig) return; rec.sig = sig;
   const old = rec.key, got = acquire(w, h, rr, bu); if (old) release(old);
   if (!got) { rec.key = null; el.style.webkitBackdropFilter = ""; el.style.backdropFilter = ""; return; }
-  rec.key = got.key; const extra = el.matches(POP) ? "var(--lq-bf-pop)" : el.matches(BAR) ? "var(--lq-bf-bar)" : "var(--lq-bfx)", v = `url(#${got.id}) ${extra}`;
+  rec.key = got.key; const hs = el.classList.contains("lq-gl") && el.parentElement ? el.parentElement : el, extra = hs.matches(POP) ? "var(--lq-bf-pop)" : hs.matches(BAR) ? "var(--lq-bf-bar)" : "var(--lq-bfx)", v = `url(#${got.id}) ${extra}`;
   el.style.webkitBackdropFilter = v; el.style.backdropFilter = v;
 }
 /* fixed = true: không theo dõi đổi kích thước (dùng cho thanh trượt tab, tự gọi retarget khi dừng) */

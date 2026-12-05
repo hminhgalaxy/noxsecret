@@ -1,6 +1,6 @@
 /* Hộp thư (cho mọi tài khoản thật): người dùng thấy các cuộc trò chuyện của mình với dev; DEV thấy tất cả và trả lời.
    Bố cục kiểu ứng dụng nhắn tin: danh sách bên trái, khung trò chuyện bên phải (điện thoại: từng màn hình một). */
-import { esc, fmtTime, toast } from "../lib/util.js";
+import { esc, toast } from "../lib/util.js";
 import { ICO } from "../lib/icons.js";
 import * as S from "../lib/store.js";
 import * as H from "../lib/help.js";

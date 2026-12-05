@@ -13,3 +13,5 @@ html[data-ui="liquid"] #lqMusic.has{display:flex}
 #lqMusic.play .lqm-spk .w2{animation-delay:.25s}
 @keyframes lqWave{from{opacity:.35}to{opacity:1}}
 @media(min-width:1024px){#lqMusic{right:20px}}
+/* Máy tính: nút Danh mục thu nhỏ nằm mặc định ở góc trên phải → đặt trình phát nhạc ngay bên trái nó để không đè lên nhau */
+@media(min-width:1024px){html[data-ui="liquid"] #lqMusic{right:92px}}

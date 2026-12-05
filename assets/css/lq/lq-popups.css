@@ -25,6 +25,8 @@ html[data-ui="liquid"] .toast{background:linear-gradient(160deg,color-mix(in srg
 html[data-ui="liquid"][data-theme="light"] .toast{background:rgba(255,255,255,.88)}
 html[data-ui="liquid"] .toast.err{border-color:rgba(255,140,140,.7)}
 @keyframes lqToast{from{opacity:0;transform:translateY(24px) scale(.8)}}
+@keyframes lqToastOut{to{opacity:0;transform:translateY(16px) scale(.82,.7)}}
+html[data-ui="liquid"] .toast.out{animation:lqToastOut .36s cubic-bezier(.5,0,.9,.6) forwards}
 
 /* Hộp xác nhận, bảng thông báo, khung chat */
 html[data-ui="liquid"] .cw-panel{border-radius:34px;border:0;-webkit-backdrop-filter:var(--lq-bf-pop);backdrop-filter:var(--lq-bf-pop);box-shadow:var(--lq-edge),var(--lq-drop-l);background:linear-gradient(135deg,rgba(var(--lq-tc),calc(var(--lq-fa) + .05)),rgba(var(--lq-tc),calc(var(--lq-fb) + .02))),color-mix(in srgb,var(--bg) 72%,transparent)}

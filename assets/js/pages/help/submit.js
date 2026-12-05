@@ -3,7 +3,7 @@ import { esc, toast, fmtTime } from "../../lib/util.js";
 import { ICO, PICK_ICONS } from "../../lib/icons.js";
 import * as S from "../../lib/store.js";
 import * as H from "../../lib/help.js";
-import { session, onAuth } from "../../lib/auth.js";
+import { onAuth } from "../../lib/auth.js";
 import { friendly } from "../../lib/messages.js";
 import { fileToItemImage } from "../../lib/avatar.js";
 import { armDelete } from "../../lib/ui.js";

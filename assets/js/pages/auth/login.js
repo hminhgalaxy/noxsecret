@@ -1,6 +1,6 @@
 /* Đăng nhập: email + mật khẩu hoặc Google, có captcha Cloudflare. */
 import { toast } from "../../lib/util.js";
-import { ICO } from "../../lib/icons.js";
+import "../../lib/icons.js";
 import { signInEmail } from "../../lib/auth.js";
 import { dlog } from "../../lib/log.js";
 import { authMessage } from "../../lib/messages.js";

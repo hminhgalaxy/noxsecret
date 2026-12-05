@@ -263,7 +263,7 @@ test("menu: nút Danh mục mở ra từ từ, có hiệu ứng, ghi nhớ và �
 test("menu: Dev Panel có nút riêng, chỉ DEV mới thấy", async ({ page }) => {
   await go(page, "/"); eq(await page.locator('.disc[data-g="dev"]').count(), 0, "khách không thấy");
   await loginDev(page); await page.waitForSelector('.disc[data-g="dev"]'); await page.locator('.disc[data-g="dev"] .nav-btn').click(); await page.waitForTimeout(700);
-  eq(await page.locator('.disc[data-g="dev"] .disc-item').count(), 14, "14 mục quản trị (có Nhiệm vụ, Nox OS, Gửi thư, Duyệt bài, Nox Liquid)"); eq(await page.locator('.disc[data-g="dev"] .disc-item[href="/dev/inbox"]').count(), 0, "Hộp thư không còn nằm trong Dev Panel");
+  eq(await page.locator('.disc[data-g="dev"] .disc-item').count(), 15, "15 mục quản trị (có Nhiệm vụ, Nox OS, Gửi thư, Duyệt bài, Nox Liquid, Nox AI)"); eq(await page.locator('.disc[data-g="dev"] .disc-item[href="/dev/inbox"]').count(), 0, "Hộp thư không còn nằm trong Dev Panel");
   await page.locator('.disc[data-g="dev"] .disc-item[href="/dev/system"]').click(); await page.waitForURL(BASE + "/dev/system"); await page.waitForSelector("#mBtn");
 });
 test("menu: tài khoản thường không thấy Dev Panel và bị chặn khi vào /dev", async ({ page }) => {
@@ -517,7 +517,7 @@ test("English: nội dung DEV/người dùng nhập (bài cập nhật, tên m�
 /* ───────── Giai đoạn 1: cài đặt mới, khách, hồ sơ, quyền ───────── */
 test("mặc định là English khi chưa chọn ngôn ngữ; chọn Tiếng Việt thì nhớ", async ({ page }) => {
   await go(page, "/settings"); await page.waitForFunction(() => document.documentElement.lang === "en" && /Appearance/.test(document.body.innerText));
-  const order = await page.$$eval("[data-lang]", l => l.map(x => x.dataset.lang)); eq(order, ["en", "vi"], "English đứng đầu");
+  const order = await page.$$eval("[data-lang]", l => l.map(x => x.dataset.lang)); eq(order, ["auto", "en", "vi"], "Auto rồi English, Tiếng Việt");
   await page.click('[data-lang="vi"]'); await page.reload(); await page.waitForSelector(".set-card"); eq(await page.evaluate(() => document.documentElement.lang), "vi");
 }, { lang: "default" });
 test("cài đặt: kính mờ chỉnh độ mờ + độ trong, về mặc định", async ({ page }) => {
@@ -1159,7 +1159,7 @@ test("Dev Panel: thẻ chẩn đoán quyền — bình thường báo xanh; thi�
 
 /* ═══ CỬA HÀNG, VÍ, NẠP TIỀN, LỊCH SỬ MUA, CHAT NỔI ═══ */
 const cleanBox = async page => { /* không phần tử cố định nào được đè lên nhau */
-  return page.evaluate(() => { const els = [...document.querySelectorAll("#hdr .hd-r > *, #cw .cw-fab, #backTop, #tabbar")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed"); const rs = els.map(e => [e.id || e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0); const bad = [];
+  return page.evaluate(() => { const els = [...document.querySelectorAll("#hdr .hd-r > *:not(.hd-grp), #hdr .hd-grp > *, #cw .cw-fab, #backTop, #tabbar")].filter(e => e.offsetParent !== null || getComputedStyle(e).position === "fixed"); const rs = els.map(e => [e.id || e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0); const bad = [];
     for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i][1], b = rs[j][1]; if (rs[i][0].includes("tabbar") || rs[j][0].includes("tabbar")) { if (!(rs[i][0].includes("hd") ) && false) continue; } const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left), oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (ox > 2 && oy > 2) bad.push(rs[i][0] + " × " + rs[j][0]); } return bad; });
 };
 test("shop: khách xem cửa hàng, lọc mục lục, tìm kiếm, giỏ hàng", async ({ page }) => {
@@ -1270,7 +1270,9 @@ test("dev › Nhiệm vụ: thêm (kiểm tra thưởng 1–10.000), sửa, tắ
   await signOut(page); await asDev(page); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row"); await page.locator(`[data-e="${mk}"]`).click(); await page.waitForSelector("#msT"); await page.locator("#msO").evaluate(e => e.click()); await page.click('#msf [type="submit"]'); await until(async () => (await db(page)).nox_missions[mk].on === true);
   await signOut(page); await asUser(page); await go(page, "/missions"); await page.waitForSelector(`.msx-card[data-id="${mk}"]`); ok(/\+25|\+40/.test(await page.textContent(`.msx-card[data-id="${mk}"]`)), "bật lại thì người dùng thấy nhiệm vụ mới");
   await signOut(page); await asDev(page); await go(page, "/dev/missions"); await page.waitForSelector(".ms-row"); await page.locator(`[data-d="${mk}"]`).click(); await yes(page); await until(async () => !(await db(page)).nox_missions[mk]); ok(true, "xóa nhiệm vụ");
-  await page.click("#msSeed"); await until(async () => Object.keys((await db(page)).nox_missions).length === 12, 8000); ok(true, "nạp bộ mặc định thêm 7 nhiệm vụ");
+  const N0 = Object.keys((await db(page)).nox_missions).length, NSEED = (await page.evaluate(async () => (await import("/assets/js/lib/missions.js")).DEFAULTS.length)); ok(NSEED >= 15, "bộ mẫu có nhiều nhiệm vụ: " + NSEED);
+  await page.click("#msSeed"); await until(async () => Object.keys((await db(page)).nox_missions).length === N0 + NSEED, 8000); ok(true, "nạp bộ mẫu thêm " + NSEED + " nhiệm vụ");
+  await page.click("#msSeed"); await page.waitForTimeout(700); eq(Object.keys((await db(page)).nox_missions).length, N0 + NSEED, "bấm nạp lần nữa không nhân đôi nhiệm vụ");
 });
 test("giỏ hàng: thiếu coin → báo còn thiếu + nút làm nhiệm vụ (không còn nạp tiền)", async ({ page }) => {
   await installApi(page); await asUser(page); await page.waitForFunction(() => /125/.test(document.querySelector("#walletAmt")?.textContent || ""));
@@ -1669,13 +1671,32 @@ test("Đợt Shop 4 — người dùng thường không thấy từ ngữ kỹ t
   const dev = await fresh(); await installApi(dev.page); await loginDev(dev.page);
   await dev.page.evaluate(async () => { const m = await import("/assets/js/lib/util.js"); m.toast("PERMISSION_DENIED: nox_data/mod", "err"); }); await dev.page.waitForFunction(() => /PERMISSION_DENIED/.test(document.querySelector("#toasts").textContent)); ok(true, "dev thấy nguyên văn"); await dev.ctx.close();
 });
+test("ngôn ngữ tự động theo quốc gia: VN → Tiếng Việt, nước khác → English, tự chọn thì không bị đổi", async ({ page }) => {
+  const geo = c => { globalThis.__api = { "/api/geo": (q, s) => { s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify({ country: c, lang: c === "VN" ? "vi" : c ? "en" : "" })); } }; };
+  try {
+    geo("VN"); await go(page, "/settings"); await page.waitForFunction(() => document.documentElement.lang === "vi" && /Giao diện/.test(document.body.innerText), null, { timeout: 8000 });
+    eq(await page.evaluate(() => document.querySelector('[data-lang="auto"]').getAttribute("aria-checked")), "true", "đang ở chế độ Auto");
+    eq(await page.evaluate(() => localStorage.getItem("ssw_lang")), null, "Auto không ghi lựa chọn riêng");
+    eq(await page.evaluate(() => localStorage.getItem("ssw_lang_geo")), "vi", "nhớ kết quả dò quốc gia");
+    const calls = hits.filter(h => h === "/api/geo").length; await page.reload(); await page.waitForSelector(".set-card"); await page.waitForFunction(() => /Giao diện/.test(document.body.innerText)); eq(hits.filter(h => h === "/api/geo").length, calls, "lần sau dùng kết quả đã nhớ, không dò lại");
+    await page.click('[data-lang="en"]'); await page.waitForFunction(() => document.documentElement.lang === "en"); await page.reload(); await page.waitForFunction(() => document.documentElement.lang === "en" && /Appearance/.test(document.body.innerText));
+    eq(await page.evaluate(() => localStorage.getItem("ssw_lang")), "en", "tự chọn English thì giữ dù quốc gia là VN");
+    geo("US"); await page.click('[data-lang="auto"]'); await page.waitForFunction(() => document.documentElement.lang === "en" && localStorage.getItem("ssw_lang") === null && localStorage.getItem("ssw_lang_geo") === "en", null, { timeout: 8000 });
+    geo("VN"); await page.click('[data-lang="auto"]'); await page.waitForFunction(() => document.documentElement.lang === "vi"); ok(/Giao diện/.test(await visibleText(page)), "bấm Auto dò lại → Tiếng Việt");
+  } finally { globalThis.__api = {}; }
+}, { lang: "default" });
+test("ngôn ngữ tự động: không dò được quốc gia (404) thì theo ngôn ngữ trình duyệt, mặc định English", async ({ page }) => {
+  await go(page, "/settings"); await page.waitForFunction(() => document.documentElement.lang === "en" && /Appearance/.test(document.body.innerText));
+  await page.waitForFunction(() => localStorage.getItem("ssw_lang_geo") === "en", null, { timeout: 8000 });
+  eq(await page.evaluate(() => localStorage.getItem("ssw_lang")), null, "không ghi lựa chọn riêng");
+}, { lang: "default" });
 test("Đợt Shop 4 — UI điện thoại: nút Ngôn ngữ/Giao diện nằm hàng ngang, thanh trên/dưới đục khi bật Kính mờ, huy hiệu avatar không bị cắt", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 }); await page.addInitScript(() => { try { localStorage.setItem("ssw_glass", "1"); localStorage.setItem("ssw_gfx", "high"); } catch (_) {} });
   await installApi(page); await login(page, USERPW); await page.waitForURL(BASE + "/"); await authed(page); await go(page, "/settings"); await page.waitForSelector('.seg[aria-label="Ngôn ngữ"] button, .seg[aria-label="Language"] button');
   const r = await page.evaluate(() => { const seg = document.querySelector('.seg[role=radiogroup][translate=no]') || document.querySelector(".seg"), bs = [...seg.querySelectorAll("button")].map(b => b.getBoundingClientRect()), cs = getComputedStyle(seg);
     const al = c => { const m = c.match(/\/\s*([\d.]+)\)/) || c.match(/rgba\([^)]*,\s*([\d.]+)\)/); return m ? +m[1] : 1; }; const h = getComputedStyle(document.querySelector("#hdr")), tb = getComputedStyle(document.querySelector("#tabbar"));
     return { display: cs.display, n: bs.length, sameRow: bs.every(b => Math.abs(b.top - bs[0].top) < 3), hMin: Math.min(...bs.map(b => b.height)), hdrA: al(h.backgroundColor), tabA: al(tb.backgroundColor), glass: document.documentElement.dataset.glass }; });
-  ok(/flex/.test(r.display), "nút chọn ngôn ngữ là hàng ngang (không bị luật 'lưới' của trang dev ghi đè)"); ok(r.n === 2 && r.sameRow && r.hMin >= 34, "2 nút cùng hàng, cao ≥ 34px: " + JSON.stringify(r));
+  ok(/flex/.test(r.display), "nút chọn ngôn ngữ là hàng ngang (không bị luật 'lưới' của trang dev ghi đè)"); ok(r.n === 3 && r.sameRow && r.hMin >= 34, "3 nút cùng hàng, cao ≥ 34px: " + JSON.stringify(r));
   if (r.glass === "on") { ok(r.hdrA >= 0.85, "thanh trên đủ đục: " + r.hdrA); ok(r.tabA >= 0.85, "thanh dưới đủ đục: " + r.tabA); }
   if (await page.locator("#hdrAcc .avatar.has-badge").count()) { const ov = await page.evaluate(() => getComputedStyle(document.querySelector("#hdrAcc .avatar.has-badge")).overflow); eq(ov, "visible", "huy hiệu không bị avatar cắt"); }
   eq(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "không cuộn ngang");

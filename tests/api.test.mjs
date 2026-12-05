@@ -246,4 +246,12 @@ console.log("THƯ MẪU");
   t("nút có địa chỉ lạ (javascript:) bị thay bằng trang chủ", /javascript:/.test(T.render("resetPassword", { url: "javascript:alert(1)" }).html), false);
   t("mọi thư có bản text", sys.every(k => T.preview(k).text.length > 20), true); }
 
+console.log("GEO (chọn ngôn ngữ theo quốc gia)");
+{ const geo = require("../api/geo.js"); const call = h => { let out = { code: 0, hd: {}, body: "" }; geo({ headers: h }, { setHeader: (k, v) => { out.hd[k] = v; }, set statusCode(v) { out.code = v; }, end: b => { out.body = JSON.parse(b); } }); return out; };
+  t("Việt Nam → Tiếng Việt", call({ "x-vercel-ip-country": "VN" }).body, { country: "VN", lang: "vi" });
+  t("nước chưa hỗ trợ (US, JP, FR) → English", ["US", "JP", "fr"].map(c => call({ "x-vercel-ip-country": c }).body.lang), ["en", "en", "en"]);
+  t("không có header (chạy thử trên máy) → lang rỗng để trình duyệt tự chọn", call({}).body, { country: "", lang: "" });
+  t("giá trị rác không lọt vào kết quả", call({ "x-vercel-ip-country": "<script>" }).body, { country: "", lang: "" });
+  t("không cache chung (private) và không lập chỉ mục", [/private/.test(call({}).hd["Cache-Control"]), call({}).hd["X-Robots-Tag"]], [true, "noindex"]); }
+
 console.log(`\n${pass} đạt, ${fail} lỗi`); process.exit(fail ? 1 : 0);

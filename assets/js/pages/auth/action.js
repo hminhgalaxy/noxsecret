@@ -3,9 +3,9 @@
 import { auth } from "../../lib/firebase.js";
 import { refreshSession } from "../../lib/auth.js";
 import { authMessage } from "../../lib/messages.js";
-import { esc } from "../../lib/util.js";
+import "../../lib/util.js";
 import { shell, pwField, wireEyes, setErr, busy } from "./shared.js";
-import { ICO } from "../../lib/icons.js";
+import "../../lib/icons.js";
 
 const rules = p => ({ len: p.length >= 8, letter: /[A-Za-zÀ-ỹ]/.test(p), digit: /\d/.test(p) });
 const done = (ctx, title, sub, links) => { ctx.el.innerHTML = shell(title, sub, `<div class="act-links">${links}</div>`); };

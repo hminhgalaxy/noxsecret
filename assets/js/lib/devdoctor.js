@@ -1,7 +1,7 @@
 /* Chẩn đoán "DEV không có quyền ghi": kiểm tra email đã xác minh, thẻ phiên (2 bước) và thử ghi thật vào nox_probe.
    Có thể tự sửa: tải lại hồ sơ, làm mới token, xin lại thẻ phiên từ máy chủ; nếu vẫn thiếu thì đưa tới trang nhập mã. */
 import { auth, db, TS } from "./firebase.js";
-import { session, refreshSession, forceTwofa, computeDev } from "./auth.js";
+import { refreshSession, forceTwofa } from "./auth.js";
 import { api, serverReady } from "./account.js";
 import { DEV_EMAIL } from "./config.js";
 

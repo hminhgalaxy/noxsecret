@@ -2,7 +2,7 @@
 import { esc, toast } from "../../lib/util.js";
 import { ICO } from "../../lib/icons.js";
 import * as S from "../../lib/store.js";
-import { friendly } from "../../lib/messages.js";
+import "../../lib/messages.js";
 import { api, apiMessage, serverReady, serverProblems } from "../../lib/account.js";
 import { locked, devCrumb } from "./shared.js";
 

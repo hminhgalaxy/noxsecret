@@ -68,9 +68,9 @@ export function resetLq() { set("ssw_lq_blur", null); set("ssw_lq_clear", null);
 const LQ_PROPS = ["--lq-blur", "--lq-fa", "--lq-fb", "--lq-fs", "--lq-sat", "--lq-bright"];
 export function applyLq() {
   const d = document.documentElement, st = d.style;
-  if (!isLiquid()) { delete d.dataset.lqMat; LQ_PROPS.forEach(p => st.removeProperty(p)); return; }
+  if (!isLiquid()) { delete d.dataset.lqMat; delete d.dataset.lqBlur; LQ_PROPS.forEach(p => st.removeProperty(p)); return; }
   const mat = getLqMat(), blur = getLqBlur(), c = getLqClear() / 100, light = d.dataset.theme === "light", f = x => x.toFixed(3), inv = 1 - c;
-  d.dataset.lqMat = mat;
+  d.dataset.lqMat = mat; if (blur > 0) d.dataset.lqBlur = "1"; else delete d.dataset.lqBlur;
   /* fa: độ đậm của thân kính ở góc trên-trái; fb: góc dưới-phải; fs: lớp khói (giữ chữ phía trước dễ đọc khi kính rất trong) */
   let fa, fb, fs;
   if (mat === "solid") { fa = 0.84 + 0.16 * inv; fb = 0.78 + 0.16 * inv; fs = 0; }

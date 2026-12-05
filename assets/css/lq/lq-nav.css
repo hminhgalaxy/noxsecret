@@ -6,6 +6,16 @@ html[data-ui="liquid"] #hdr{top:12px;left:12px;right:12px;height:60px;padding:0 
 html[data-ui="liquid"] #hdr.scrolled{border-bottom-color:var(--line)}
 html[data-ui="liquid"] #hdr :is(#btnMenu,.bell,.hdr-btn,.cartbtn){width:42px;height:42px}
 html[data-ui="liquid"] #hdr .brand .word b{letter-spacing:.08em}
+/* Nhóm nút của thanh trên (giỏ hàng, ví, thông báo, hộp thư) gộp vào MỘT viên thuốc kính; từng nút nằm phẳng bên trong, đè vào nút nào thì nút đó phồng thành thấu kính trong
+   và khúc xạ trang phía sau (.lq-down từ press.js). Viên thuốc không tự lọc nền để thấu kính bên trong vẫn nhìn thấy trang phía sau. */
+html[data-ui="liquid"] .hd-grp{display:flex;align-items:center;gap:0;padding:3px;border-radius:999px;position:relative;
+  background-image:linear-gradient(135deg,rgba(var(--lq-tc),calc(var(--lq-fa) * .8)),rgba(var(--lq-tc),calc(var(--lq-fb) * .8)));box-shadow:var(--lq-edge-s),0 6px 16px -8px var(--lq-drop)}
+html[data-ui="liquid"] .hd-grp:not(:has(>:not([hidden]))){display:none}
+html[data-ui="liquid"] #hdr .hd-grp>:is(.bell,.hdr-btn,.walletbtn,.cartbtn){background-image:none;box-shadow:none;height:40px;min-width:40px}
+html[data-ui="liquid"] #hdr .hd-grp>:is(.bell,.hdr-btn,.walletbtn,.cartbtn)::after{opacity:0}
+html[data-ui="liquid"] #hdr .hd-grp>:is(.bell,.hdr-btn,.walletbtn,.cartbtn):not(:active):not(.lq-down){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-ui="liquid"] #hdr .hd-grp>:is(.bell,.hdr-btn,.walletbtn,.cartbtn):is(:active,.lq-down)::after{opacity:1}
+html[data-ui="liquid"] #hdr .hd-grp>:is(.bell,.hdr-btn,.walletbtn,.cartbtn):is(:active,.lq-down){background-image:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03));box-shadow:var(--lq-edge-down),var(--lq-drop-m)}
 html[data-ui="liquid"] #mnBanner{margin-top:0;border-radius:30px;padding:8px 10px 8px 14px}
 html[data-ui="liquid"] #mnBanner .mnb-ico{border-radius:50%}
 html[data-ui="liquid"] #mnBanner .mnb-more{border-radius:999px}

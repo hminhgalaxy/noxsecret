@@ -18,6 +18,7 @@ body.has-bg #bg{opacity:.35}
 #hdr.scrolled{border-bottom-color:var(--line)}
 .hd-l{display:flex;align-items:center;justify-content:flex-start;min-width:0}
 .hd-r{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.hd-grp{display:contents}
 #btnMenu{position:relative;width:40px;height:40px;flex:none;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);overflow:hidden;
   transition:background .3s,border-color .3s,transform .25s var(--spring)}
 #btnMenu:hover{border-color:var(--line-strong);background:var(--surface-2)}

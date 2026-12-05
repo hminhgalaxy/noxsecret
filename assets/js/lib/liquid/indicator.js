@@ -23,7 +23,7 @@ function attach(h) {
   rec.sy = makeSpring(0, { k: 340, c: 26, onUpdate: v => { rec.y = v; paint(); } });
   rec.sh = makeSpring(0, { k: 340, c: 26, onUpdate: v => { rec.hh = v; paint(); } });
   rec.first = true; items.set(h, rec);
-  const isBar = h.id === "tabbar", hx = isBar ? 1.08 : 1.05, hy = isBar ? 1.18 : 1.1; /* phình thêm nhưng vẫn nằm gọn trong thanh */
+  const isBar = h.id === "tabbar", hx = isBar ? 1.12 : 1.05, hy = isBar ? 1.26 : 1.1; /* phình thêm nhưng vẫn nằm gọn trong thanh */
   const tabsOf = () => [...h.querySelectorAll(".tab")].filter(t => t.offsetParent);
   rec.dn = e => { if (e.target.closest && e.target.closest("button,.tab,[role=tab],[role=radio]")) { ind.style.setProperty("--lq-is", String(hx)); ind.style.setProperty("--lq-iy", String(hy)); rec.holding = true; rec.drag = false; rec.x0 = e.clientX; } };
   /* Kéo ngón tay dọc thanh tab: viên kính đi theo ngón tay (giãn như giọt), thả ra thì chọn mục đang nằm dưới */

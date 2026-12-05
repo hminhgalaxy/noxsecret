@@ -1,793 +1,793 @@
 {
- "rules": {
-  ".read": false,
-  ".write": false,
-  "nox_data": {
-   ".read": true,
-   "$cat": {
-    ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('nox_admin').child(auth.uid).child('role').val() === 'editor' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now))) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    "$id": {
-     "name": {
-      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
-     },
-     "desc": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
-     },
-     "url": {
-      ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)"
-     },
-     "img": {
-      ".validate": "newData.isString() && ((newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)) || (newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)))"
-     },
-     "img2": {
-      ".validate": "newData.isString() && ((newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)) || (newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)))"
-     },
-     "img3": {
-      ".validate": "newData.isString() && ((newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)) || (newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)))"
-     },
-     "video": {
-      ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)"
-     },
-     "code": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200000"
-     },
-     "vault": {
-      ".validate": "newData.isBoolean()"
-     },
-     "createdAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "updatedAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "copies": {
-      ".write": "newData.isNumber() && data.exists() && newData.val() === data.val() + 1",
-      ".validate": "newData.isNumber()"
-     }
-    }
-   }
-  },
-  "nox_categories": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "$k": {
-    "name": {
-     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
-    },
-    "node": {
-     ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]+$/) && newData.val().length <= 32"
-    },
-    "sub": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
-    },
-    "icon": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
-    },
-    "color": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 32"
-    },
-    "risk": {
-     ".validate": "newData.isString() && (newData.val() === '' || newData.val() === 'third' || newData.val() === 'hack' || newData.val() === 'mod' || newData.val() === 'game')"
-    },
-    "need": {
-     ".validate": "newData.isString() && (newData.val() === 'code' || newData.val() === 'url' || newData.val() === 'any')"
-    },
-    "removed": {
-     ".validate": "newData.isBoolean()"
-    }
-   }
-  },
-  "nox_maintenance": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
-  },
-  "nox_notice": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "title": {
-    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
-   },
-   "body": {
-    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
-   },
-   "enabled": {
-    ".validate": "newData.isBoolean()"
-   }
-  },
-  "nox_updates": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "$k": {
-    ".validate": "newData.hasChildren(['title', 'ts'])",
-    "title": {
-     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
-    },
-    "body": {
-     ".validate": "newData.isString() && newData.val().length <= 2000"
-    },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "$other": {
-     ".validate": false
-    },
-    "tag": {
-     ".validate": "newData.isString() && (newData.val() === 'new' || newData.val() === 'improve' || newData.val() === 'fix' || newData.val() === 'security')"
-    }
-   }
-  },
-  "nox_theme": {
-   "bgType": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && (newData.val() === 'image' || newData.val() === 'video' || newData.val() === 'none')"
-   },
-   "bgData": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
-   },
-   "audioData": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
-   },
-   "audioName": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
-   },
-   "updatedAt": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
-   },
-   "api": {
-    ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'",
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
-   },
-   "lqBgType": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && (newData.val() === 'image' || newData.val() === 'video' || newData.val() === 'none')"
-   },
-   "lqBgData": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
-   },
-   "aiLook": {
-    ".read": true,
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && newData.val().length <= 600"
-   }
-  },
-  "nox_users": {
-   ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'",
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid",
-    ".write": "((auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
-    "email": {
-     ".validate": "newData.isString() && newData.val() === auth.token.email"
-    },
-    "name": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200 && ((newData.val() === data.val()) || (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now))"
-    },
-    "photo": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1000"
-    },
-    "provider": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
-    },
-    "lastLogin": {
-     ".validate": "newData.isNumber()"
-    },
-    "createdAt": {
-     ".validate": "!data.exists() && newData.isNumber()"
-    },
-    "bio": {
-     ".validate": "newData.isString() && newData.val().length <= 300 && ((newData.val() === data.val()) || (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now))"
-    },
-    "avatar": {
-     ".validate": "newData.isString() && newData.val().length <= 24000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)) && ((newData.val() === data.val()) || (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now))"
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_admin": {
-   ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'",
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid",
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    "role": {
-     ".validate": "newData.isString() && (newData.val() === 'user' || newData.val() === 'editor')"
-    },
-    "banUntil": {
-     ".validate": "newData.isNumber()"
-    },
-    "banReason": {
-     ".validate": "newData.isString() && newData.val().length <= 200"
-    },
-    "muteUntil": {
-     ".validate": "newData.isNumber()"
-    },
-    "muteReason": {
-     ".validate": "newData.isString() && newData.val().length <= 200"
-    },
-    "by": {
-     ".validate": "newData.isString() && newData.val().length <= 200"
-    },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_security": {
-   ".read": false,
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid"
-   }
-  },
-  "nox_perms": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    "post": {
-     ".validate": "newData.isBoolean()"
-    },
-    "by": {
-     ".validate": "newData.isString() && newData.val().length <= 200"
-    },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_pending": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid",
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    "$pid": {
-     ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && auth.token.email_verified === true && root.child('nox_perms').child(auth.uid).child('post').val() === true && root.child('nox_security').child(auth.uid).child('twofa').val() === true && (!newData.exists() || newData.child('status').val() === 'pending')) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
-     ".validate": "newData.hasChildren(['kind', 'name', 'status', 'createdAt'])",
-     "kind": {
-      ".validate": "newData.isString() && (newData.val() === 'item' || newData.val() === 'category')"
-     },
-     "catId": {
-      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
-     },
-     "name": {
-      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
-     },
-     "desc": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
-     },
-     "sub": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
-     },
-     "icon": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
-     },
-     "need": {
-      ".validate": "newData.isString() && (newData.val() === 'code' || newData.val() === 'url' || newData.val() === 'any')"
-     },
-     "url": {
-      ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/.+/)"
-     },
-     "code": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 50000"
-     },
-     "img": {
-      ".validate": "newData.isString() && newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
-     },
-     "status": {
-      ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'rejected')"
-     },
-     "note": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 300"
-     },
-     "createdAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "updatedAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "$other": {
-      ".validate": false
-     }
-    }
-   }
-  },
-  "nox_threads": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid",
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    "$tid": {
-     ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now))) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
-     ".validate": "newData.hasChildren(['type', 'status', 'createdAt', 'updatedAt'])",
-     "type": {
-      ".validate": "newData.isString() && (newData.val() === 'support' || newData.val() === 'report' || newData.val() === 'chat') && (data.exists() ? data.val() === newData.val() : newData.val() === 'chat')"
-     },
-     "subject": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
-     },
-     "status": {
-      ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'closed')"
-     },
-     "last": {
-      ".validate": "newData.isString() && (newData.val() === 'user' || newData.val() === 'dev')"
-     },
-     "unreadDev": {
-      ".validate": "newData.isBoolean()"
-     },
-     "unreadUser": {
-      ".validate": "newData.isBoolean()"
-     },
-     "wantPost": {
-      ".validate": "newData.isBoolean()"
-     },
-     "ref": {
-      "kind": {
-       ".validate": "newData.isString() && (newData.val() === 'item' || newData.val() === 'category' || newData.val() === 'user' || newData.val() === 'other')"
-      },
-      "catId": {
-       ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
-      },
-      "key": {
-       ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
-      },
-      "title": {
-       ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
-      },
-      "reason": {
-       ".validate": "newData.isString() && (newData.val() === 'malware' || newData.val() === 'scam' || newData.val() === 'copyright' || newData.val() === 'inappropriate' || newData.val() === 'broken' || newData.val() === 'other')"
-      },
-      "$other": {
-       ".validate": false
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "nox_data": {
+      ".read": true,
+      "$cat": {
+        ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('nox_admin').child(auth.uid).child('role').val() === 'editor' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now))) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        "$id": {
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "desc": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
+          },
+          "url": {
+            ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)"
+          },
+          "img": {
+            ".validate": "newData.isString() && ((newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)) || (newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)))"
+          },
+          "img2": {
+            ".validate": "newData.isString() && ((newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)) || (newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)))"
+          },
+          "img3": {
+            ".validate": "newData.isString() && ((newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)) || (newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)))"
+          },
+          "video": {
+            ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https?:\\/\\/.+/)"
+          },
+          "code": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200000"
+          },
+          "vault": {
+            ".validate": "newData.isBoolean()"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "copies": {
+            ".write": "newData.isNumber() && data.exists() && newData.val() === data.val() + 1",
+            ".validate": "newData.isNumber()"
+          }
+        }
       }
-     },
-     "createdAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "updatedAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "preview": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 140"
-     },
-     "$other": {
-      ".validate": false
-     }
-    }
-   }
-  },
-  "nox_msgs": {
-   ".read": false,
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    ".validate": true,
-    "$tid": {
-     "$mid": {
-      ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !data.exists()) || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()) || ((auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now) && !data.exists() && newData.exists() && root.child('nox_threads').child($uid).child($tid).child('status').val() !== 'closed') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
-      ".validate": "newData.hasChildren(['from', 'ts']) && ((newData.child('text').exists() && newData.child('text').val().length >= 1) || newData.child('att').exists())",
-      "from": {
-       ".validate": "newData.isString() && ((newData.val() === 'user' && auth.uid === $uid) || (newData.val() === 'dev' && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))"
-      },
-      "text": {
-       ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000"
-      },
-      "ts": {
-       ".validate": "newData.isNumber() && newData.val() <= now + 5000 && newData.val() >= now - 300000"
-      },
-      "$other": {
-       ".validate": false
-      },
-      "att": {
-       ".validate": "newData.hasChildren(['id', 'name', 'mime', 'kind', 'size'])",
-       "id": {
-        ".validate": "newData.isString() && newData.val().length <= 60 && root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).exists() && root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('by').val() === auth.uid"
-       },
-       "name": {
-        ".validate": "newData.isString() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('name').val()"
-       },
-       "mime": {
-        ".validate": "newData.isString() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('mime').val()"
-       },
-       "kind": {
-        ".validate": "newData.isString() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('kind').val()"
-       },
-       "size": {
-        ".validate": "newData.isNumber() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('size').val()"
-       },
-       "$other": {
-        ".validate": false
-       }
-      }
-     }
-    }
-   }
-  },
-  "nox_tracks": {
-   ".read": true,
-   ".write": false,
-   "$id": {
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.hasChildren(['name', 'ts'])",
-    "name": {
-     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
     },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "size": {
-     ".validate": "newData.isNumber()"
-    },
-    "$o": {
-     ".validate": false
-    },
-    "lq": {
-     ".validate": "newData.isBoolean()"
-    }
-   }
-  },
-  "nox_trackdata": {
-   ".read": true,
-   ".write": false,
-   "$id": {
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    ".validate": "newData.isString() && newData.val().length <= 9437184 && newData.val().matches(/^data:audio\\/[a-zA-Z0-9.+-]+;base64,.+/)"
-   }
-  },
-  "nox_likes": {
-   ".read": true,
-   "$cat": {
-    "$key": {
-     "$uid": {
-      ".write": "(auth != null && auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
-      ".validate": "newData.val() === true"
-     }
-    }
-   }
-  },
-  "nox_saved": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid",
-    ".write": "(auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous') || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
-    "$cat": {
-     "$key": {
-      ".validate": "newData.isNumber()"
-     }
-    }
-   }
-  },
-  "nox_maintnotes": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "$k": {
-    ".validate": "newData.hasChildren(['title', 'level', 'ts'])",
-    "title": {
-     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
-    },
-    "body": {
-     ".validate": "newData.isString() && newData.val().length <= 2000"
-    },
-    "level": {
-     ".validate": "newData.isString() && (newData.val() === 'info' || newData.val() === 'planned' || newData.val() === 'active' || newData.val() === 'done')"
-    },
-    "start": {
-     ".validate": "newData.isNumber()"
-    },
-    "end": {
-     ".validate": "newData.isNumber()"
-    },
-    "auto": {
-     ".validate": "newData.isBoolean()"
-    },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_probe": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
-  },
-  "nox_shop": {
-   ".read": true,
-   ".write": false,
-   "cats": {
-    "$id": {
-     ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-     ".validate": "newData.hasChildren(['name'])",
-     "name": {
-      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
-     },
-     "sort": {
-      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
-     },
-     "icon": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
-     },
-     "$other": {
-      ".validate": false
-     }
-    }
-   },
-   "items": {
-    "$id": {
-     ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-     ".validate": "newData.hasChildren(['name', 'price'])",
-     "name": {
-      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
-     },
-     "desc": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
-     },
-     "price": {
-      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 === 0"
-     },
-     "stock": {
-      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999 && newData.val() % 1 === 0"
-     },
-     "cat": {
-      ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
-     },
-     "img": {
-      ".validate": "newData.isString() && newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
-     },
-     "imgs": {
+    "nox_categories": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
       "$k": {
-       ".validate": "newData.isString() && newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+        },
+        "node": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]+$/) && newData.val().length <= 32"
+        },
+        "sub": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+        },
+        "icon": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
+        },
+        "color": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 32"
+        },
+        "risk": {
+          ".validate": "newData.isString() && (newData.val() === '' || newData.val() === 'third' || newData.val() === 'hack' || newData.val() === 'mod' || newData.val() === 'game')"
+        },
+        "need": {
+          ".validate": "newData.isString() && (newData.val() === 'code' || newData.val() === 'url' || newData.val() === 'any')"
+        },
+        "removed": {
+          ".validate": "newData.isBoolean()"
+        }
       }
-     },
-     "active": {
-      ".validate": "newData.isBoolean()"
-     },
-     "mode": {
-      ".validate": "newData.isString() && (newData.val() === 'lines' || newData.val() === 'text' || newData.val() === 'manual')"
-     },
-     "sold": {
-      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 === 0"
-     },
-     "sort": {
-      ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
-     },
-     "createdAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "updatedAt": {
-      ".validate": "newData.isNumber()"
-     },
-     "$other": {
-      ".validate": false
-     }
+    },
+    "nox_maintenance": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
+    },
+    "nox_notice": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      "title": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+      },
+      "body": {
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
+      },
+      "enabled": {
+        ".validate": "newData.isBoolean()"
+      }
+    },
+    "nox_updates": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      "$k": {
+        ".validate": "newData.hasChildren(['title', 'ts'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        },
+        "tag": {
+          ".validate": "newData.isString() && (newData.val() === 'new' || newData.val() === 'improve' || newData.val() === 'fix' || newData.val() === 'security')"
+        }
+      }
+    },
+    "nox_theme": {
+      "bgType": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && (newData.val() === 'image' || newData.val() === 'video' || newData.val() === 'none')"
+      },
+      "bgData": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
+      },
+      "audioData": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
+      },
+      "audioName": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200"
+      },
+      "updatedAt": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
+      },
+      "api": {
+        ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'",
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
+      },
+      "lqBgType": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && (newData.val() === 'image' || newData.val() === 'video' || newData.val() === 'none')"
+      },
+      "lqBgData": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 9437184"
+      },
+      "aiLook": {
+        ".read": true,
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && newData.val().length <= 600"
+      }
+    },
+    "nox_users": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "((auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
+        "email": {
+          ".validate": "newData.isString() && newData.val() === auth.token.email"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 200 && ((newData.val() === data.val()) || (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now))"
+        },
+        "photo": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 1000"
+        },
+        "provider": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+        },
+        "lastLogin": {
+          ".validate": "newData.isNumber()"
+        },
+        "createdAt": {
+          ".validate": "!data.exists() && newData.isNumber()"
+        },
+        "bio": {
+          ".validate": "newData.isString() && newData.val().length <= 300 && ((newData.val() === data.val()) || (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now))"
+        },
+        "avatar": {
+          ".validate": "newData.isString() && newData.val().length <= 24000 && (newData.val() === '' || newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)) && ((newData.val() === data.val()) || (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now))"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_admin": {
+      ".read": "auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        "role": {
+          ".validate": "newData.isString() && (newData.val() === 'user' || newData.val() === 'editor')"
+        },
+        "banUntil": {
+          ".validate": "newData.isNumber()"
+        },
+        "banReason": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "muteUntil": {
+          ".validate": "newData.isNumber()"
+        },
+        "muteReason": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "by": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_security": {
+      ".read": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "nox_perms": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        "post": {
+          ".validate": "newData.isBoolean()"
+        },
+        "by": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_pending": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        "$pid": {
+          ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && auth.token.email_verified === true && root.child('nox_perms').child(auth.uid).child('post').val() === true && root.child('nox_security').child(auth.uid).child('twofa').val() === true && (!newData.exists() || newData.child('status').val() === 'pending')) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
+          ".validate": "newData.hasChildren(['kind', 'name', 'status', 'createdAt'])",
+          "kind": {
+            ".validate": "newData.isString() && (newData.val() === 'item' || newData.val() === 'category')"
+          },
+          "catId": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "desc": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
+          },
+          "sub": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+          },
+          "icon": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
+          },
+          "need": {
+            ".validate": "newData.isString() && (newData.val() === 'code' || newData.val() === 'url' || newData.val() === 'any')"
+          },
+          "url": {
+            ".validate": "newData.isString() && newData.val().length <= 2048 && newData.val().matches(/^https:\\/\\/.+/)"
+          },
+          "code": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 50000"
+          },
+          "img": {
+            ".validate": "newData.isString() && newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+          },
+          "status": {
+            ".validate": "newData.isString() && (newData.val() === 'pending' || newData.val() === 'rejected')"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 300"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "nox_threads": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        "$tid": {
+          ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now))) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
+          ".validate": "newData.hasChildren(['type', 'status', 'createdAt', 'updatedAt'])",
+          "type": {
+            ".validate": "newData.isString() && (newData.val() === 'support' || newData.val() === 'report' || newData.val() === 'chat') && (data.exists() ? data.val() === newData.val() : newData.val() === 'chat')"
+          },
+          "subject": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+          },
+          "status": {
+            ".validate": "newData.isString() && (newData.val() === 'open' || newData.val() === 'closed')"
+          },
+          "last": {
+            ".validate": "newData.isString() && (newData.val() === 'user' || newData.val() === 'dev')"
+          },
+          "unreadDev": {
+            ".validate": "newData.isBoolean()"
+          },
+          "unreadUser": {
+            ".validate": "newData.isBoolean()"
+          },
+          "wantPost": {
+            ".validate": "newData.isBoolean()"
+          },
+          "ref": {
+            "kind": {
+              ".validate": "newData.isString() && (newData.val() === 'item' || newData.val() === 'category' || newData.val() === 'user' || newData.val() === 'other')"
+            },
+            "catId": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+            },
+            "key": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 60"
+            },
+            "title": {
+              ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 120"
+            },
+            "reason": {
+              ".validate": "newData.isString() && (newData.val() === 'malware' || newData.val() === 'scam' || newData.val() === 'copyright' || newData.val() === 'inappropriate' || newData.val() === 'broken' || newData.val() === 'other')"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "preview": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 140"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "nox_msgs": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        ".validate": true,
+        "$tid": {
+          "$mid": {
+            ".write": "((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !data.exists()) || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()) || ((auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && (!root.child('nox_admin').child(auth.uid).child('muteUntil').exists() || root.child('nox_admin').child(auth.uid).child('muteUntil').val() <= now) && !data.exists() && newData.exists() && root.child('nox_threads').child($uid).child($tid).child('status').val() !== 'closed') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
+            ".validate": "newData.hasChildren(['from', 'ts']) && ((newData.child('text').exists() && newData.child('text').val().length >= 1) || newData.child('att').exists())",
+            "from": {
+              ".validate": "newData.isString() && ((newData.val() === 'user' && auth.uid === $uid) || (newData.val() === 'dev' && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 2000"
+            },
+            "ts": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 5000 && newData.val() >= now - 300000"
+            },
+            "$other": {
+              ".validate": false
+            },
+            "att": {
+              ".validate": "newData.hasChildren(['id', 'name', 'mime', 'kind', 'size'])",
+              "id": {
+                ".validate": "newData.isString() && newData.val().length <= 60 && root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).exists() && root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('by').val() === auth.uid"
+              },
+              "name": {
+                ".validate": "newData.isString() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('name').val()"
+              },
+              "mime": {
+                ".validate": "newData.isString() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('mime').val()"
+              },
+              "kind": {
+                ".validate": "newData.isString() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('kind').val()"
+              },
+              "size": {
+                ".validate": "newData.isNumber() && newData.val() === root.child('nox_filemeta').child($uid).child($tid).child(newData.parent().child('id').val()).child('size').val()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "nox_tracks": {
+      ".read": true,
+      ".write": false,
+      "$id": {
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.hasChildren(['name', 'ts'])",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "size": {
+          ".validate": "newData.isNumber()"
+        },
+        "$o": {
+          ".validate": false
+        },
+        "lq": {
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "nox_trackdata": {
+      ".read": true,
+      ".write": false,
+      "$id": {
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        ".validate": "newData.isString() && newData.val().length <= 9437184 && newData.val().matches(/^data:audio\\/[a-zA-Z0-9.+-]+;base64,.+/)"
+      }
+    },
+    "nox_likes": {
+      ".read": true,
+      "$cat": {
+        "$key": {
+          "$uid": {
+            ".write": "(auth != null && auth.uid === $uid && (auth != null && auth.token.firebase.sign_in_provider !== 'anonymous' && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now)) && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)) || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
+            ".validate": "newData.val() === true"
+          }
+        }
+      }
+    },
+    "nox_saved": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous') || ((auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time))",
+        "$cat": {
+          "$key": {
+            ".validate": "newData.isNumber()"
+          }
+        }
+      }
+    },
+    "nox_maintnotes": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      "$k": {
+        ".validate": "newData.hasChildren(['title', 'level', 'ts'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "level": {
+          ".validate": "newData.isString() && (newData.val() === 'info' || newData.val() === 'planned' || newData.val() === 'active' || newData.val() === 'done')"
+        },
+        "start": {
+          ".validate": "newData.isNumber()"
+        },
+        "end": {
+          ".validate": "newData.isNumber()"
+        },
+        "auto": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_probe": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)"
+    },
+    "nox_shop": {
+      ".read": true,
+      ".write": false,
+      "cats": {
+        "$id": {
+          ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+          ".validate": "newData.hasChildren(['name'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+          },
+          "sort": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+          },
+          "icon": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 24"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "items": {
+        "$id": {
+          ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+          ".validate": "newData.hasChildren(['name', 'price'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+          },
+          "desc": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 2000"
+          },
+          "price": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 === 0"
+          },
+          "stock": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99999 && newData.val() % 1 === 0"
+          },
+          "cat": {
+            ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 40"
+          },
+          "img": {
+            ".validate": "newData.isString() && newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+          },
+          "imgs": {
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 36000 && newData.val().matches(/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+\\/=]+$/)"
+            }
+          },
+          "active": {
+            ".validate": "newData.isBoolean()"
+          },
+          "mode": {
+            ".validate": "newData.isString() && (newData.val() === 'lines' || newData.val() === 'text' || newData.val() === 'manual')"
+          },
+          "sold": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && newData.val() % 1 === 0"
+          },
+          "sort": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "nox_shopseo": {
+      ".read": true,
+      ".write": false
+    },
+    "nox_shopsecret": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$id": {
+        ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+        "text": {
+          ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20000"
+        },
+        "lines": {
+          "$k": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 5000"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_wallet": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        "balance": {
+          ".write": "auth != null && auth.uid === $uid && newData.isNumber() && newData.parent().child('lastClaim').isString() && newData.parent().parent().parent().child('nox_mclaim').child($uid).child(newData.parent().child('lastClaim').val()).child('last').val() === now && newData.val() === (data.exists() ? data.val() : 0) + root.child('nox_missions').child(newData.parent().child('lastClaim').val()).child('reward').val()",
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+        },
+        "lastClaim": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        }
+      }
+    },
+    "nox_txs": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        "$tx": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && newData.child('type').val() === 'mission' && newData.child('mid').isString() && newData.parent().parent().parent().child('nox_mclaim').child($uid).child(newData.child('mid').val()).child('last').val() === now && newData.child('amount').val() === root.child('nox_missions').child(newData.child('mid').val()).child('reward').val() && newData.parent().parent().parent().child('nox_wallet').child($uid).child('lastClaim').val() === newData.child('mid').val()",
+          ".validate": "newData.hasChildren(['type', 'amount', 'ts'])",
+          "type": {
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "amount": {
+            ".validate": "newData.isNumber()"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "mid": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "balance": {
+            ".validate": "newData.isNumber()"
+          },
+          "ref": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "nox_orders": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "nox_files": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        "$tid": {
+          ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()"
+        }
+      }
+    },
+    "nox_filemeta": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        "$tid": {
+          ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()"
+        }
+      }
+    },
+    "nox_filecount": {
+      ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        "$tid": {
+          ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()"
+        }
+      }
+    },
+    "nox_osrel": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      "$k": {
+        ".validate": "newData.hasChildren(['ver', 'title', 'ts'])",
+        "ver": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,3}([.][0-9]{1,3}){1,3}$/)"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+        },
+        "body": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "changes": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "hasImg": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_osimg": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      "$k": {
+        ".validate": "newData.isString() && newData.val().length <= 260000 && newData.val().matches(/^data:image\\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\\/=]+$/)"
+      }
+    },
+    "nox_missions": {
+      ".read": true,
+      ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
+      "$mid": {
+        ".validate": "newData.hasChildren(['title', 'reward', 'period', 'check', 'on', 'ts'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "desc": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "reward": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000 && newData.val() % 1 === 0"
+        },
+        "period": {
+          ".validate": "newData.isString() && (newData.val() === 'daily' || newData.val() === 'weekly' || newData.val() === 'once')"
+        },
+        "check": {
+          ".validate": "newData.isString() && (newData.val() === 'none' || newData.val() === 'email' || newData.val() === 'twofa' || newData.val() === 'profile' || newData.val() === 'order' || newData.val() === 'avatar' || newData.val() === 'name' || newData.val() === 'saved' || newData.val() === 'age7' || newData.val() === 'age30')"
+        },
+        "link": {
+          ".validate": "newData.isString() && newData.val().length <= 200 && newData.val().matches(/^\\/[A-Za-z0-9._~\\/?=&%#-]*$/)"
+        },
+        "icon": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "on": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ord": {
+          ".validate": "newData.isNumber()"
+        },
+        "ts": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "nox_mclaim": {
+      ".read": false,
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
+        "$mid": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email_verified === true && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now) && root.child('nox_missions').child($mid).child('on').val() === true && ((root.child('nox_missions').child($mid).child('period').val() === 'once' && !data.exists()) || (root.child('nox_missions').child($mid).child('period').val() === 'daily' && (!data.exists() || now - data.child('last').val() >= 72000000)) || (root.child('nox_missions').child($mid).child('period').val() === 'weekly' && (!data.exists() || now - data.child('last').val() >= 561600000))) && (root.child('nox_missions').child($mid).child('check').val() !== 'twofa' || root.child('nox_security').child($uid).child('twofa').val() === true) && (root.child('nox_missions').child($mid).child('check').val() !== 'profile' || (root.child('nox_users').child($uid).child('bio').exists() && root.child('nox_users').child($uid).child('bio').val().length > 0)) && (root.child('nox_missions').child($mid).child('check').val() !== 'order' || root.child('nox_orders').child($uid).exists()) && (root.child('nox_missions').child($mid).child('check').val() !== 'avatar' || root.child('nox_users').child($uid).child('photo').val().length > 0) && (root.child('nox_missions').child($mid).child('check').val() !== 'name' || root.child('nox_users').child($uid).child('name').val().length >= 2) && (root.child('nox_missions').child($mid).child('check').val() !== 'saved' || root.child('nox_saved').child($uid).exists()) && (root.child('nox_missions').child($mid).child('check').val() !== 'age7' || root.child('nox_users').child($uid).child('createdAt').exists() && now - root.child('nox_users').child($uid).child('createdAt').val() >= 604800000) && (root.child('nox_missions').child($mid).child('check').val() !== 'age30' || root.child('nox_users').child($uid).child('createdAt').exists() && now - root.child('nox_users').child($uid).child('createdAt').val() >= 2592000000)",
+          ".validate": "newData.hasChildren(['last', 'n'])",
+          "last": {
+            ".validate": "newData.val() === now"
+          },
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
     }
-   }
-  },
-  "nox_shopseo": {
-   ".read": true,
-   ".write": false
-  },
-  "nox_shopsecret": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$id": {
-    ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-    "text": {
-     ".validate": "newData.isString() && newData.val().length >= 0 && newData.val().length <= 20000"
-    },
-    "lines": {
-     "$k": {
-      ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 5000"
-     }
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_wallet": {
-   ".read": false,
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    "balance": {
-     ".write": "auth != null && auth.uid === $uid && newData.isNumber() && newData.parent().child('lastClaim').isString() && newData.parent().parent().parent().child('nox_mclaim').child($uid).child(newData.parent().child('lastClaim').val()).child('last').val() === now && newData.val() === (data.exists() ? data.val() : 0) + root.child('nox_missions').child(newData.parent().child('lastClaim').val()).child('reward').val()",
-     ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
-    },
-    "lastClaim": {
-     ".write": "auth != null && auth.uid === $uid",
-     ".validate": "newData.isString() && newData.val().length <= 40"
-    }
-   }
-  },
-  "nox_txs": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    "$tx": {
-     ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && newData.child('type').val() === 'mission' && newData.child('mid').isString() && newData.parent().parent().parent().child('nox_mclaim').child($uid).child(newData.child('mid').val()).child('last').val() === now && newData.child('amount').val() === root.child('nox_missions').child(newData.child('mid').val()).child('reward').val() && newData.parent().parent().parent().child('nox_wallet').child($uid).child('lastClaim').val() === newData.child('mid').val()",
-     ".validate": "newData.hasChildren(['type', 'amount', 'ts'])",
-     "type": {
-      ".validate": "newData.isString() && newData.val().length <= 12"
-     },
-     "amount": {
-      ".validate": "newData.isNumber()"
-     },
-     "ts": {
-      ".validate": "newData.isNumber()"
-     },
-     "note": {
-      ".validate": "newData.isString() && newData.val().length <= 100"
-     },
-     "mid": {
-      ".validate": "newData.isString() && newData.val().length <= 60"
-     },
-     "balance": {
-      ".validate": "newData.isNumber()"
-     },
-     "ref": {
-      ".validate": "newData.isString() && newData.val().length <= 80"
-     },
-     "$other": {
-      ".validate": false
-     }
-    }
-   }
-  },
-  "nox_orders": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && auth.uid === $uid"
-   }
-  },
-  "nox_files": {
-   ".read": false,
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    "$tid": {
-     ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()"
-    }
-   }
-  },
-  "nox_filemeta": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    "$tid": {
-     ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()"
-    }
-   }
-  },
-  "nox_filecount": {
-   ".read": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com')",
-   ".write": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    "$tid": {
-     ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time) && !newData.exists()"
-    }
-   }
-  },
-  "nox_osrel": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "$k": {
-    ".validate": "newData.hasChildren(['ver', 'title', 'ts'])",
-    "ver": {
-     ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,3}([.][0-9]{1,3}){1,3}$/)"
-    },
-    "title": {
-     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
-    },
-    "body": {
-     ".validate": "newData.isString() && newData.val().length <= 2000"
-    },
-    "changes": {
-     ".validate": "newData.isString() && newData.val().length <= 2000"
-    },
-    "at": {
-     ".validate": "newData.isNumber()"
-    },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "hasImg": {
-     ".validate": "newData.isBoolean()"
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_osimg": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "$k": {
-    ".validate": "newData.isString() && newData.val().length <= 260000 && newData.val().matches(/^data:image\\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+\\/=]+$/)"
-   }
-  },
-  "nox_missions": {
-   ".read": true,
-   ".write": "(auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com') && (root.child('nox_security').child(auth.uid).child('gate').val() !== true || auth.token.tf1 === auth.token.auth_time || auth.token.tf2 === auth.token.auth_time || auth.token.tf3 === auth.token.auth_time)",
-   "$mid": {
-    ".validate": "newData.hasChildren(['title', 'reward', 'period', 'check', 'on', 'ts'])",
-    "title": {
-     ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
-    },
-    "desc": {
-     ".validate": "newData.isString() && newData.val().length <= 300"
-    },
-    "reward": {
-     ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000 && newData.val() % 1 === 0"
-    },
-    "period": {
-     ".validate": "newData.isString() && (newData.val() === 'daily' || newData.val() === 'weekly' || newData.val() === 'once')"
-    },
-    "check": {
-     ".validate": "newData.isString() && (newData.val() === 'none' || newData.val() === 'email' || newData.val() === 'twofa' || newData.val() === 'profile' || newData.val() === 'order')"
-    },
-    "link": {
-     ".validate": "newData.isString() && newData.val().length <= 200 && newData.val().matches(/^\\/[A-Za-z0-9._~\\/?=&%#-]*$/)"
-    },
-    "icon": {
-     ".validate": "newData.isString() && newData.val().length <= 20"
-    },
-    "on": {
-     ".validate": "newData.isBoolean()"
-    },
-    "ord": {
-     ".validate": "newData.isNumber()"
-    },
-    "ts": {
-     ".validate": "newData.isNumber()"
-    },
-    "$other": {
-     ".validate": false
-    }
-   }
-  },
-  "nox_mclaim": {
-   ".read": false,
-   "$uid": {
-    ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email_verified === true && auth.token.email.toLowerCase() === 'hminhgalaxy@gmail.com'))",
-    "$mid": {
-     ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider !== 'anonymous' && auth.token.email_verified === true && (!root.child('nox_admin').child(auth.uid).child('banUntil').exists() || root.child('nox_admin').child(auth.uid).child('banUntil').val() <= now) && root.child('nox_missions').child($mid).child('on').val() === true && ((root.child('nox_missions').child($mid).child('period').val() === 'once' && !data.exists()) || (root.child('nox_missions').child($mid).child('period').val() === 'daily' && (!data.exists() || now - data.child('last').val() >= 72000000)) || (root.child('nox_missions').child($mid).child('period').val() === 'weekly' && (!data.exists() || now - data.child('last').val() >= 561600000))) && (root.child('nox_missions').child($mid).child('check').val() !== 'twofa' || root.child('nox_security').child($uid).child('twofa').val() === true) && (root.child('nox_missions').child($mid).child('check').val() !== 'profile' || (root.child('nox_users').child($uid).child('bio').exists() && root.child('nox_users').child($uid).child('bio').val().length > 0)) && (root.child('nox_missions').child($mid).child('check').val() !== 'order' || root.child('nox_orders').child($uid).exists())",
-     ".validate": "newData.hasChildren(['last', 'n'])",
-     "last": {
-      ".validate": "newData.val() === now"
-     },
-     "n": {
-      ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
-     },
-     "$other": {
-      ".validate": false
-     }
-    }
-   }
   }
- }
 }

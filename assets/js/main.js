@@ -61,7 +61,7 @@ import { initChatWidget } from "./lib/chatwidget.js"; initChatWidget();
 import { initMailPanel } from "./lib/mailpanel.js"; initMailPanel();
 import { initCookieBar } from "./lib/cookiebar.js"; initCookieBar();
 import { initSkias } from "./lib/skias.js"; import { setDevProbe } from "./lib/util.js"; import { session as __sess } from "./lib/auth.js"; setDevProbe(() => !!__sess.isDev); initSkias();
-import { initLiquid, paintButtons } from "./lib/lq-boot.js";
+import { initLiquid } from "./lib/lq-boot.js";
 renderNav(true); renderSound(); renderNotifDot(); initLiquid();
 S.start();
 const first = initI18n().then(() => router.render({ pop: false }));

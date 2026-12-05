@@ -1,6 +1,6 @@
 /* Hộp thư dạng popup (bấm biểu tượng thư ở đầu trang): hai tab "Tin nhắn" và "Hoạt động". Mở trang đầy đủ ở /inbox. */
 import { openPopup, closePopup } from "./popup.js";
-import { session, onAuth } from "./auth.js";
+import { session } from "./auth.js";
 import * as H from "./help.js";
 import { subscribeShop, startShop } from "./shop.js";
 import { buildActivity, activityHTML } from "./activity.js";

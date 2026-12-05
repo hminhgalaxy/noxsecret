@@ -3,8 +3,8 @@ import { openPopup, closePopup } from "./popup.js";
 import { esc, toast, copyText, copyFx } from "./util.js";
 import { ICO } from "./icons.js";
 import { session } from "./auth.js";
-import { shop, subscribeShop, cartLines, cartTotal, cartCount, setQty, checkout, balance, canUseWallet, coin, soldOut } from "./shop.js";
-import { navigate } from "./router.js";
+import { shop, subscribeShop, cartLines, cartTotal, setQty, checkout, balance, canUseWallet, coin, soldOut } from "./shop.js";
+import "./router.js";
 
 const thumb = p => (p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" decoding="async">` : `<span class="ct-ph">${ICO.bag}</span>`);
 

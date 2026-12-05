@@ -7,7 +7,7 @@ import * as S from "../lib/store.js";
 import { session, onAuth, resendVerification } from "../lib/auth.js";
 import { SKINS, getSkin, setSkin, getThemePref, setThemePref, isMuted, isGlass, setGlass, getGlassBlur, getGlassClear, setGlassBlur, setGlassClear, GLASS_DEF, isBgHidden, setBgHidden, getBgBright, setBgBright, getVolume, setVolume, isReduceMotion, isHighContrast, isCompact, isIntroOff, isCrisp, isSkiasOn, setSkiasOn, setFlag, resetPrefs, getGfx, setGfx, GFX, getLqMat, getLqBlur, getLqClear, setLqMat, setLqBlur, setLqClear, resetLq } from "../lib/prefs.js";
 import { confirmDialog } from "../lib/confirm.js";
-import { getLang, setLang } from "../lib/i18n.js";
+import { setLang, langMode } from "../lib/i18n.js";
 import { hasMusic, toggleSound, playlist, currentTrack, nextTrack } from "../lib/media.js";
 import { friendly } from "../lib/messages.js";
 import { lqCardHTML, paintButtons } from "../lib/lq-boot.js";
@@ -48,8 +48,8 @@ export function mount(ctx) {
       <section class="set-card lq-off"><h3>${ICO.paint}Hình nền</h3><p class="muted">${!onHigh ? "Hình nền website chỉ hiện ở mức đồ họa Cao. Hãy chọn mức Cao ở trên để dùng." : S.store.theme && S.store.theme.bgData && S.store.theme.bgType !== "none" ? "Website có hình nền. Bạn có thể ẩn hoặc chỉnh độ sáng." : "Hiện website chưa có hình nền, nhưng cài đặt này sẽ áp dụng khi có."}</p>
         ${sw("bgShow", "Hiện hình nền", !isBgHidden(), onHigh ? "" : "disabled")}
         <div class="set-fields" id="bgFields" aria-disabled="${isBgHidden()}">${rng("bgBright", "Độ sáng hình nền", 30, 150, getBgBright(), "%", isBgHidden() || !onHigh)}</div></section>
-      <section class="set-card"><h3>${ICO.link}Ngôn ngữ</h3><p class="muted">Chọn ngôn ngữ hiển thị của website.</p>
-        <div class="seg" role="radiogroup" aria-label="Ngôn ngữ" translate="no">${[["en", "English"], ["vi", "Tiếng Việt"]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${getLang() === v}" data-lang="${v}" class="${getLang() === v ? "on" : ""}">${l}</button>`).join("")}</div></section>
+      <section class="set-card"><h3>${ICO.link}Ngôn ngữ</h3><p class="muted">Chọn ngôn ngữ hiển thị của website. “Tự động” chọn theo quốc gia của bạn (dò từ kết nối mạng, không lưu lại gì); quốc gia chưa hỗ trợ sẽ dùng English.</p>
+        <div class="seg" role="radiogroup" aria-label="Ngôn ngữ" translate="no">${[["auto", "Auto"], ["en", "English"], ["vi", "Tiếng Việt"]].map(([v, l]) => `<button type="button" role="radio" aria-checked="${langMode() === v}" data-lang="${v}" class="${langMode() === v ? "on" : ""}">${l}</button>`).join("")}</div></section>
       <section class="set-card wide"><h3>${ICO.paint}Chủ đề màu</h3><p class="muted">Đổi cả bảng màu của website. Có bản tối và sáng cho từng chủ đề; “Cổ điển” là đen · trắng · xám.</p>
         <div class="skins" role="radiogroup" aria-label="Chủ đề màu">${SKINS.map(k => `<button type="button" role="radio" class="skin${k.id === getSkin() ? " on" : ""}" aria-checked="${k.id === getSkin()}" data-skin="${k.id}" style="--sk-a:${k.a};--sk-b:${k.b}"><i aria-hidden="true"></i><b>${k.label}</b><small>${k.hint}</small></button>`).join("")}</div></section>
       <section class="set-card"><h3>${ICO.sparkles || ICO.star}Màu nhấn</h3><p class="muted">Đổi màu nút chính, viền chọn và công tắc.</p>

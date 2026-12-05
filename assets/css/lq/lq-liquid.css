@@ -26,3 +26,14 @@ html[data-ui="liquid"] .pop-root.on>.pop-menu,html[data-ui="liquid"] .pop-root.o
   html[data-ui="liquid"] .pop-root.on>.pop-menu,html[data-ui="liquid"] .pop-root.on>.pop-panel{animation:lqSheetUp .6s var(--lq-ez) both;transform-origin:50% 100%}
 }
 @keyframes lqSheetUp{0%{transform:translateY(100%);opacity:.6}70%{transform:translateY(-1.5%)}100%{transform:none;opacity:1}}
+/* Đóng: tấm kính co lại thành giọt về đúng nút đã bấm (ngược với lúc mở, nhanh hơn: popup.js gỡ phần tử sau 0,2 giây) */
+@keyframes lqPopOut{0%{transform:translate(-50%,-50%);opacity:1}100%{transform:translate(-50%,-50%) translate(var(--lq-ox,0px),var(--lq-oy,28px)) scale(.22,.14);border-radius:999px;opacity:0}}
+@keyframes lqMenuOut{0%{transform:none;opacity:1}100%{transform:scale(.3,.18);border-radius:999px;opacity:0}}
+@keyframes lqSheetDown{0%{transform:none;opacity:1}100%{transform:translateY(100%);opacity:.5}}
+html[data-ui="liquid"] .pop-root.closing>.pop-sheet{animation:lqPopOut .2s cubic-bezier(.5,0,.9,.6) both;transition:none}
+html[data-ui="liquid"] .pop-root.closing>.pop-menu,html[data-ui="liquid"] .pop-root.closing>.pop-panel{transform-origin:var(--lq-tox,100%) var(--lq-toy,0);animation:lqMenuOut .2s cubic-bezier(.5,0,.9,.6) both;transition:none}
+html[data-ui="liquid"] .pop-root.closing>.pop-bg{transition-duration:.2s}
+@media(max-width:640px){
+  html[data-ui="liquid"] .pop-root.closing>.pop-sheet{animation:lqSheetDown .2s cubic-bezier(.5,0,.9,.6) both}
+  html[data-ui="liquid"] .pop-root.closing>.pop-menu,html[data-ui="liquid"] .pop-root.closing>.pop-panel{animation:lqSheetDown .2s cubic-bezier(.5,0,.9,.6) both;transform-origin:50% 100%}
+}

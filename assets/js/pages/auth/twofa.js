@@ -2,7 +2,7 @@
 import { session, twofaSend, twofaVerify, signOut } from "../../lib/auth.js";
 import { friendly } from "../../lib/messages.js";
 import { navigate } from "../../lib/router.js";
-import { esc } from "../../lib/util.js";
+import "../../lib/util.js";
 import { shell, busy, nextOf } from "./shared.js";
 
 const mask = e => { const [l = "", d = ""] = String(e).split("@"); return (l.length <= 2 ? l.slice(0, 1) + "*" : l[0] + "*".repeat(Math.min(l.length - 2, 6)) + l.slice(-1)) + "@" + d; };

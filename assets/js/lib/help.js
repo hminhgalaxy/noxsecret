@@ -4,7 +4,7 @@ import { db, TS } from "./firebase.js";
 import { session } from "./auth.js";
 import { DATA_ROOT, CATS_NODE } from "./config.js";
 import { slugify, store, validateItem, RISKS } from "./store.js";
-import { validUrl } from "./util.js";
+import "./util.js";
 import { isLocalImg } from "./avatar.js";
 
 export const THREADS = "nox_threads", MSGS = "nox_msgs", PENDING = "nox_pending", PERMS = "nox_perms";

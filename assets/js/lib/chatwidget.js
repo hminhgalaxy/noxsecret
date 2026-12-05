@@ -6,7 +6,7 @@ import { mountConversation } from "./chatui.js";
 import { ICO } from "./icons.js";
 import { subscribeShop, balance, coin, shop } from "./shop.js";
 import { navigate } from "./router.js";
-import { toast, esc } from "./util.js";
+import { toast } from "./util.js";
 import { friendly } from "./messages.js";
 
 const HIDE = /^\/(login|register|forgot-password|two-step|auth|inbox|dev)(\/|$)/;

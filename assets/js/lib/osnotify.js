@@ -1,7 +1,7 @@
 /* Thông báo cập nhật Nox OS dạng popup (kính lỏng ở Nox Liquid): hiện phiên bản hiện tại → phiên bản mới.
    • Bản "sắp ra mắt": báo một lần, có đếm ngược.  • Bản đã ra: báo một lần, nút mở thẳng Nox OS để tự bấm cập nhật.
    Website KHÔNG tự cập nhật — popup chỉ dẫn tới Nox OS. Mỗi phiên bản chỉ báo một lần ở mỗi trạng thái (nhớ bằng cookie). */
-import { esc, fmtTime, pad } from "./util.js";
+import { esc, pad } from "./util.js";
 import { ICO } from "./icons.js";
 import * as S from "./store.js";
 import * as V from "./osver.js";

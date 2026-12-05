@@ -23,3 +23,6 @@
 /* dev */
 .ms-adm{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}.ms-row{align-items:center}
 .ms-row .mn-t small{display:block}.ms-row .off{opacity:.55}
+.msx-h{display:flex;align-items:center;gap:8px;margin:14px 2px 2px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.msx-h span{min-width:22px;height:22px;padding:0 7px;display:inline-grid;place-items:center;border-radius:999px;background:var(--surface-3);border:1px solid var(--line);font-size:12px;letter-spacing:0;color:var(--text)}
+.msx-list>.msx-h:first-child{margin-top:2px}

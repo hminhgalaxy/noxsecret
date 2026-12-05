@@ -39,7 +39,7 @@ export function openPopup(o) {
     close: (silent) => {
       if (closed) return; closed = true; open.delete(id);
       document.removeEventListener("keydown", onKey, true); removeEventListener("resize", place); removeEventListener("scroll", onScroll, true);
-      root.classList.remove("on"); const done = () => { root.remove(); if (!document.querySelector(".pop-root[data-variant]:not([data-variant=menu])") && !(matchMedia("(max-width:640px)").matches && document.querySelector(".pop-root"))) document.body.classList.remove("pop-lock"); };
+      root.classList.remove("on"); root.classList.add("closing"); const done = () => { root.remove(); if (!document.querySelector(".pop-root[data-variant]:not([data-variant=menu])") && !(matchMedia("(max-width:640px)").matches && document.querySelector(".pop-root"))) document.body.classList.remove("pop-lock"); };
       matchMedia("(prefers-reduced-motion: reduce)").matches ? done() : setTimeout(done, 200);
       if (o.onClose) try { o.onClose(); } catch (_) {}
       if (!silent && last && last.focus && document.contains(last)) try { last.focus({ preventScroll: true }); } catch (_) {}

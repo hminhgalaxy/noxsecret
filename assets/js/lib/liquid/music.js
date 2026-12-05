@@ -1,7 +1,7 @@
 /* Nhạc nền riêng cho Nox Liquid (do dev tải lên ở Dev › Nox Liquid). Khi bật Nox Liquid và có bài riêng thì phát danh sách này; nếu chưa có thì nhạc nền chung vẫn chạy như cũ. */
 import { store, subscribe, loadTrackData } from "../store.js";
 import { isMuted, setMuted, getVolume } from "../prefs.js";
-import { esc } from "../util.js";
+import "../util.js";
 let box = null, au = null, un = null, cur = "", token = 0, armed = false, offPrefs = null, failed = 0;
 const list = () => (store.tracks || []).filter(t => t.lq);
 const SVG = {

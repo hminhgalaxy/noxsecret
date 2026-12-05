@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext(MOBILE ? { viewport: { width: 390, height: 800 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
 await ctx.addInitScript(o => { try { localStorage.setItem("ssw_skias", o.skias); localStorage.setItem("ssw_ck", "1"); localStorage.setItem("ssw_lang", o.lang); sessionStorage.setItem("ssw_splash", "1"); sessionStorage.setItem("ssw_notice_seen", "1700000500000"); } catch (_) {}
   const set = (k, v) => { document.cookie = k + "=" + encodeURIComponent(v) + ";path=/;max-age=31536000"; };
-  set("ssw_theme", o.theme); if (o.ui === "liquid") set("ssw_ui", "liquid"); if (o.gl) set("ssw_glass", "1"); if (o.ver) set("ssw_os_ver", o.ver); }, { skias: E.NOX AI || "0", lang: E.LANG || "en", theme: E.THEME || "dark", ui: UI, gl: E.GL, ver: E.OSVER || "" });
+  set("ssw_theme", o.theme); if (o.ui === "liquid") set("ssw_ui", "liquid"); if (o.gl) set("ssw_glass", "1"); if (o.ver) set("ssw_os_ver", o.ver); }, { skias: E.NOXAI || E.SKIAS || "0", lang: E.LANG || "en", theme: E.THEME || "dark", ui: UI, gl: E.GL, ver: E.OSVER || "" });
 await ctx.route("**/*", route => { const u = route.request().url();
   if (u.startsWith(BASE)) return route.continue();
   if (/firebase-app-compat\.js/.test(u)) return route.fulfill({ contentType: "text/javascript", body: fakeFirebaseSource({ seed }) });

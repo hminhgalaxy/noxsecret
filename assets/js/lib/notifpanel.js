@@ -1,5 +1,5 @@
 /* Thông báo dạng popup (không còn là trang): hai thẻ — "Cập nhật" (tin của DEV + ghi chú bản) và "Bảo trì" (lịch bảo trì DEV cập nhật). */
-import { esc, fmtTime, fmtDate } from "./util.js";
+import { esc, fmtTime } from "./util.js";
 import { ICO } from "./icons.js";
 import * as S from "./store.js";
 import { session } from "./auth.js";

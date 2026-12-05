@@ -3,7 +3,7 @@ import { esc, fmtTime, toast } from "../../lib/util.js";
 import { DEV_EMAIL } from "../../lib/config.js";
 import * as S from "../../lib/store.js";
 import { emptyHTML } from "../../lib/ui.js";
-import { ICO } from "../../lib/icons.js";
+import "../../lib/icons.js";
 import { friendly } from "../../lib/messages.js";
 import { confirmDialog, formDialog } from "../../lib/confirm.js";
 import { api, apiMessage, serverReady } from "../../lib/account.js";

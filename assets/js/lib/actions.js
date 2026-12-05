@@ -1,5 +1,5 @@
 /* Các thao tác bấm dùng chung (sao chép, thử lại, đăng xuất, mở thẻ) — gắn một lần cho cả trang. */
-import { $, toast, copyText, copyFx } from "./util.js";
+import { toast, copyText, copyFx } from "./util.js";
 import { navigate } from "./router.js";
 import { signOut, signOutBlocked } from "./auth.js";
 import { confirmDialog } from "./confirm.js";

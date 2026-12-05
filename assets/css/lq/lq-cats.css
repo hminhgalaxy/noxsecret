@@ -8,12 +8,12 @@ html[data-ui="liquid"] #lqCats{display:flex}
 #lqCats .lqc-hd b{flex:1;font-size:14.5px;display:flex;align-items:center;gap:8px;min-width:0}
 #lqCats .lqc-hd b svg{width:18px;height:18px}
 #lqCats .lqc-b{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;border:0;background:rgba(255,255,255,.12);box-shadow:var(--lq-edge);color:var(--text);transition:transform .45s var(--lq-grow,ease),background .25s;cursor:pointer}
-#lqCats .lqc-b:hover{background:rgba(255,255,255,.24)}#lqCats .lqc-b:active{transform:scale(1.18)}
+#lqCats .lqc-b:hover{background:rgba(255,255,255,.24)}#lqCats .lqc-b:is(:active,.lq-down){transform:scale(var(--lq-sx,1.18),var(--lq-sy,1.18))}#lqCats .lqc-b.lq-left,#lqCats .lqc-it.lq-left{transform:none!important}
 #lqCats .lqc-b svg{width:15px;height:15px}
-#lqCats .lqc-bd{overflow:auto;padding:4px 12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overscroll-behavior:contain;transition:opacity .3s}
+#lqCats .lqc-bd{touch-action:pan-y;overflow:auto;padding:4px 12px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overscroll-behavior:contain;transition:opacity .3s}
 #lqCats .lqc-it{display:flex;align-items:center;gap:9px;min-height:46px;padding:0 12px;border-radius:999px;border:0;color:var(--text);font-size:13.5px;font-weight:600;min-width:0;
   background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.04));box-shadow:var(--lq-edge);transition:transform .5s var(--lq-grow,ease),background .25s}
-#lqCats .lqc-it:hover{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.08))}#lqCats .lqc-it:active{transform:scale(1.07)}
+#lqCats .lqc-it:hover{background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.08))}#lqCats .lqc-it:is(:active,.lq-down){transform:scale(var(--lq-sx,1.07),var(--lq-sy,1.07));box-shadow:var(--lq-edge-down),var(--lq-drop-s)}
 #lqCats .lqc-it svg{width:17px;height:17px;flex:none}
 #lqCats .lqc-it span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #lqCats .lqc-it small{font-size:11px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.2);font-weight:700}

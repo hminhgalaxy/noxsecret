@@ -6,7 +6,7 @@ import { session, onAuth } from "./auth.js";
 import { api, apiMessage } from "./account.js";
 import { dlog } from "./log.js";
 import { kvGet, kvSet } from "./cookie.js";
-import { toast } from "./util.js";
+import "./util.js";
 import { fmtCoin, brand } from "./brand.js";
 
 export const SHOP = "nox_shop";

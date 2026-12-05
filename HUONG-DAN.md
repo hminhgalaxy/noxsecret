@@ -393,3 +393,29 @@ Website chạy Node trên Vercel (đã dùng `FIREBASE_SERVICE_ACCOUNT` + `fireb
 ### Chưa kiểm chứng (nói thật)
 - Mọi thứ được kiểm bằng Chromium tự động; khúc xạ của giọt kính chỉ có ở nhân Chromium (Safari/Firefox thấy kính mờ nhẹ, vẫn đúng hình).
 - Google cần vài ngày đến vài tuần mới cập nhật lại báo cáo Search Console.
+
+## Đợt Nox Liquid 12 — viền mảnh, mọi nút khúc xạ, vuốt giãn, tự đổi ngôn ngữ, nhiều nhiệm vụ
+
+### Việc bạn phải làm sau khi cập nhật
+1. **Dán lại `database.rules.json`** (Firebase Console › Realtime Database › Rules › Publish). Có thêm 5 điều kiện nhiệm vụ mới do Rules kiểm lại: `avatar` (có ảnh đại diện), `name` (tên hiển thị ≥ 2 ký tự), `saved` (đã lưu ít nhất một mục), `age7` / `age30` (thành viên từ 7 / 30 ngày). Chưa dán thì nhiệm vụ cũ vẫn chạy bình thường nhưng nhiệm vụ mới không nhận được / không tạo được.
+2. Deploy lên Vercel. Có thêm hàm `api/geo.js` (dò quốc gia từ header IP của Vercel, không lưu thông tin nào, không gọi dịch vụ ngoài) — tổng số hàm vẫn dưới giới hạn gói Hobby.
+3. Vào **Dev › Nhiệm vụ › "Nạp thêm nhiệm vụ mẫu"** để thêm bộ 15 nhiệm vụ mẫu (chỉ thêm nhiệm vụ chưa có theo tên, bấm lại không bị nhân đôi). Phần thưởng sửa tự do.
+
+### Mới
+- **Viền Liquid mảnh hơn**: bỏ vành trắng dày; viền giờ chỉ là đường nửa pixel pha màu nền + chút sáng ở góc (`--lq-edge*` trong `lq-tokens.css`, vòng `::after` trong `lq-glass.css` / `lq-buttons.css`, núm công tắc/thanh trượt/thấu kính trong `lq-controls.css`). Vệt sáng khi chạm cũng nhạt đi.
+- **Mọi nút trong khung đều khúc xạ thật**: phát hiện nút nằm trong thanh trên / thanh tab / menu / popup / thẻ bị khung chứa chặn mất khúc xạ (khung có `backdrop-filter` thành "gốc nền"). Giờ khung dùng một lớp kính riêng `.lq-gl` nằm sau nội dung (`assets/js/lib/liquid/glass.js`), thẻ nội dung ở chế độ Trong không còn `backdrop-filter`. Nút danh mục, nút thanh trên, chip, nút của Nox AI, núm công tắc khi đè… đều là thấu kính thật. Bộ lọc chỉ gắn cho phần tử đang ở trong/gần màn hình (IntersectionObserver) nên máy yếu vẫn mượt.
+- **Vuốt qua nhiều nút**: đè rồi vuốt ngang/dọc, viên kính chuyển sang nút dưới ngón tay và giãn nhẹ theo hướng vuốt; nút vừa rời thu về. Thả trên nút khác không bấm nhầm (`press.js`).
+- **Gộp nút thanh trên**: giỏ hàng, ví, chuông, hộp thư nằm chung một viên thuốc kính (`.hd-grp`); đè vào nút nào thì nút đó phồng thành thấu kính.
+- **Thanh tab**: thấu kính khi đè phồng to hơn, thò ra ngoài thanh như thanh tab YouTube trên iPhone.
+- **Đóng popup**: co lại thành giọt về đúng nút đã bấm (menu thả xuống co về điểm nút, tờ trượt trên điện thoại trượt xuống); thông báo nhỏ cũng co lại khi biến mất.
+- **Tự đổi ngôn ngữ**: lần đầu vào, web dò quốc gia (`/api/geo`): Việt Nam → Tiếng Việt, nước khác hoặc chưa hỗ trợ → English; kết quả nhớ 7 ngày trong cookie chức năng `ssw_lang_geo`. Cài đặt › Ngôn ngữ có mục **Auto**; ai tự chọn English/Tiếng Việt thì không bao giờ bị đổi. Mất mạng / không dò được → theo ngôn ngữ trình duyệt.
+- **Nhiệm vụ**: 15 nhiệm vụ mẫu (điểm danh, quà chào mừng, xác minh email, 2 bước, hồ sơ, ảnh đại diện, tên hiển thị, lưu mục đầu tiên, mua hàng lần đầu, 1 tuần, 1 tháng, hằng tuần…), trang Nhiệm vụ chia nhóm Có thể nhận / Chưa đủ điều kiện / Đang chờ / Đã nhận khi có từ 6 nhiệm vụ.
+- **Logo Liquid**: thêm làn khói mờ trôi nhẹ sau chữ NX (tắt khi chọn giảm chuyển động), viền ô logo mảnh hơn.
+- **Trình nhạc** (icon loa) không còn đè lên nút Danh mục trên máy tính.
+- **Sửa lỗi / dọn code**: gỡ 32 import thừa, sửa tệp tiện ích `tests/_shot.mjs` bị lỗi cú pháp sau đợt đổi tên.
+
+### Chưa kiểm chứng (nói thật)
+- Mọi thứ kiểm bằng Chromium tự động. Khúc xạ chỉ có ở nhân Chromium (Chrome/Edge/Android); Safari/Firefox thấy kính trong nhẹ nhưng không méo.
+- Chưa thử trên điện thoại thật: cử chỉ vuốt qua nhiều nút dùng sự kiện con trỏ, đã giả lập bằng chuột/cảm ứng ảo.
+- Dò quốc gia chỉ chạy khi web ở Vercel (header IP do Vercel gắn); chạy thử trên máy sẽ dùng ngôn ngữ trình duyệt.
+- Báo cáo Search Console cần vài ngày đến vài tuần để cập nhật.

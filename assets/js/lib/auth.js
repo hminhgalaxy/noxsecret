@@ -2,7 +2,7 @@
 import { auth, db, TS, GoogleProvider } from "./firebase.js";
 import { DEV_EMAIL, GOOGLE_CLIENT_ID, USERS_NODE, ADMIN_NODE, SEC_NODE } from "./config.js";
 import { dlog } from "./log.js";
-import { authMessage, GENERIC } from "./messages.js";
+import { authMessage } from "./messages.js";
 import { api, apiMessage, serverReady } from "./account.js";
 
 const subs = new Set();

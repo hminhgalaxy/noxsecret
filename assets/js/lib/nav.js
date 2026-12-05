@@ -6,7 +6,7 @@ import { ICO } from "./icons.js";
 import { store } from "./store.js";
 import { session, isEditor } from "./auth.js";
 import { current } from "./router.js";
-import { icoOf, avatarHTML } from "./ui.js";
+import { avatarHTML } from "./ui.js";
 import { unreadCount } from "./updates.js";
 import { status as osStatus } from "./osver.js";
 

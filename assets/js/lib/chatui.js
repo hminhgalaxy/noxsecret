@@ -1,6 +1,6 @@
 /* Khung trò chuyện kiểu ứng dụng nhắn tin — dùng chung cho người dùng và DEV (Hộp thư).
    Nội dung tin luôn được escape; chỉ đường dẫn https:// được biến thành liên kết (rel="noopener noreferrer"). */
-import { esc, fmtTime } from "./util.js";
+import { esc } from "./util.js";
 import { ICO } from "./icons.js";
 import * as H from "./help.js";
 import { friendly } from "./messages.js";

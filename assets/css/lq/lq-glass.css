@@ -1,6 +1,6 @@
 /* ═══ KHUNG KÍNH TRONG — áp dụng cho MỌI khung (thẻ, ô, hàng, bảng, thanh nổi…) ═══
    Cách dựng (đúng Liquid Glass): thân kính trong gần như không màu, không làm mờ (blur = 0 mặc định);
-   một lớp khói rất nhẹ để chữ phía sau không đè lên chữ trên khung; viền sáng MẢNH chạy chéo (sáng nhất ở góc trên-trái và dưới-phải);
+   một lớp khói rất nhẹ để chữ phía sau không đè lên chữ trên khung; viền MẢNH 1px chạy chéo, pha màu nền (chỉ hơi sáng ở góc trên-trái và dưới-phải — không còn vành trắng dày);
    bóng đổ mềm, rộng bên dưới. Khúc xạ thật (méo hình nền ở mép) do liquid/filters.js thêm vào trên trình duyệt nhân Chromium. */
 html[data-ui="liquid"] :is(.card,.tile,.row,.panel,.set-card,.auth-card,.formcard,.notice-card,.profile-head,.statebox,.pcard,.od,.act-row,.inv,.dv-card,.skin,.tx,.oi,.todo,.mbx,.lp-tile,.stat,.cart-row,.ord,.set-card.wide,.help-card,.cat-card,.prod,.kv,.lq-card,.msx-card,.osx-card,.osx-up,.osx-hero,.ms-row){
   position:relative;border-radius:var(--r-lg);
@@ -14,11 +14,11 @@ html[data-ui="liquid"] :is(.tile,.pcard,.cat-card,.prod,.lp-tile,.msx-card):is(:
 html[data-ui="liquid"] .pcard.lq-big,html[data-ui="liquid"] .tile.lq-big{border-radius:var(--r-xl)}
 html[data-ui="liquid"] :is(.pill,.tag,.badge,.chip-s){border-radius:999px}
 
-/* Khung nổi quan trọng (thanh trên, thanh tab, menu bên, popup, cửa sổ nổi): thêm VIỀN CHÉO mảnh 1.5px — hai đầu chéo sáng, giữa tắt dần */
-html[data-ui="liquid"] :is(#hdr,#tabbar,#side,section.pop,.cw-panel,.sk-panel,#lqCats,.lq-card,.msx-bal)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
-  background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.14) 26%,rgba(255,255,255,.03) 50%,rgba(255,255,255,.14) 74%,rgba(255,255,255,.8));
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.95}
-html[data-ui="liquid"][data-theme="light"] :is(#hdr,#tabbar,#side,section.pop,.cw-panel,.sk-panel,#lqCats,.lq-card,.msx-bal)::after{background:linear-gradient(135deg,#fff,rgba(255,255,255,.5) 28%,rgba(110,130,200,.2) 52%,rgba(255,255,255,.5) 74%,#fff)}
+/* Khung nổi quan trọng (thanh trên, thanh tab, menu bên, popup, cửa sổ nổi): thêm VIỀN CHÉO rất mảnh 1px, trong suốt một phần nên pha màu nền phía sau — hai đầu chéo hơi sáng, giữa tắt hẳn */
+html[data-ui="liquid"] :is(#hdr,#tabbar,#side,section.pop,.cw-panel,.sk-panel,#lqCats,.lq-card,.msx-bal)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.07) 28%,rgba(255,255,255,.015) 50%,rgba(255,255,255,.07) 72%,rgba(255,255,255,.34));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html[data-ui="liquid"][data-theme="light"] :is(#hdr,#tabbar,#side,section.pop,.cw-panel,.sk-panel,#lqCats,.lq-card,.msx-bal)::after{background:linear-gradient(135deg,rgba(255,255,255,.7),rgba(255,255,255,.12) 28%,rgba(80,100,170,.08) 52%,rgba(255,255,255,.12) 74%,rgba(255,255,255,.55))}
 
 /* Khung nổi phủ lên nội dung đang cuộn: thêm lớp khói để chữ phía sau không làm khó đọc chữ trên khung */
 html[data-ui="liquid"] :is(#hdr,#tabbar,#side,#lqMusic){background-image:linear-gradient(135deg,var(--lq-fill-a),var(--lq-fill-b)),linear-gradient(var(--lq-shade-ov),var(--lq-shade-ov))}
@@ -38,8 +38,8 @@ html[data-ui="liquid"] :is(#lqCats,#lqEditBar,#lqMusic,.sk-hd,.sk-logwrap,.sk-fo
   background-image:linear-gradient(135deg,rgba(var(--lq-tc),calc(var(--lq-fa) + .05)),rgba(var(--lq-tc),calc(var(--lq-fb) + .02))),linear-gradient(rgba(var(--lq-sc),calc(var(--lq-fs) + .3)),rgba(var(--lq-sc),calc(var(--lq-fs) + .3)));background-color:transparent;
   -webkit-backdrop-filter:var(--lq-bf-pop);backdrop-filter:var(--lq-bf-pop);box-shadow:var(--lq-edge),var(--lq-drop-l)}
 html[data-ui="liquid"][data-theme="light"] :is(#lqCats,#lqEditBar,#lqMusic,.sk-hd,.sk-logwrap,.sk-form,.sk-modes,#ckBar){background-image:linear-gradient(135deg,rgba(255,255,255,.74),rgba(246,249,255,.52)),linear-gradient(rgba(60,80,150,.05),rgba(60,80,150,.05))}
-html[data-ui="liquid"] :is(#lqEditBar,#lqMusic,.sk-hd,.sk-logwrap,.sk-form,.sk-modes)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
-  background:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.14) 26%,rgba(255,255,255,.03) 50%,rgba(255,255,255,.14) 74%,rgba(255,255,255,.8));
+html[data-ui="liquid"] :is(#lqEditBar,#lqMusic,.sk-hd,.sk-logwrap,.sk-form,.sk-modes)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.07) 28%,rgba(255,255,255,.015) 50%,rgba(255,255,255,.07) 72%,rgba(255,255,255,.34));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 
 /* ═══ VIỀN LOÃNG — mép trong của kính tan dần vào lòng kính ═══
@@ -50,3 +50,16 @@ html[data-ui="liquid"] :is(.btn,.chip,.pill,.tag,.badge,.status-pill,.coming,.cs
   --lq-edge:var(--lq-edge-s);--lq-edge-down:var(--lq-edge-down-s)}
 html[data-ui="liquid"] :is(#hdr,#tabbar,#side,section.pop,.pop-sheet,.pop-menu,.pop-panel,.cw-panel,.sk-panel,#lqCats,#lqEditBar,#lqMusic,.sk-hd,.sk-logwrap,.sk-form,.sk-modes,#ckBar,.lq-card,.msx-bal,.osx-hero){
   --lq-edge:var(--lq-edge-l);--lq-edge-down:var(--lq-edge-down-l)}
+
+/* ═══ LỚP KÍNH TÁCH RIÊNG (liquid/glass.js) ═══
+   Khung nổi có backdrop-filter sẽ chặn khúc xạ của mọi nút BÊN TRONG nó (nút chỉ thấy lớp nền của khung, không thấy trang phía sau).
+   Nên khi JS gắn được phần tử con .lq-gl, khung thôi tự lọc nền; .lq-gl nằm sau nội dung, làm đúng việc đó (làm mờ + khúc xạ) và vẽ lại viền mảnh phía trên lớp lọc.
+   Nếu thiếu .lq-gl (JS chưa chạy / vừa bị vẽ lại / trình duyệt không hỗ trợ :has) khung vẫn tự lọc như cũ. */
+html[data-ui="liquid"] .lq-gl{position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  -webkit-backdrop-filter:var(--lq-gbf,var(--lq-bf));backdrop-filter:var(--lq-gbf,var(--lq-bf));box-shadow:var(--lq-rim,var(--lq-edge))}
+html[data-ui="liquid"] :is(#hdr,#tabbar,#side,#lqCats,#lqMusic,#lqEditBar,section.pop,.cw-panel,.sk-hd,.sk-form,.sk-logwrap,.sk-modes,#ckBar):has(>.lq-gl){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;isolation:isolate}
+html[data-ui="liquid"] :is(#hdr,#tabbar){--lq-gbf:var(--lq-bf-bar)}
+html[data-ui="liquid"] :is(#side,#ckBar,#lqCats,#lqMusic,#lqEditBar,section.pop,.cw-panel,.sk-hd,.sk-form,.sk-logwrap,.sk-modes){--lq-gbf:var(--lq-bf-pop)}
+html[data-ui="liquid"] :is(#hdr,#tabbar).lq-hold{--lq-rim:var(--lq-edge-down)}
+/* Thẻ nội dung: khi không làm mờ (Trong / Đục) thì BỎ backdrop-filter — nếu không, mọi nút bên trong thẻ bị chặn khúc xạ. Có làm mờ thì giữ để kính nhám vẫn nhám. */
+html[data-ui="liquid"]:not([data-lq-blur]) :is(.card,.tile,.row,.panel,.set-card,.auth-card,.formcard,.notice-card,.profile-head,.statebox,.pcard,.od,.act-row,.inv,.dv-card,.skin,.tx,.oi,.todo,.mbx,.lp-tile,.stat,.cart-row,.ord,.set-card.wide,.help-card,.cat-card,.prod,.kv,.lq-card,.msx-card,.osx-card,.osx-up,.osx-hero,.ms-row){-webkit-backdrop-filter:none;backdrop-filter:none}
