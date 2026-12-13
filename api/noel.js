@@ -13,7 +13,12 @@ module.exports = async (req,res) => {
     const {handle}=await import('../noel/server.js')
     return await handle(req,res)
   } catch(e) {
-    console.error("Noel service unavailable",e.name)
+    console.error("Noel service unavailable", e.name, {
+      code: /^[a-zA-Z0-9_/-]{1,80}$/.test(String(e.code || "")) ? e.code : "unknown",
+      inventoryKeyValid: Buffer.from(env.INVENTORY_KEY || "", "base64").length === 32,
+      firebaseJsonValid: (() => { try { const j = JSON.parse(env.FIREBASE_ADMIN_JSON); return !!(j.project_id && j.client_email && j.private_key); } catch { return false; } })(),
+      stackFrames: String(e.stack || "").split("\n").slice(1,5).map(line => line.match(/(?:[a-zA-Z0-9_.-]+\.(?:js|cjs|mjs|ts):\d+:\d+)/)?.[0] || "unknown")
+    })
     if(!res.headersSent) return res.status(503).json({error:'Dịch vụ tạm thời không khả dụng.'})
     res.end()
   }
