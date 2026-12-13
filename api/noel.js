@@ -4,13 +4,13 @@ module.exports = async (req,res) => {
   const env=process.env
   if (!env.INVENTORY_KEY || !env.FIREBASE_ADMIN_JSON || !env.APP_URL || !env.TURNSTILE_SECRET_KEY) {
     if(req.method==='POST' && req.query?.op==='catalog' && req.url.split('?')[0]==='/api/noel'){
-      const {initial,view}=await import('../noel/core.js')
+      const {initial,view}=require('../noel/core.cjs')
       return res.status(200).json({...view(initial()),offline:true})
     }
     return res.status(503).json({error:'Dịch vụ đang tạm đóng.'})
   }
   try {
-    const {handle}=await import('../noel/server.js')
+    const {handle}=require('../noel/server.cjs')
     return await handle(req,res)
   } catch(e) {
     console.error("Noel service unavailable", e.name, {
