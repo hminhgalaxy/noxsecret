@@ -424,6 +424,7 @@ function render() {
     " · Noxeras Shop";
   header();
   let body;
+  if(s.offline && !["home","shop","news","help","sitemap"].includes(page)) body=hero(); else
   if (!me && ["wallet", "profile", "orders", "dev"].includes(page))
     body = empty(
       "Đăng nhập để tiếp tục. " + btn("login", "Đăng nhập", "primary"),
@@ -475,6 +476,7 @@ function render() {
         );
     }
   $("main").innerHTML =
+    (s.offline ? "<p role=status>Đang chuẩn bị cửa hàng. Đăng nhập và nạp tiền tạm đóng.</p>" : "") +
     (s.settings.maintenance ? "<p>Shop đang bảo trì.</p>" : "") +
     body +
     (demo ? '<div class="demo">Demo · ' + e(me?.name) + "</div>" : "");
@@ -484,7 +486,7 @@ function render() {
       a.setAttribute("href", url(a.getAttribute("href").slice(1))),
     );
   winter();
-  if (["login", "register", "reset"].includes(page) && !demo && !me)
+  if (["login", "register", "reset"].includes(page) && !s.offline && !demo && !me)
     api.widget(page, (credential) => authorize({ credential }), err).catch(err);
 }
 let afterLogin = "";

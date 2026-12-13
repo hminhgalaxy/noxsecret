@@ -51,7 +51,7 @@ export async function api(op, b = {}) {
     body: upload ? b : JSON.stringify(b),
     cache: "no-store",
   });
-  const data = await r.json();
+  const data = await r.json().catch(() => {throw Error("Dịch vụ tạm thời không khả dụng.")});
   if (!r.ok) {
     if (r.status === 401) localStorage.removeItem("nx-signed");
     throw Object.assign(Error(data.error), {
@@ -74,7 +74,7 @@ export async function init() {
       if (e.expired) localStorage.removeItem("nx-signed");
       else throw e;
     }
-  return api("catalog");
+  return api("catalog").catch(() => ({offline:true,settings:{},items:[],categories:[],posts:[],orders:[],deposits:[],ledger:[]}));
 }
 export async function widget(mode, onGoogle, onError) {
   await connect();
