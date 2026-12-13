@@ -1,3 +1,4 @@
+// Redeploy to load updated production environment configuration.
 module.exports = async (req,res) => {
   res.setHeader('Cache-Control','no-store')
   const env=process.env
