@@ -881,7 +881,7 @@ try {
   render();
 } catch (ex) {
   $("main").innerHTML = empty(
-    'Không tải được cửa hàng. <a href="/noel">Thử lại</a>',
+    'Cửa hàng tạm thời chưa sẵn sàng. Vui lòng chưa chuyển tiền. <a href="/noel">Thử lại</a> · <a href="/">Về trang chính</a>',
   );
   err(ex);
 }

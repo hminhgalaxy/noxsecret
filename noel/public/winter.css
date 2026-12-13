@@ -299,7 +299,6 @@ dialog[open] {
 .qr-strip {
   width: 100%;
   aspect-ratio: 520/118;
-  background: url("/img/vietqr.webp") 50% 16.61%/136.346% auto no-repeat;
 }
 .qr-strip.logos {
   aspect-ratio: 520/85;
