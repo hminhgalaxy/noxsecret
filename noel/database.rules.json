@@ -1,0 +1,7 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "nx_payos_v2": { ".read": false, ".write": false }
+  }
+}

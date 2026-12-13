@@ -83,6 +83,22 @@
   ],
   "rewrites": [
     {
+      "source": "/noel/sitemap.xml",
+      "destination": "/assets/noel/sitemap.xml"
+    },
+    {
+      "source": "/noel/:path*",
+      "destination": "/assets/noel/index.html"
+    },
+    {
+      "source": "/api/payos-webhook",
+      "destination": "/api/noel?op=payos-webhook"
+    },
+    {
+      "source": "/media/:file",
+      "destination": "/api/noel?photo=:file"
+    },
+    {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
@@ -185,5 +201,7 @@
     "api/page.js": {
       "includeFiles": "index.html"
     }
-  }
+  },
+  "buildCommand": "npm --prefix noel ci && npm --prefix noel run build && node noel/assemble.cjs",
+  "outputDirectory": "site-dist"
 }
