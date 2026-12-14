@@ -702,7 +702,7 @@ export async function adminClick(a, v, el, k) {
       if(!s.categories.length){toast("Tạo danh mục trước khi đăng sản phẩm.");return;}
       images = [...(p.images || [])];
       const canAdd=!v||p.mine;
-      const place=p.cat||categoryFilter||s.categories[0].id;
+      const place=p.cat||k.locationInShop?.cat||categoryFilter||s.categories[0].id;
       const secret=canAdd?`<label>Nội dung ẩn<textarea name="payload" autocomplete="off" spellcheck="false" maxlength="64000" rows="3" placeholder="Chỉ người tạo và người mua phần này xem được"></textarea></label>
         <details class="more-sale"><summary>Nhập nhiều phần hoặc tệp TXT</summary><small>Mỗi phần dành cho một người mua. Ngăn cách bằng một dòng chỉ có --- hoặc chọn mỗi tệp cho một phần. Tối đa 100 phần/lần.</small><input type="file" multiple accept=".txt,text/plain" id="stock-files"></details>`:"";
       modal(v?"Chỉnh sửa sản phẩm":digital?"Đăng dịch vụ số":"Đăng tài khoản",
@@ -711,7 +711,7 @@ export async function adminClick(a, v, el, k) {
         ${input("name","Tiêu đề",p.name,'required maxlength=110 placeholder="Ví dụ: Acc Mochi V2"')}
         <label>Nội dung<textarea name="description" rows="3" maxlength="3000" placeholder="Mô tả công khai">${e(p.description||"")}</textarea></label>
         ${secret}
-        ${destination(s,{...p,cat:place},select)}
+        ${destination(s,{...p,cat:place,group:v?p.group:k.locationInShop?.group},select)}
         <div class="pair">${input("price","Giá (đ)",p.price,"type=number min=1 required inputmode=numeric")}${select("status","Trạng thái",[["sale","Đang bán"],["hidden","Ẩn"]],p.status==="hidden"?"hidden":"sale")}</div>
         <label>Ảnh sản phẩm<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
         <div id="gallery" class="stack"></div>

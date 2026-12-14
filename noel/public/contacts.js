@@ -1,10 +1,20 @@
+const marks={
+ zalo:'<rect width="32" height="32" rx="8" fill="#0068ff"/><path fill="white" d="M5 4h22q3 0 3 5v11c-1 6-9 9-16 7l-8 2 1-4C1 21 1 9 5 4Z"/><text x="16" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="bold" letter-spacing="-.6" fill="#0068ff">Zalo</text>',
+ facebook:'<circle cx="16" cy="16" r="16" fill="#0866ff"/><path fill="#fff" d="M18.6 32V19h4.3l.7-5h-5v-3c0-1.5.5-2.5 2.7-2.5H24V4.2c-.9-.1-2.3-.3-4-.3-4.2 0-6.8 2.5-6.8 7V14H9v5h4.2v13Z"/>',
+ tiktok:'<rect width="32" height="32" rx="8" fill="#080808"/>'+["#25f4ee","#fe2c55","white"].map((color,i)=>'<path fill="'+color+'" transform="translate('+[-1,1,0][i]+' '+[-.7,.8,0][i]+')" d="M17 5h4a6 6 0 0 0 6 6v4a10 10 0 0 1-6-2v7a7.5 7.5 0 1 1-8.5-7.4v4.2A3.4 3.4 0 1 0 17 20Z"/>').join(""),
+ x:'<rect width="32" height="32" rx="8" fill="#080808"/><path fill="#fff" fill-rule="evenodd" d="M5 6h6.9l5.5 7.4L24 6h2.6l-8 9 8.5 11h-7l-5.8-7.7L7.5 26H5l8.1-9.2Zm3.7 1.8 12.4 16.4h2.4L11 7.8Z"/>'
+};
+const mark=key=>'<svg class="network-logo" aria-hidden="true" viewBox="0 0 32 32">'+marks[key]+'</svg>';
+function field(k,key,label,value,attrs){
+  return '<label class="social-field"><span>'+mark(key)+label+'</span><input name="'+key+'" value="'+k.e(value)+'" '+attrs+'></label>';
+}
 import {framing} from "./framing.js";
 export function editLinks(k){
   const u=k.s.me, props=u.social||{};
   k.modal("Giới thiệu và liên kết",k.form("connections",
     `<label>Giới thiệu<textarea maxlength="350" rows="3" name="bio" placeholder="Đôi dòng về bạn">${k.e(props.bio)}</textarea></label>
-    ${k.input("zalo","Số điện thoại Zalo",props.zalo,"type=tel maxlength=30 inputmode=tel")}
-    ${["facebook","tiktok","x"].map((site,i)=>k.input(site,["Facebook","TikTok","X"][i],props[site],'autocomplete=off maxlength=160 placeholder="Tên tài khoản hoặc liên kết"')).join("")}
+    ${field(k,"zalo","Số điện thoại Zalo",props.zalo,"type=tel maxlength=30 inputmode=tel")}
+    ${["facebook","tiktok","x"].map((site,i)=>field(k,site,["Facebook","TikTok","X"][i],props[site],'autocomplete=off maxlength=160 placeholder="Tên tài khoản hoặc liên kết"')).join("")}
     <label class="privacy-toggle"><input type=checkbox name=private ${props.private?"checked":""}>Hồ sơ riêng tư</label>
     <small>Khi công khai, tên, giới thiệu, số Zalo và các liên kết bạn điền sẽ hiển thị với người khác. Khi để riêng tư, khách chỉ thấy vai trò và vẫn có thể nhắn trên web.</small>`,
     "Lưu hồ sơ"));
@@ -19,10 +29,10 @@ export function contact(k,person,order,support){
     <div class="member-cover"><img alt="Ảnh bìa" src="/assets/noel/img/n.svg"></div>
     <div class="seller-name"><i><img alt="Ảnh đại diện" src="/assets/noel/img/n.svg"></i><div><b>${e(person.name)}</b><small>${person.channel==="dev"?"DEV":person.channel?"Admin":"Thành viên"}</small></div></div>
     ${p.bio?'<p class="bio-text">'+e(p.bio)+'</p>':""}
-    ${links.map(([title,field,base])=>p[field]?'<a class="social-row" target="_blank" rel="noopener noreferrer" href="'+base+encodeURIComponent(p[field])+'">'+title+' · @'+e(p[field])+icon("arrow-up-right")+'</a>':"").join("")}
+    ${links.map(([title,field,base])=>p[field]?'<a class="social-row" target="_blank" rel="noopener noreferrer" href="'+base+encodeURIComponent(p[field])+'">'+mark(field)+title+' · @'+e(p[field])+icon("arrow-up-right")+'</a>':"").join("")}
     ${message?'<label>Tin nhắn soạn sẵn<textarea data-copyable readonly rows="4">'+e(message)+'</textarea></label>':""}
     ${!mine&&person.channel?'<button type="button" class="primary" id="web-message">'+icon("mail")+'Nhắn riêng trên web</button>':""}
-    ${p.zalo?'<a class="zalo-link" rel="noopener noreferrer" target="_blank" href="https://zalo.me/'+encodeURIComponent(p.zalo)+'">Zalo · '+e(p.zalo)+icon("arrow-up-right")+'</a>':"<small>Chưa có số Zalo công khai.</small>"}
+    ${p.zalo?'<a class="zalo-link" rel="noopener noreferrer" target="_blank" href="https://zalo.me/'+encodeURIComponent(p.zalo)+'">'+mark("zalo")+'Zalo · '+e(p.zalo)+icon("arrow-up-right")+'</a>':"<small>Chưa có số Zalo công khai.</small>"}
     ${p.zalo&&message?'<small role="status">Bấm Zalo để sao chép lời nhắn, sau đó dán và gửi.</small>':""}</div>`);
   if(person.social)for(const cover of [true,false]){
     const img=k.$(cover?".seller-contact .member-cover img":".seller-contact .seller-name img");

@@ -1433,3 +1433,28 @@ dialog .branch-hub .branch-row{justify-content:flex-start;text-align:left;paddin
  .shelf-wrap:has(.branch-pen) .edit-shot{left:auto;right:8px;top:auto;bottom:8px}
  .shelf-wrap:has(.branch-pen) button.shelf{min-height:96px}
 }
+
+.social-field>span{display:flex;align-items:center;gap:9px;color:#222;font-weight:600}
+.social-field .network-logo,.seller-contact .network-logo{stroke:none!important;stroke-width:0;width:24px;height:24px;flex:0 0 24px}
+.seller-contact .social-row,.seller-contact .zalo-link{justify-content:flex-start;gap:10px}
+.seller-contact a svg:last-child{margin-left:auto}
+dialog:has(.social-field) form{gap:14px}
+dialog:has(.social-field) form>.primary{position:sticky;bottom:0;z-index:2;box-shadow:0 -6px 16px #fff9}
+.shop-trail{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13px;color:#656568;overflow-wrap:anywhere}
+.shop-trail button,.heading button[data-act=allGoods]{display:inline-flex;align-items:center;gap:5px;background:none;color:#545457;border:0;padding:4px 0;height:auto;min-height:35px;font-size:13px;white-space:normal;text-align:left}
+.shop-trail button:hover,.heading button[data-act=allGoods]:hover{color:#000;text-decoration:underline}
+.shop-trail b{color:#171719}
+.shop-trail svg,.heading button[data-act=allGoods] svg{width:15px;height:15px}
+.shop-step .heading{margin:10px 0 18px;flex-wrap:wrap;overflow-wrap:anywhere}
+.shop-step .heading h2{min-width:0;overflow-wrap:anywhere}
+.shop-step .quick-add{display:flex;flex-wrap:wrap;gap:8px}
+.shop-step .quick-add button{font-size:13px;padding:8px 10px}
+.shop-branches.branch-shelf{grid-template-columns:repeat(auto-fill,minmax(min(182px,100%),1fr));gap:16px}
+.shop-branches .branch-cell>button:first-child{width:100%;padding:10px!important;align-items:stretch;text-align:left;justify-content:flex-start;gap:5px;border-radius:18px;box-shadow:0 4px 14px #10142806}
+.shop-branches .branch-cell>button:first-child>i{display:grid;place-items:center;aspect-ratio:1;background:#f3f4f6;border-radius:12px;color:#565b66}
+.shop-branches .branch-cell>button:first-child>span{font-size:15px;font-weight:650;padding:5px 3px 0}
+.shop-branches .branch-cell small{color:#686868;font-size:12px;font-weight:400;padding:0 3px 4px}
+.card button.move-goods{width:calc(100% - 24px);margin:0 12px 12px;background:#f3f4f5;color:#202124;border:0;font-size:13px;padding:8px 4px}
+@media(max-width:520px){.shop-branches.branch-shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shop-step .heading button{font-size:12px}.shop-step .quick-add button{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){body:not(.still) .shop-step{animation:shop-in .18s ease-out}}
+@keyframes shop-in{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
