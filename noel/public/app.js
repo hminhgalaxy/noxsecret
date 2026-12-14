@@ -1,3 +1,5 @@
+import {workspace} from "./resume.js";
+import {recovery,leaveRecovery,checkLink,finishReset,retryLink,sent,passwordFields} from "./recovery.js";
 import {enhance,guardFiles,picking,releaseFiles,dismissChoices} from "./controls.js";
 import { startup } from "./startup.js";
 import { settingsPage,promotionList,editPromotion,promotionData,startPurchase,applyPromo,confirmData } from "./perks.js";
@@ -98,6 +100,11 @@ let s,
   mode = "login";
 let paymentTimer, paymentGeneration=0;
 const hub=makeHub({get:()=>s,api:api.api,modal,close,go,btn,e,icon,money,date,form,input,toast,err,labels});
+const work=workspace({kit,hub,dialog,place:()=>({filters,cat,pg,query,tab,slide}),
+  apply:v=>{
+    filters=v?.filters||{};cat=v?.cat||"";pg=v?.pg||1;query=v?.query||"";
+    tab=["orders","deposits","ledger","audit"].includes(v?.tab)?v.tab:"orders";slide=[0,1,2].includes(v?.slide)?v.slide:0;
+  }});
 const support=createSupport({api:api.api,state:()=>s,login:()=>login("login"),icon,e});
 const empty = (t) => `<p class="empty">${t || "Chưa có dữ liệu."}</p>`;
 function toast(t) {
@@ -458,6 +465,7 @@ function render() {
   api.endWidget();
   clearTimeout(paymentTimer);
   const generation=++paymentGeneration;
+  if(page==="reset" && current()[0]!=="reset")leaveRecovery();
   [page, selected] = current();
   document.body.classList.toggle("payment-mode",page === "payment" && !!me);
   document.title =
@@ -493,9 +501,12 @@ function render() {
       case "news":
         body = news();
         break;
+      case "reset":
+        mode=page;
+        body=recovery(kit(),brand);
+        break;
       case "login":
       case "register":
-      case "reset":
         mode = page;
         body = me && !demo ? profile() : accountPage(mode, kit(), brand);
         break;
@@ -569,7 +580,8 @@ function render() {
   support.update();
   winter().catch(()=>{});
   if (page === "payment" && me && !s.offline) watchPayment(generation,s.deposits.find(d=>d.id===selected && d.uid===me.uid));
-  if (authRoutes.includes(page) && $("#captcha") && !s.offline && !demo && !me)
+  if(page==="reset" && !s.loading)checkLink(api,render);
+  if (authRoutes.includes(page) && $("#captcha") && !s.offline && !demo && (!me||page==="reset"))
     api.widget(page, (credential) => run(() => authorize({ credential }), $("#identity-button")), err).catch(err);
 }
 function watchPayment(generation,d) {
@@ -662,6 +674,7 @@ async function change(op, b = {}) {
   }
   close();
   render();
+  work.save();
   return result;
 }
 function login(m) {
@@ -681,8 +694,11 @@ async function authorize(b) {
     set(data);
     close();
     go(afterLogin || "home",true);
+    await work.start().catch(()=>{});
     afterLogin = "";
     toast("Đăng nhập thành công.");
+  } else if(mode==="reset"){
+    sent(b.email);render();window.scrollTo(0,0);
   } else {
     close();
     go("login");
@@ -879,24 +895,14 @@ async function click(el) {
     case "register":
     case "reset":
       return login(a);
+    case "reset-again":leaveRecovery();render();return;
+    case "retry-link":retryLink();render();return;
     case "password":
-      modal(
-        "Đổi mật khẩu",
-        form(
-          "password",
-          input("old", "Mật khẩu cũ", "", "type=password required") +
-            input(
-              "password",
-              "Mật khẩu mới",
-              "",
-              "type=password minlength=8 required",
-            ),
-          "Lưu mật khẩu",
-        ),
-      );
+      modal("Đổi mật khẩu",form("password",passwordFields(kit(),true),"Lưu mật khẩu mới"));
       break;
     case "logout":
       await api.api("logout");
+      work.stop();
       location.replace("/noel");
       break;
     case "amount":
@@ -1002,8 +1008,16 @@ async function submit(f) {
     case "auth":
       if (!demo) await authorize(b);
       break;
+    case "finish-reset":
     case "password":
+      if(b.password!==b.confirm)throw Error("Hai mật khẩu chưa khớp.");
+      if(op==="finish-reset")return finishReset(api,b,()=>{
+        if(me && !localStorage.getItem("nx-signed")){work.stop();location.replace("/noel/login");return;}
+        render();
+      });
+      if(b.old===b.password)throw Error("Chọn mật khẩu khác mật khẩu hiện tại.");
       await api.password(b);
+      work.stop();
       close();
       location.replace("/noel");
       break;
@@ -1046,7 +1060,7 @@ async function run(fn, el) {
   }
 }
 window.addEventListener("storage", (e) => {
-  if (e.key === "nx-signed" && !e.newValue) location.reload();
+  if (e.key === "nx-signed" && !e.newValue) {work.stop();location.reload();}
 });
 window.addEventListener("pagehide", () => {
   if ($("#secret")||$(".delivered")) close();
@@ -1129,6 +1143,7 @@ try {
       if(field&&typed!=null){field.value=typed;if(focus)field.focus();}
     }
   }
+  if(me)await work.start().catch(()=>{});
 } catch (ex) {
   $("main").innerHTML = empty(
     'Cửa hàng tạm thời chưa sẵn sàng. Vui lòng chưa chuyển tiền. <a href="/noel">Thử lại</a> · <a href="/">Về trang chính</a>',

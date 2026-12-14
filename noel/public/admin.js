@@ -65,7 +65,7 @@ document.addEventListener("change", event => {
         const bytes = new Uint8Array(raw.length);
         for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
         draft.file = new Blob([bytes],{type:file.type});
-        if (drafts.get(box) === draft) preview(box,data,file.name);
+        if (drafts.get(box) === draft) preview(box,data,file.name); box.dispatchEvent(new Event("draftchange",{bubbles:true}));
         resolve();
       } catch { failed(); }
     };
@@ -355,6 +355,7 @@ export function adminPage({
     )}</div><section class="panel stack">${tools}${out || empty()}</section>`;
 }
 function draw({ $, btn, e }) {
+  queueMicrotask(()=>document.querySelector("#gallery")?.dispatchEvent(new Event("draftchange",{bubbles:true})));
   $("#gallery").innerHTML = images
     .map((x, i) =>
       row(
@@ -699,3 +700,35 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
   toast(result.review ? "Lệnh cần kiểm tra. Chưa cộng tiền." : "Đã cập nhật.");
 }
 
+
+export function adminPlace(value) {
+  if (value && ["categories","users","items","posts","content","settings","orders","deposits","audit"].includes(value.section)) {
+    section=value.section;
+    filter=["pending","approved","review","rejected"].includes(value.filter)?value.filter:"";
+  }
+  return {section,filter};
+}
+export function inventoryDraft(form) {
+  const files={};
+  for(const box of form.querySelectorAll(".local-photo")){
+    const d=drafts.get(box);
+    if(d && (d.file || d.url!==undefined)) files[box.dataset.photo]={file:d.file,url:d.url};
+  }
+  return {files,images:form.dataset.op==="item"?[...images]:[]};
+}
+export function restoreInventory(form, draft, kit) {
+  if(form.dataset.op==="item" && Array.isArray(draft.images)){
+    images=draft.images.filter(x=>typeof x==="string" && (/^\/media\/[a-f0-9-]{36}\.webp$/.test(x)||images.includes(x))).slice(0,10);
+    draw(kit);
+  }
+  for(const box of form.querySelectorAll(".local-photo")){
+    const d=draft.files?.[box.dataset.photo];
+    if(!d)continue;
+    if(!d.file && d.url===""){ drafts.set(box,d);preview(box,"","Ảnh sẽ được gỡ khi lưu.");continue; }
+    if(!(d.file instanceof Blob))continue;
+    drafts.set(box,d);
+    const reader=new FileReader();
+    reader.onload=()=>{if(drafts.get(box)===d)preview(box,reader.result,"Ảnh trong bản nháp");};
+    reader.readAsDataURL(d.file);
+  }
+}

@@ -1255,3 +1255,17 @@ input[type="file"]::file-selector-button {
 .local-photo [hidden],.local-photo [role=status]:empty{display:none!important}
 .local-photo .row{flex-wrap:wrap}
 .local-photo [data-clear]{background:transparent}
+
+.auth-page.nx-recovery{max-width:860px;overflow:hidden;border-radius:26px}
+.nx-recovery .auth-contents{gap:20px}
+.nx-recovery h2{letter-spacing:-.04em;line-height:1.24}
+.nx-recovery p,.nx-mail-note{font-size:.91rem;line-height:1.65;color:#575757;overflow-wrap:anywhere;margin:10px 0 0}
+.nx-key{display:grid;place-items:center;width:54px;height:54px;border:1px solid #ddd;border-radius:18px;background:linear-gradient(150deg,#fff,#efefef);box-shadow:0 4px 10px #00000008}
+.nx-key svg{width:26px;height:26px}
+.nx-mail-note{padding:14px 16px;background:#f5f5f5;border-radius:14px;margin:0}
+.nx-recovery .auth-note{font-size:14px;font-weight:600;text-align:center}
+.nx-recovery .primary{min-height:50px}
+.pw-hint,.pw-match{line-height:1.6;color:#555}
+.pw-match:empty{display:none}
+dialog .secret-field button[data-act=reveal]{position:absolute;right:4px;bottom:4px;background:transparent;border:none;min-height:38px}
+@media(max-width:640px){.auth-page.nx-recovery .auth-contents{padding:20px 18px 24px;gap:16px}.nx-recovery .nx-key{width:44px;height:44px;border-radius:14px}.nx-recovery form input{font-size:16px}}

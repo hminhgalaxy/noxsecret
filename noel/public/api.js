@@ -41,6 +41,7 @@ async function initialize() {
   await Promise.all(["app","auth"].map(name=>script("https://www.gstatic.com/firebasejs/11.10.0/firebase-"+name+"-compat.js")));
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   auth = firebase.auth();
+  auth.languageCode="vi";
   await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
   await new Promise((resolve, reject) => {
     const unsubscribe = auth.onAuthStateChanged(() => {
@@ -388,5 +389,18 @@ export async function password(b) {
     await auth.signOut();
   } catch {
     throw Error("Không đổi được mật khẩu. Hãy kiểm tra mật khẩu hiện tại.");
+  }
+}
+
+export async function resetAction(code,password){
+  try {
+    await connect();
+    if(!password)return await auth.verifyPasswordResetCode(code);
+    await auth.confirmPasswordReset(code,password);
+    localStorage.removeItem("nx-signed");
+    await auth.signOut().catch(()=>{});
+  } catch(e) {
+    const invalid=["auth/expired-action-code","auth/invalid-action-code","auth/user-disabled","auth/user-not-found"].includes(e.code);
+    throw Object.assign(Error(e.code==="auth/weak-password"?"Hãy dùng mật khẩu mạnh hơn.":"Chưa đổi được mật khẩu. Hãy thử lại."),{invalid});
   }
 }

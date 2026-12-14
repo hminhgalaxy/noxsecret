@@ -177,7 +177,7 @@ async function handle(req, res) {
             firebaseConfig.apiKey,
           {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", "X-Firebase-Locale":"vi" },
             body: JSON.stringify({
               email: b.email,
               password: b.password,
@@ -192,12 +192,13 @@ async function handle(req, res) {
         );
         const created = await response.json();
         await auth.updateUser(created.localId, { displayName: b.name.trim() });
+        if(await require("./mail.cjs").deliver(auth,b.email.trim(),true,app.origin))return json({});
         const mail = await fetch(
           "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" +
             firebaseConfig.apiKey,
           {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", "X-Firebase-Locale":"vi" },
             body: JSON.stringify({
               requestType: "VERIFY_EMAIL",
               idToken: created.idToken,
@@ -219,12 +220,14 @@ async function handle(req, res) {
             b.email.includes("@"),
         );
         limit("mail:" + b.email.toLowerCase(), 3);
+        b.email=b.email.trim();
+        if(await require("./mail.cjs").deliver(auth,b.email,false,app.origin))return json({});
         let r = await fetch(
           "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" +
             firebaseConfig.apiKey,
           {
             method: "POST",
-            headers: { "content-type": "application/json" },
+            headers: { "content-type": "application/json", "X-Firebase-Locale":"vi" },
             body: JSON.stringify({
               email: b.email,
               requestType: "PASSWORD_RESET",
