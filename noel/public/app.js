@@ -497,7 +497,7 @@ function render() {
   winter().catch(()=>{});
   if (page === "payment" && me && !s.offline) watchPayment(generation,s.deposits.find(d=>d.id===selected && d.uid===me.uid));
   if (["login", "register", "reset"].includes(page) && !s.offline && !demo && !me)
-    api.widget(page, (credential) => run(() => authorize({ credential }), $("#google")), err).catch(err);
+    api.widget(page, (credential) => run(() => authorize({ credential }), $("#identity-button")), err).catch(err);
 }
 function watchPayment(generation,d) {
   if (!d) return;

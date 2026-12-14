@@ -132,7 +132,7 @@ export async function init() {
   }));
 }
 let widgetVersion = 0,
-  googleReady = false,
+  identityService,
   googleCallback = null,
   resizeObserver,
   fallbackTimer;
@@ -201,7 +201,7 @@ export async function widget(mode, onGoogle, onError) {
       retry(status, "Tải lại xác minh", verify);
     }
   }
-  const box = document.querySelector("#google"),
+  const box = document.querySelector("#identity-button"),
     slot = document.querySelector("#google-state");
   async function googleButton() {
     if (!active() || !box) return;
@@ -215,13 +215,14 @@ export async function widget(mode, onGoogle, onError) {
       googleCallback = (r) => {
         if (active() && r.credential) onGoogle(r.credential).catch(onError);
       };
-      if (!googleReady) {
-        google.accounts.id.initialize({
+      if (!identityService) {
+        const service=window.google.accounts.id;
+        service.initialize({
           client_id: GOOGLE_CLIENT_ID,
           auto_select: false,
           callback: (r) => googleCallback?.(r),
         });
-        googleReady = true;
+        identityService = service;
       }
       let lastWidth = 0;
       function paint() {
@@ -232,7 +233,7 @@ export async function widget(mode, onGoogle, onError) {
         if (!active() || width < 170 || width === lastWidth) return;
         lastWidth = width;
         box.replaceChildren();
-        google.accounts.id.renderButton(box, {
+        identityService.renderButton(box, {
           theme: "outline",
           size: "large",
           shape: "pill",

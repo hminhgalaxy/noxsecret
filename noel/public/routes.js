@@ -81,7 +81,7 @@ export function accountPage(m, { form, input, icon }, brand) {
     '<div class="verify-box"><div id="captcha"></div><div id="verify-state" role="status"><i class="spinner"></i> Đang tải xác minh…</div></div>';
   return `<section class="auth-page panel"><aside class="winter"><div class="scene"></div>${brand()}</aside>
   <div class="stack auth-contents">${tabs}<h2>${heading}</h2>
-  ${sign ? '<div class="google-wrap"><div id="google"></div><div id="google-state" role="status"><i class="spinner"></i> Đang tải Google…</div></div><div class="auth-divider">hoặc dùng email</div>' : ""}
+  ${sign ? '<div class="google-wrap"><div id="identity-button"></div><div id="google-state" role="status"><i class="spinner"></i> Đang tải Google…</div></div><div class="auth-divider">hoặc dùng email</div>' : ""}
   ${form("auth", fields, sign ? "Đăng nhập" : up ? "Đăng ký" : "Gửi liên kết đặt lại")}
   ${sign ? '<small class="auth-note">Chưa có tài khoản? <a href="/noel/register">Đăng ký</a></small>' : '<a class="auth-note" href="/noel/login">Quay lại đăng nhập</a>'}
   </div></section>`;
