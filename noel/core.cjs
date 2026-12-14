@@ -10,7 +10,7 @@ function check(value, message = "Dữ liệu không hợp lệ.", status) {
 const discounts = require("./discounts.cjs")(check);
 function quote(s,ctx,b,now=Date.now()){
   const p=s.items.find(x=>x.id===b.id);
-  check(p && p.status==="sale" && publicItem(s,p) && s.vault["@"+p.id],"Sản phẩm không còn bán.",409);
+  check(p && p.status==="sale" && publicItem(s,p) && remaining(s,p)>0,"Sản phẩm không còn bán.",409);
   const u=s.users.find(x=>x.uid===ctx.uid);
   check(u && !u.blocked,"Không thể áp dụng mã cho tài khoản này.",403);
   return discounts.quote(s,ctx,p,b.code,now);
@@ -136,6 +136,9 @@ function socialData(value){
   return data;
 }
 function remaining(s,p) {
+  return Math.max(0,physical(s,p)-(p.reserved||0));
+}
+function physical(s,p) {
   return p.status!=="sold" && s.vault["@"+p.id] ? 1+(s.extraStock?.["@"+p.id]?.length||0):0;
 }
 function view(s, context = {}, now = Date.now()) {
@@ -164,7 +167,9 @@ function view(s, context = {}, now = Date.now()) {
       (c) => admin || !c.hidden,
     ).map(c=>({...c,name:titleCase(c.name||c.id||"Danh mục"),links:(c.links||[]).filter(id=>s.categories.some(t=>t.id===id&&(admin||!t.hidden))),mine:!!uid&&s.categoryCreators?.["@"+c.id]===uid,seller:seller(s.categoryCreators?.["@"+c.id])})),
     items: s.items.filter(p => admin || publicItem(s,p) || (context.editor && sellerId(p)===uid)).map(p=>({
-      ...p,name:titleCase(p.name||p.id||"Sản phẩm"), seller:seller(sellerId(p)),mine:!!uid && sellerId(p)===uid, stock:remaining(s,p), sales:counts.get(p.id)||0
+      ...Object.fromEntries(Object.entries(p).filter(([k])=>k!=="reserved")),
+      ...(admin||context.editor&&sellerId(p)===uid?{capacity:physical(s,p)}:{}),
+      name:titleCase(p.name||p.id||"Sản phẩm"), seller:seller(sellerId(p)),mine:!!uid && sellerId(p)===uid, stock:remaining(s,p), sales:counts.get(p.id)||0
     })),
     deposits: s.deposits
       .filter(own)
@@ -182,7 +187,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   const { uid, admin, seal, open } = ctx,
     user = s.users.find((a) => a.uid === uid);
   check(user, "Vui lòng đăng nhập.", 401);
-  const contentOps = ["item","category","import","editPhoto"];
+  const contentOps = ["item","category","import","editPhoto","stock","fulfillment"];
   const dev = () =>
     check(
       admin || (ctx.editor && contentOps.includes(op)),
@@ -254,15 +259,15 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     p = s.items.find((a) => a.id === id);
   function saveItem(x, insert) {
     const creating=insert||!x.id;
-    check(admin || creating,"Admin chỉ được thêm hàng mới.",403);
     let code = creating ? unique("SP",k=>s.items.some(item=>item.id===k)||s.orders.some(o=>o.item===k)) : str(x.id,32,true);
     check(
       /^[A-Za-z0-9-]+$/.test(code),
       "Mã hàng chỉ gồm chữ, số và dấu gạch ngang.",
     );
+    check(admin || creating || (ctx.editor && s.creators?.["@"+code]===uid),"Chỉ được sửa sản phẩm do mình đăng.",403);
     const old = s.items.find((a) => a.id === code);
     check(creating || old,"Không tìm thấy sản phẩm.",404);
-    check(old?.status !== "sold" || (old.digital && old.batch), "Hàng đã bán không thể thay đổi.");
+    check(old?.status !== "sold" || old.batch, "Hàng đã bán không thể thay đổi.");
     const category=s.categories.find(c=>c.id===x.cat);
     const section=str(x.group??old?.group,48);
     check(!section||category?.groups?.includes(section),"Mảng này không còn trong danh mục.");
@@ -280,7 +285,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       level: x.digital===true?1:integer(x.level||old?.level||1, 1, 99999),
       sea: x.digital===true?1:integer(x.sea||old?.sea||1, 1, 3),
       status: str(x.status),
-      featured: admin && x.featured === true,
+      featured: admin ? x.featured === true : !!old?.featured,
       created: old?.created || now,
     };
     check(
@@ -297,7 +302,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       if(payload){
         const units=payload.split(/^---[ \t]*\r?$/m).map(t=>t.trim());
         check(units.length<=100 && units.every(t=>t && t.length<=16000),"Mỗi phần giao cần có nội dung, tối đa 16.000 ký tự và 100 phần/lần.");
-        check(remaining(s,{...v,status:"sale"})+units.length<=500,"Kho tối đa 500 phần cho một sản phẩm.");
+        check(physical(s,{...v,status:"sale"})+units.length<=500,"Kho tối đa 500 phần cho một sản phẩm.");
         const bucket="@"+code;
         s.extraStock??={};
         const queue=s.extraStock[bucket]??=[];
@@ -396,7 +401,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     }
     case "buy": {
       check(
-        p && p.status === "sale" && publicItem(s, p) && s.vault["@" + id],
+        p && p.status === "sale" && publicItem(s, p) && remaining(s,p)>0,
         "Tài khoản không còn bán.",
         409,
       );
@@ -428,7 +433,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       s.orders.unshift({
         uid,
         id: order, sku,
-        item: p.id, digital:!!p.digital,
+        item: p.id, category:p.cat, digital:!!p.digital,
         name: p.name,
         price: total,
         ...(offer ? {originalPrice:p.price,discount:offer.discount,coupon:offer.code} : {}),
@@ -470,6 +475,21 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     case "block":
       target(id).blocked = b.blocked === true;
       break;
+    case "stock": {
+      check(p && (admin || (ctx.editor && s.creators?.["@"+id]===uid)),"Bạn không quản lý sản phẩm này.",403);
+      const max=physical(s,p);
+      check(max===b.capacity && remaining(s,p)===b.previous,"Kho vừa thay đổi. Tải lại trước khi lưu.",409);
+      check(Number.isSafeInteger(b.quantity)&&b.quantity>=0&&b.quantity<=max,"Chỉ được mở bán tối đa "+max+" phần. Nhập thêm hàng để tăng kho.");
+      p.reserved=max-b.quantity;
+      break;
+    }
+    case "fulfillment": {
+      check(o && (admin || (ctx.editor && s.orderCreators?.[id]===uid)),"Bạn không quản lý đơn này.",403);
+      check(o.status==="paid" && (o.progress||"")===b.previous,"Đơn đã thay đổi. Hãy tải lại.",409);
+      check(["Đã tiếp nhận","Đang xử lý","Cần liên hệ","Hoàn tất"].includes(b.progress));
+      o.progress=b.progress;o.progressAt=now;
+      break;
+    }
     case "editPhoto": {
       const cat=b.kind==="category";
       check(cat||b.kind==="item");

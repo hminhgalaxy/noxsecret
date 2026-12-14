@@ -1,5 +1,6 @@
 import {adjust} from "./adjust.js";
 import {ask,enhance} from "./controls.js";
+let categoryFilter="";
 let archivedOnly = false, oldLogs = false;
 let section = "deposits",
   filter = "",
@@ -163,6 +164,11 @@ export function adminPage({
   const name = (id) => e(s.users.find((u) => u.uid === id)?.email || id);
   let out = "",
     tools = "";
+  const itemCats=new Map(s.items.map(p=>[p.id,p.cat]));
+  if(!s.categories.some(c=>c.id===categoryFilter))categoryFilter="";
+  const matches=o=>!categoryFilter||(o.category||itemCats.get(o.item))===categoryFilter;
+  const byCategory='<div class="chips">'+[{id:"",name:"Tất cả"},...s.categories].map(c=>btn("scopeCat:"+c.id,e(c.name),categoryFilter===c.id?"chosen":"")).join("")+'</div>';
+  const progress=o=>btn("fulfillment:"+o.id,e(o.progress||"Cập nhật đơn"),"","pencil");
   switch (section) {
     case "deposits": {
       const removed = new Set(s.archive?.deposits || []);
@@ -242,10 +248,10 @@ export function adminPage({
         .join("");
       break;
     case "soldByMe":
-      out=(s.soldByMe||[]).map(o=>row(e(o.name)+" · "+money(o.price),e(o.id)+" · "+e(o.sku)+" · "+date(o.at)+" · "+status[o.status],o.status==="paid"?btn("delivery:"+o.id,"Xem nội dung"):"")).join("");
+      tools=byCategory;out=(s.soldByMe||[]).filter(matches).map(o=>row(e(o.name)+" · "+money(o.price),e(o.id)+" · "+e(o.sku)+" · "+date(o.at)+" · "+status[o.status],o.status==="paid"?progress(o)+btn("delivery:"+o.id,"Xem nội dung"):"")).join("");
       break;
     case "orders":
-      out = s.orders
+      tools=byCategory;out = s.orders.filter(matches)
         .map((o) =>
           row(
             e(o.name) + " · " + money(o.price),
@@ -259,7 +265,7 @@ export function adminPage({
               " " +
               e(o.reason),
             o.status === "paid"
-              ? (o.mine || o.uid===s.me.uid ? btn("delivery:" + o.id, "Bàn giao"):"") +
+              ? progress(o)+(o.mine || o.uid===s.me.uid ? btn("delivery:" + o.id, "Bàn giao"):"") +
                   btn("refund:" + o.id, "Hoàn tiền")
               : "",
           ),
@@ -273,8 +279,8 @@ export function adminPage({
           row(
             e(c.name),
             e(c.id) + (c.hidden ? " · Ẩn" : "")+" · "+((c.groups?.length||0)+(c.links?.length||0))+" mảng",
-            s.admin && !demo ? btn("category:" + c.id, "Sửa") +
-              btn("removeCategory:" + c.id, "Xóa") : "",
+            btn("manageCat:"+c.id,"Sản phẩm")+btn("catOrders:"+c.id,"Đơn hàng")+(s.admin && !demo ? btn("category:" + c.id, "Sửa") +
+              btn("removeCategory:" + c.id, "Xóa") : ""),
           ),
         )
         .join("");
@@ -283,14 +289,15 @@ export function adminPage({
       tools = demo
         ? "<small>Kho mẫu chỉ để xem. Dùng bản máy chủ để nhập và quản lý thông tin bàn giao.</small>"
         : `<div class="row">${btn("item", "Thêm acc", "primary", "plus")}${btn("goods","Thêm dịch vụ số")}${btn("csv", "Nhập CSV")}<a href="/assets/noel/template.csv" download>Tải mẫu CSV</a></div>`;
-      out = s.items
+      tools+=byCategory;out = s.items.filter(p=>!categoryFilter||p.cat===categoryFilter)
         .map((p) =>
           row(
             e(p.name) + " · " + money(p.price),
             p.id + (p.group?" · "+e(p.group):"")+" · " + status[p.status] + " · " + (p.stock ? "Còn "+p.stock : "Hết hàng") + " · "+p.sales+" đơn",
-            (p.mine&&p.stock?btn("inventory:"+p.id,"Kho riêng","","lock-keyhole"):"")+
-            (!s.admin || (p.status==="sold"&&!p.batch) || demo ? "" :
-              btn("item:"+p.id,p.mine?"Sửa / Nhập kho":"Sửa thông tin")+(p.status==="sold"?"":btn("removeItem:"+p.id,"Xóa"))),
+            ((s.admin||p.mine)&&p.capacity?btn("stock:"+p.id,"Tồn kho","","package"):"")+
+            (p.mine&&p.capacity?btn("inventory:"+p.id,"Kho riêng","","lock-keyhole"):"")+
+            (!(s.admin||p.mine) || (p.status==="sold"&&!p.batch) || demo ? "" :
+              btn("item:"+p.id,p.mine?"Sửa / Nhập kho":"Sửa thông tin")+(!s.admin||p.status==="sold"?"":btn("removeItem:"+p.id,"Xóa"))),
           ),
         )
         .join("");
@@ -456,6 +463,27 @@ export async function adminClick(a, v, el, k) {
     case "reload":
       location.reload();
       return;
+    case "manageCat":case "catOrders":categoryFilter=v;section=a==="manageCat"?"items":s.admin?"orders":"soldByMe";render();return;
+    case "scopeCat":categoryFilter=v;render();return;
+    case "stock":{
+      const p=s.items.find(t=>t.id===v);
+      if(!p||!(s.admin||p.mine))return;
+      modal("Chỉnh tồn kho",form("stock",hidden(v,e)+
+        '<b>'+e(p.name)+'</b><small>Trong kho: '+p.capacity+' · Đang mở bán: '+p.stock+'</small>'+
+        '<input type="hidden" name="previous" value="'+p.stock+'"><input type="hidden" name="capacity" value="'+p.capacity+'">'+
+        input("quantity","Số lượng mở bán",p.stock,'type="number" required min="0" step="1" max="'+p.capacity+'" inputmode="numeric"')+
+        '<small>Đặt 0 để báo hết hàng. Phần còn lại vẫn nằm trong kho. Muốn tăng vượt mức này, người đăng cần nhập thêm hàng.</small>',"Lưu tồn kho"));
+      return;
+    }
+    case "fulfillment":{
+      const o=[...s.orders,...(s.soldByMe||[])].find(t=>t.id===v);
+      if(!o||!(s.admin||o.mine))return;
+      modal("Cập nhật đơn",form("fulfillment",hidden(v,e)+'<b>'+e(o.name)+'</b><small>'+e(o.id)+' · '+money(o.price)+'</small>'+
+        '<input type="hidden" name="previous" value="'+e(o.progress||"")+'">'+
+        select("progress","Tiến độ",["Đã tiếp nhận","Đang xử lý","Cần liên hệ","Hoàn tất"].map(t=>[t,t]),o.progress)+
+        '<small>Khách sẽ thấy tiến độ trong Đơn mua. Số tiền và nội dung bàn giao không đổi.</small>',"Lưu tiến độ"));
+      return;
+    }
     case "section":
       section = v;
       render();
@@ -527,8 +555,8 @@ export async function adminClick(a, v, el, k) {
     }
     case "goods":
     case "item": {
-      if(v && !s.admin)return;
       const p = s.items.find((p) => p.id === v) || {};
+      if(v&&!s.admin&&!p.mine)return;
       const digital=a==="goods"||!!p.digital;
       if(!s.categories.length){toast("Tạo danh mục trước khi đăng sản phẩm.");return;}
       images = [...(p.images || [])];
@@ -675,6 +703,7 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
     if (k in b) b[k] = Number(b[k]);
   for (let k of ["incoming", "maintenance", "hidden", "late", "featured"])
     b[k] = b[k] === "on";
+  if(op==="stock")for(const key of ["quantity","capacity","previous"])b[key]=Number(b[key]);
   if (op === "role") {
     b.grant = b.role === "give";
     if(!await ask((b.grant?"Cấp quyền Admin cho ":"Thu hồi quyền Admin của ")+b.email.trim()+"?"))return;

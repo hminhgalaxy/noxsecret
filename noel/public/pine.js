@@ -107,13 +107,9 @@ export function create(host) {
       }
     }
     const mobile = w < 690 && !host.closest(".auth-page");
-    g.save();
-    g.translate(x0, mobile ? 284 : 360);
-    g.scale(1, 0.15);
-    halo(g, 0, 0, 186, "#363067c9");
-    g.restore();
     tree.scale.setScalar(Math.min(mobile ? 0.68 : 1, w/290));
-    tree.position.y = mobile ? 26 : 0;
+    // Align the projected foot with the same snowbank on every viewport.
+    tree.position.y = 167*tree.scale.x-166;
     tree.rotation.y = 0.14 * Math.sin(t / 4400) + tilt * 0.62;
     tree.updateMatrixWorld();
     function at(r, y, a) {
@@ -121,6 +117,15 @@ export function create(host) {
     }
     const size = tree.scale.x;
     const [cx,base]=at(0,-167,0),topY=at(0,-78,0)[1];
+    g.save();
+    g.translate(cx,base);
+    g.scale(size,size);
+    const drift=g.createLinearGradient(0,-24,0,35);
+    drift.addColorStop(0,"#f2f7ff");drift.addColorStop(1,"#c9dcff00");
+    g.beginPath();g.moveTo(-265,42);
+    g.bezierCurveTo(-120,-36,90,-38,265,42);
+    g.closePath();g.fillStyle=drift;g.fill();
+    g.scale(1,.14);halo(g,0,-25,155,"#253363a6");g.restore();
     const bark=g.createLinearGradient(cx-16*size,0,cx+16*size,0);
     ["#452237","#b97044","#63302b"].forEach((c,i)=>bark.addColorStop(i/2,c));
     g.fillStyle=bark;g.fillRect(cx-16*size,topY,32*size,base-topY);
@@ -129,7 +134,12 @@ export function create(host) {
       const x=cx+i*6*size;
       poly(g,[[x,topY],[x+size,topY],[x+i*size,base-3*size]],"#4a211c66");
     }
-    g.beginPath();g.ellipse(cx,base,26*size,4*size,0,0,tau);g.fillStyle="#eaf6ff";g.fill();
+    g.save();g.translate(cx,base);g.scale(size,size);
+    g.beginPath();g.moveTo(-46,4);g.quadraticCurveTo(-22,-14,0,-5);
+    g.quadraticCurveTo(21,-11,45,5);g.quadraticCurveTo(0,14,-46,4);
+    const bank=g.createLinearGradient(0,-8,0,10);
+    bank.addColorStop(0,"#fff");bank.addColorStop(1,"#c7d7f8");
+    g.fillStyle=bank;g.fill();g.restore();
     for (let layer = 0; layer < 7; layer++) {
       const y = -102 + layer * 31.5,
         r = 132 - 14.8 * layer,

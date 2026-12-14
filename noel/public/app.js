@@ -79,7 +79,7 @@ const labels = {
   post: "Bài viết",
   removePost: "Xóa bài viết",
   content: "Nội dung",
-  editPhoto:"Sửa ảnh", upload: "Tải ảnh",
+  stock:"Chỉnh tồn kho",fulfillment:"Cập nhật đơn",editPhoto:"Sửa ảnh", upload: "Tải ảnh",
 };
 const accountRoutes=["wallet","profile","orders","dev","payment","promos"];
 const authRoutes=["register","login","reset"];
@@ -268,7 +268,7 @@ function photoTool(row,kind){
   return s.admin||s.editor&&row.mine?btn((kind==="category"?"catpic:":"itempic:")+row.id,'<span class="sr">Chỉnh ảnh</span>',"edit-shot","camera"):"";
 }
 function card(p) {
-  return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}<div class="line price">${p.status === "sold" ? "Hết hàng" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
+  return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}<div class="line price">${!p.stock ? "Hết hàng" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
@@ -338,7 +338,7 @@ function help() {
 function details(p) {
   if (!p) return empty("Không tìm thấy sản phẩm.");
   return `<a href="#shop">Cửa hàng / #${p.id}</a><section class="split panel"><div>${p.images.length ? `<img class="big" src="${e(p.images[0])}" alt="${e(p.name)}">` : '<div class="no-photo">' + symbol(p) + "<p>Chưa có ảnh sản phẩm</p></div>"}<div class="row">${p.images.map((x, i) => btn("photo:" + i, `<img src="${e(x)}" alt="Ảnh ${i + 1}">`, "thumb")).join("")}</div></div>
- <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
+ <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${s.admin||s.editor&&p.mine?'<div class="row">'+(p.capacity?btn("stock:"+p.id,"Chỉnh tồn kho","","package"):"")+(p.status!=="sold"||p.batch?btn("item:"+p.id,"Sửa sản phẩm","","pencil"):"")+"</div>":""}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
    {
      Level: p.level,
      Sea: p.sea,
@@ -353,7 +353,7 @@ function details(p) {
    .map(([k, v]) => `<span>${k} · <b>${e(v || "—")}</b></span>`)
    .join(
      "",
-   )}</div><p>${e(p.description)}</p><p>Bàn giao và bảo hành · ${e(p.warranty || "Chưa có thông tin.")}</p>${p.status === "sold" ? "<b>Hết hàng</b>" : btn("buy:" + p.id, "Mua ngay", "primary", "shopping-cart")}</div></section>`;
+   )}</div><p>${e(p.description)}</p><p>Bàn giao và bảo hành · ${e(p.warranty || "Chưa có thông tin.")}</p>${!p.stock || p.status!=="sale" ? "<b>Hết hàng</b>" : btn("buy:" + p.id, "Mua ngay", "primary", "shopping-cart")}</div></section>`;
 }
 function wallet() {
   let active = s.deposits.filter(
@@ -464,7 +464,7 @@ function history() {
       .map((x) => {
         if (tab === "deposits") return depositRow(x);
         if (tab === "orders")
-          return `<div class="line record order-row"><span><b>${e(x.name)}</b> · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small data-copyable>Đơn ${e(x.id)}${x.sku?" · Mã hàng "+e(x.sku):""}</small><small>${date(x.at)} · ${status[x.status]} ${e(x.reason?api.friendly(x.reason):"")}</small></span>${x.status==="paid"?'<div class="row">'+btn("delivery:"+x.id,"Xem nội dung","primary")+btn("download:"+x.id,"Tải TXT","","download")+btn("letter:"+x.id,"Liên hệ","","mail")+'</div>':""}</div>`;
+          return `<div class="line record order-row"><span><b>${e(x.name)}</b> · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small data-copyable>Đơn ${e(x.id)}${x.sku?" · Mã hàng "+e(x.sku):""}</small><small>${date(x.at)} · ${status[x.status]}${x.status==="paid"&&x.progress?" · "+e(x.progress)+" · "+date(x.progressAt):""} ${e(x.reason?api.friendly(x.reason):"")}</small></span>${x.status==="paid"?'<div class="row">'+btn("delivery:"+x.id,"Xem nội dung","primary")+btn("download:"+x.id,"Tải TXT","","download")+btn("letter:"+x.id,"Liên hệ","","mail")+'</div>':""}</div>`;
         return `<div class="record"><span>${e(labels[x.type || x.op] || x.op)} · ${e(x.ref || x.id)}<small>${date(x.at)} ${e(x.note && !/payos|firebase/i.test(x.note) ? x.note : "")} ${x.result === "error" ? "Không thành công" : ""}</small></span>${tab === "ledger" ? `<span>${money(x.delta)}<small>${money(x.before)} → ${money(x.after)}</small></span>` : ""}</div>`;
       })
       .join("") || empty()) +
