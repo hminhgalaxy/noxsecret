@@ -493,7 +493,8 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       check(p && (admin || (ctx.editor && s.creators?.["@"+id]===uid)),"Bạn không quản lý sản phẩm này.",403);
       const max=physical(s,p);
       check(max===b.capacity && remaining(s,p)===b.previous,"Kho vừa thay đổi. Tải lại trước khi lưu.",409);
-      check(Number.isSafeInteger(b.quantity)&&b.quantity>=0&&b.quantity<=max,"Chỉ được mở bán tối đa "+max+" phần. Nhập thêm hàng để tăng kho.");
+      check(Number.isSafeInteger(b.quantity)&&b.quantity>=0,"Số lượng phải là số nguyên từ 0 trở lên.");
+      check(b.quantity<=max,"Chỉ được mở bán tối đa "+max+" phần. Nhập thêm hàng để tăng kho.");
       p.reserved=max-b.quantity;
       break;
     }
@@ -512,6 +513,60 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const url=img(b.image);
       check(url && (cat?row.image||"":row.images[0]||"")===b.previous,"Ảnh đã thay đổi. Hãy tải lại.",409);
       if(cat){row.image=url;row.groupVersion=(row.groupVersion||0)+1;}else row.images.splice(0,1,url);
+      break;
+    }
+    case "branch": {
+      check(admin,"Chỉ DEV được quản lý mảng.",403);
+      const find=key=>s.categories.find(c=>c.id===key);
+      const from=find(id),to=find(b.target);
+      const fresh="Mảng đã thay đổi. Tải lại trước khi lưu.";
+      check(from&&to&&b.version===(from.groupVersion||0),fresh,409);
+      const linked=!!b.child,child=linked?find(b.child):null;
+      const previous=str(b.previous,60);
+      const index=linked?(from.links||[]).indexOf(b.child):(from.groups||[]).indexOf(previous);
+      if(linked||previous)check(index>=0&&(!linked||child&&titleCase(child.name)===previous&&(child.groupVersion||0)===b.childVersion),fresh,409);
+      const bump=c=>{c.groupVersion=(c.groupVersion||0)+1};
+      const changed=from!==to;
+      if(changed)check((to.groupVersion||0)===b.targetVersion,fresh,409);
+      const remove=b.remove===true;
+      check(!remove||(!linked&&previous&&!changed),"Không thể xóa mảng này.");
+      const name=remove?"":titleCase(str(b.name,linked?60:48,true));
+      const same=x=>x?.toLocaleLowerCase("vi-VN")===name.toLocaleLowerCase("vi-VN");
+      const image=b.image===undefined?(linked?child.image:from.groupImages?.[index])||"":img(b.image);
+      if(!remove){
+        check(!(to.groups||[]).some((g,i)=>(changed||linked||index!==i)&&same(g))&&
+          !(to.links||[]).some(k=>k!==b.child&&same(find(k)?.name)),"Nơi này đã có mảng trùng tên.");
+      }
+      const source=linked?from.links:[...(from.groups||[])];
+      const target=changed?[...((linked?to.links:to.groups)||[])]:source;
+      const max=target.length+1-(!changed&&index>=0?1:0);
+      check(max<=(linked?50:20)||remove,"Danh mục đích đã đủ mảng.");
+      const position=remove?0:integer(b.position,1,max)-1;
+      if(linked){
+        const seen=new Set();
+        function walk(c){
+          if(!c||seen.has(c.id))return;
+          check(c!==to,"Không thể di chuyển vào chính mảng này hoặc mảng con.");
+          seen.add(c.id);for(const key of c.links||[])walk(find(key));
+        }
+        walk(child);
+        check(!changed||!target.includes(child.id),"Mảng đã nằm ở đây.");
+        source.splice(index,1);target.splice(position,0,child.id);
+        to.links=target;child.name=name;child.image=image;bump(child);
+      }else{
+        const photos=c=>(c.groups||[]).map((_,i)=>c.groupImages?.[i]||"");
+        const oldPhotos=photos(from),newPhotos=changed?photos(to):oldPhotos;
+        if(index>=0){
+          source.splice(index,1);oldPhotos.splice(index,1);
+          for(const item of s.items)if(item.cat===id&&item.group===previous){
+            item.cat=to.id;item.group=name;
+          }
+        }
+        if(!remove){target.splice(position,0,name);newPhotos.splice(position,0,image)}
+        from.groups=source;from.groupImages=oldPhotos;
+        to.groups=target;to.groupImages=newPhotos;
+      }
+      bump(from);if(changed)bump(to);
       break;
     }
     case "moveItem": {
@@ -579,6 +634,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const child=s.categories.find(t=>t.id===id);
       const parents=s.categories.filter(t=>t.links?.includes(id));
       check(child&&parents.length===1&&parents[0].id===b.parent,"Hãy tách các liên kết khác trước khi xóa.",409);
+      if(b.version!==undefined)check((parents[0].groupVersion||0)===b.version&&(child.groupVersion||0)===b.childVersion,"Mảng đã thay đổi. Hãy tải lại.",409);
       check(!child.links?.length,"Tách các mảng con trước khi xóa.",409);
       const parent=parents[0];
       for(const t of s.items)if(t.cat===id){t.cat=parent.id;t.group=""}
@@ -592,7 +648,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         !s.items.some((a) => a.cat === id),
         "Hãy chuyển hết sản phẩm trước.",
       );
-      for(const c of s.categories)if(c.links)c.links=c.links.filter(x=>x!==id);
+      for(const c of s.categories)if(c.links?.includes(id)){c.links=c.links.filter(x=>x!==id);c.groupVersion=(c.groupVersion||0)+1;}
       s.categories = s.categories.filter((c) => c.id !== id);
       break;
     case "item":

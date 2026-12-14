@@ -513,6 +513,64 @@ export async function adminClick(a, v, el, k) {
       location.reload();
       return;
     case "manageCat":case "catOrders":categoryFilter=v;section=a==="manageCat"?"items":s.admin?"orders":"soldByMe";render();return;
+    case "branchHub":
+    case "branchForm":
+    case "branchDrop":{
+      if(!s.admin)return;
+      const [key,kind,n]=(v||"").split(".");
+      const c=s.categories.find(t=>t.id===key);
+      if(!c)return modal("Thêm mảng",'<div class="stack">'+s.categories.map(t=>btn("branchForm:"+t.id,e(pathName(s,t)),"","plus")).join("")+btn("category","Tạo danh mục","primary","plus")+'</div>');
+      if(a==="branchHub"){
+        const rows=(c.groups||[]).map((name,i)=>[name,c.groupImages?.[i],"g."+i]);
+        for(const id of c.links||[]){
+          const sub=s.categories.find(t=>t.id===id);
+          if(sub)rows.push([sub.name,sub.image,"c."+id]);
+        }
+        modal("Quản lý mảng",'<div class="stack branch-hub"><div class="line"><b>'+e(c.name)+'</b>'+btn("category:"+key,"Sửa danh mục","","pencil")+'</div>'+
+          btn("branchForm:"+key,"Thêm mảng","primary","plus")+
+          rows.map(([name,image,suffix])=>btn("branchForm:"+key+"."+suffix,(image?'<img alt="" src="'+e(image)+'">':"")+'<span>'+e(name)+'</span>',"branch-row","pencil")).join("")+'</div>');
+        return;
+      }
+      const child=kind==="c"?s.categories.find(t=>t.id===n):null;
+      const previous=child?child.name:kind?c.groups?.[+n]:"";
+      if(kind&&!previous)return toast("Hãy tải lại danh sách mảng.");
+      const img=child?child.image:kind?c.groupImages?.[+n]:"";
+      const version=c.groupVersion||0,childVersion=child?.groupVersion||0;
+      if(a==="branchDrop"){
+        if(!kind||!await ask("Xóa mảng “"+previous+"”? Các sản phẩm sẽ chuyển về "+c.name+" và không bị xóa."))return;
+        if(child)await change("removeBranch",{id:child.id,parent:key,version,childVersion});
+        else await change("branch",{id:key,target:key,version,previous,remove:true});
+        toast("Đã xóa mảng.");return;
+      }
+      const excluded=new Set();
+      function exclude(t){
+        if(!t||excluded.has(t.id))return;
+        excluded.add(t.id);for(const id of t.links||[])exclude(s.categories.find(x=>x.id===id));
+      }
+      exclude(child);
+      const options=s.categories.filter(t=>!excluded.has(t.id)).map(t=>[t.id,pathName(s,t)+(t.hidden?" · Ẩn":"")]);
+      const fields={id:key,previous,version,child:child?.id||"",childVersion};
+      modal(kind?"Chỉnh sửa mảng":"Thêm mảng",form("branch",
+        Object.entries(fields).map(([k,val])=>'<input type="hidden" name="'+k+'" value="'+e(val)+'">').join("")+
+        input("name","Tên mảng",previous,'required maxlength="'+(child?60:48)+'" placeholder="Tên hiển thị trong shop"')+
+        photoField("image","Ảnh mảng",img,e)+
+        select("target",kind?"Di chuyển đến":"Danh mục",options,key)+
+        '<div class="position-row"><label>Vị trí<input type="number" name="position" min="1" required inputmode="numeric"></label><small></small></div>'+
+        (kind?'<small>Khi chuyển mảng, ảnh và sản phẩm đi cùng. Người bán và giá không đổi.</small>':""),
+        kind?"Lưu thay đổi":"Tạo mảng")+
+        '<div class="line branch-nav">'+btn("branchHub:"+key,"Danh sách mảng","","chevron-left")+(kind?btn("branchDrop:"+v,"Xóa mảng","drop-branch","trash-2"):"")+'</div>');
+      const field=$('dialog [name=target]'),pos=$('dialog [name=position]');
+      field.onchange=()=>{
+        const dst=s.categories.find(t=>t.id===field.value);
+        const list=(child?dst.links:dst.groups)||[];
+        const stay=dst===c&&kind;
+        pos.max=list.length+(stay?0:1);
+        pos.value=stay?(child?list.indexOf(n):Number(n))+1:pos.max;
+        pos.closest(".position-row").querySelector("small").textContent="Từ 1 đến "+pos.max;
+        field.dataset.version=dst.groupVersion||0;
+      };
+      field.onchange();return;
+    }
     case "scopeCat":categoryFilter=v;render();return;
     case "stock":{
       const p=s.items.find(t=>t.id===v);
@@ -520,8 +578,19 @@ export async function adminClick(a, v, el, k) {
       modal("Chỉnh tồn kho",form("stock",hidden(v,e)+
         '<b>'+e(p.name)+'</b><small>Trong kho: '+p.capacity+' · Đang mở bán: '+p.stock+'</small>'+
         '<input type="hidden" name="previous" value="'+p.stock+'"><input type="hidden" name="capacity" value="'+p.capacity+'">'+
-        input("quantity","Số lượng mở bán",p.stock,'type="number" required min="0" step="1" max="'+p.capacity+'" inputmode="numeric"')+
+        '<div class="stock-step"><button type="button" aria-label="Giảm một">−</button><label>Số lượng mở bán<input type="number" required name="quantity" min="0" step="1" max="'+p.capacity+'" inputmode="numeric" value="'+p.stock+'"></label><button type="button" aria-label="Tăng một">+</button></div><div class="stock-presets"><button type="button">Hết hàng</button><button type="button">Mở bán tất cả</button></div>'+
         '<small>Đặt 0 để báo hết hàng. Phần còn lại vẫn nằm trong kho. Muốn tăng vượt mức này, người đăng cần nhập thêm hàng.</small>',"Lưu tồn kho"));
+      const count=$('dialog [name=quantity]');
+      const [down,up,zero,all]=count.form.querySelectorAll("button[type=button]");
+      function synchronize(){
+        const q=count.valueAsNumber;
+        down.disabled=!(q>0);up.disabled=!(q<p.capacity);
+        count.setCustomValidity(!Number.isSafeInteger(q)||q<0?"Nhập số nguyên từ 0 trở lên.":q>p.capacity?"Chỉ còn "+p.capacity+" phần trong kho.":"");
+      }
+      function fill(q){count.value=Math.max(0,Math.min(p.capacity,Math.trunc(q)));synchronize()}
+      down.onclick=()=>fill(+count.value-1);up.onclick=()=>fill(+count.value+1);
+      zero.onclick=()=>fill(0);all.onclick=()=>fill(p.capacity);
+      count.oninput=synchronize;synchronize();
       return;
     }
     case "fulfillment":{
@@ -765,7 +834,18 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
     if (k in b) b[k] = Number(b[k]);
   for (let k of ["incoming", "maintenance", "hidden", "late", "featured"])
     b[k] = b[k] === "on";
-  if(op==="stock")for(const key of ["quantity","capacity","previous"])b[key]=Number(b[key]);
+  if(op==="branch"){
+    if(!s.admin)return;
+    if(!b.name.trim())throw Error("Nhập tên mảng trước khi lưu.");
+    b.version=Number(b.version);b.childVersion=Number(b.childVersion);
+    b.position=Number(b.position);b.targetVersion=Number(f.elements.namedItem("target").dataset.version);
+    if(!await savePhotos(f,b,api)||!f.isConnected)return;
+    await change(op,b);toast(b.previous?"Đã cập nhật mảng.":"Đã thêm mảng.");return;
+  }
+  if(op==="stock"){
+    if(!/^\d+$/.test(b.quantity))throw Error("Nhập số nguyên từ 0 trở lên.");
+    for(const key of ["quantity","capacity","previous"])b[key]=Number(b[key]);
+  }
   if (op === "role") {
     b.grant = b.role === "give";
     if(!await ask((b.grant?"Cấp quyền Admin cho ":"Thu hồi quyền Admin của ")+b.email.trim()+"?"))return;

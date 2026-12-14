@@ -1396,3 +1396,40 @@ dialog.photo-lab .sheet-buttons button{flex:auto;padding:9px;font-size:14px}
 .seller-contact .seller-name i{overflow:hidden;width:66px;height:66px;border:3px solid white;box-shadow:0 1px 6px #1112;margin-top:-26px;position:relative}
 .seller-contact .seller-name img{width:100%;height:100%;object-fit:cover;min-height:0}
 .seller-contact .member-cover,.seller-contact .seller-name i{grid-template: minmax(0,1fr)/minmax(0,1fr)}
+
+/* Fixed-size actions, independent of the card's aspect ratio. */
+button.edit-shot,button.branch-pen,.profile-cover button.change-cover,.photo-action b {
+  --diameter:36px;
+  box-sizing:border-box!important;display:inline-grid!important;place-items:center;
+  width:var(--diameter)!important;height:var(--diameter)!important;
+  min-width:var(--diameter)!important;min-height:var(--diameter)!important;
+  max-width:var(--diameter)!important;max-height:var(--diameter)!important;
+  aspect-ratio:1;flex:none;padding:0!important;border-radius:50%!important;gap:0;
+}
+.photo-action b{--diameter:31px}
+button.branch-pen,.branch-shelf button.branch-pen{background:#16181c;color:white;border:1px solid #ffffff66;box-shadow:0 2px 7px #0f152322}
+button.branch-pen svg,button.edit-shot svg,.branch-shelf button.branch-pen svg{width:16px;height:16px}
+.shelf-wrap .branch-pen,.branch-cell .branch-pen{position:absolute;right:8px;top:8px;z-index:3}
+.branch-cell{position:relative;min-width:0}
+.branch-cell>button:first-child{width:100%;height:100%}
+.branch-cell:has(.branch-pen)>button:first-child:not(:has(img)){padding-top:48px}
+.branch-cell .branch-pen{--diameter:32px;right:5px;top:5px}
+.group-area>.line{flex-wrap:wrap;gap:9px}
+.group-area>.line strong{margin-right:auto}
+.quick-add,.branch-nav{margin:12px 0}
+dialog .branch-hub .branch-row{justify-content:flex-start;text-align:left;padding:10px 14px;white-space:normal;overflow-wrap:anywhere}
+.branch-row img{height:42px;width:42px;object-fit:contain;border-radius:10px}
+.branch-row svg{order:1;margin-left:auto;flex:none}
+.branch-nav .drop-branch{color:#a42b3c;border-color:#f0d3da}
+.position-row,.stock-step,.stock-presets{display:flex;align-items:end;gap:10px}
+.position-row label,.stock-step label,.stock-presets button{flex:1;min-width:0}
+.position-row small{padding:0 6px 13px}
+.stock-step button{width:46px;height:46px;font-size:23px;padding:0}
+.stock-step label,.stock-step input{text-align:center}
+.stock-step input{font-size:18px;font-weight:650}
+.stock-presets button,.branch-nav button{font-size:13px;padding:8px 10px}
+@media(min-width:561px){
+ .shelf-wrap:has(.branch-pen) button.shelf{padding-block:12px;padding-right:48px}
+ .shelf-wrap:has(.branch-pen) .edit-shot{left:auto;right:8px;top:auto;bottom:8px}
+ .shelf-wrap:has(.branch-pen) button.shelf{min-height:96px}
+}

@@ -79,7 +79,7 @@ const labels = {
   post: "Bài viết",
   removePost: "Xóa bài viết",
   content: "Nội dung",
-  moveItem:"Di chuyển sản phẩm",stock:"Chỉnh tồn kho",fulfillment:"Cập nhật đơn",editPhoto:"Sửa ảnh", upload: "Tải ảnh",
+  branch:"Quản lý mảng",removeBranch:"Xóa mảng",moveItem:"Di chuyển sản phẩm",stock:"Chỉnh tồn kho",fulfillment:"Cập nhật đơn",editPhoto:"Sửa ảnh", upload: "Tải ảnh",
 };
 const accountRoutes=["wallet","profile","orders","dev","payment","promos"];
 const authRoutes=["register","login","reset"];
@@ -227,16 +227,19 @@ function cats(){
   for(const root of roots())for(const id of related(s.categories.filter(c=>!c.hidden),root.id))visible.add(id);
   return s.categories.filter(c=>visible.has(c.id));
 }
+function pen(action,label){
+  return s.admin?btn(action,'<span class="sr">'+e(label)+'</span>',"branch-pen","pencil"):"";
+}
 function groupView(c,f){
   const all=cats(),parent=all.find(t=>t.links?.includes(c.id));
-  const entries=(c.groups||[]).map((name,i)=>({name,image:c.groupImages?.[i],action:"group:"+(i+1),active:f.group===name}));
+  const entries=(c.groups||[]).map((name,i)=>({name,edit:c.id+".g."+i,image:c.groupImages?.[i],action:"group:"+(i+1),active:f.group===name}));
   for(const key of c.links||[]){
     const child=all.find(t=>t.id===key);
-    if(child)entries.push({name:child.name,image:child.image,action:"cat:"+child.id});
+    if(child)entries.push({name:child.name,edit:c.id+".c."+child.id,image:child.image,action:"cat:"+child.id});
   }
-  return '<section class="group-area"><div class="line">'+(parent?btn("cat:"+parent.id,e(parent.name),"","chevron-left"):"")+'<strong>'+e(c.name)+'</strong></div>'+
+  return '<section class="group-area"><div class="line">'+(parent?btn("cat:"+parent.id,e(parent.name),"","chevron-left"):"")+'<strong>'+e(c.name)+'</strong>'+(s.admin?btn('branchForm:'+c.id,'Thêm mảng','','plus')+pen('branchHub:'+c.id,'Quản lý mảng'):'')+'</div>'+
     (entries.length?'<div class="branch-shelf">'+btn("group:0","Tất cả",!f.group?"chosen":"","layout-grid")+
-      entries.map(g=>btn(g.action,(g.image?'<img loading="lazy" alt="" src="'+e(g.image)+'">':icon("layers"))+'<span>'+e(g.name)+'</span>',g.active?"chosen":"")).join("")+'</div>':"")+'</section>';
+      entries.map(g=>'<div class="branch-cell">'+btn(g.action,(g.image?'<img loading="lazy" alt="" src="'+e(g.image)+'">':icon("layers"))+'<span>'+e(g.name)+'</span>',g.active?"chosen":"")+pen("branchForm:"+g.edit,"Sửa "+g.name)+"</div>").join("")+'</div>':"")+'</section>';
 }
 const products = () => {const visible=new Set(cats().map(c=>c.id));return s.items.filter(
     (p) =>
@@ -267,7 +270,7 @@ function related(groups,root){
 }
 function shelves(){
   const groups=roots(),all=cats();
-  if(!groups.length)return "";
+  if(!groups.length)return s.admin?btn("category","Thêm danh mục","primary","plus"):"";
   const totals=new Map(all.map(c=>[c.id,{units:0,sales:0}]));
   for(const p of s.items){
     const g=totals.get(p.cat);
@@ -279,7 +282,7 @@ function shelves(){
     const g={units:0,sales:0};
     for(const key of related(all,c.id)){const part=totals.get(key);g.units+=part.units;g.sales+=part.sales}
     return '<div class="shelf-wrap">'+btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':'<i>'+icon("layers")+'</i>')+
-      '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf")+photoTool(c,"category")+"</div>";
+      '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf")+photoTool(c,"category")+pen("branchHub:"+c.id,"Quản lý mảng "+c.name)+"</div>";
   }).join("")+'</div>';
 }
 function photoTool(row,kind){
@@ -290,7 +293,10 @@ function card(p) {
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
-  const included=related(cats(),cat);
+  const available=cats();
+  if(!home&&cat&&!available.some(t=>t.id===cat)){cat="";pg=1}
+  if(!home&&f.group&&!available.find(t=>t.id===cat)?.groups?.includes(f.group)){delete f.group;pg=1}
+  const included=related(available,cat);
   let arr = products().filter(
     (p) =>
       (home || !cat || (f.group?p.cat===cat:included.has(p.cat))) &&
@@ -303,7 +309,7 @@ function list() {
       (!f.sea || p.sea == f.sea) &&
       (!f.status || f.status === (p.stock?p.status:"sold")) &&
       ["fruit", "race"].every(
-        (k) => !f[k] || p[k].toLowerCase().includes(f[k].toLowerCase()),
+        (k) => !f[k] || (p[k]||"").toLowerCase().includes(f[k].toLowerCase()),
       ) &&
       [p.id, p.name, p.fruit, p.race, p.gear]
         .join(" ")
@@ -317,7 +323,8 @@ function list() {
         ? b.price - a.price
         : b.created - a.created,
   );
-  const selectedCat=cats().find(c=>c.id===cat);
+  if(!home)pg=Math.max(1,Math.min(pg,Math.ceil(arr.length/12)));
+  const selectedCat=available.find(c=>c.id===cat);
   const featured = arr.filter((p) => p.featured),
     rows = home
       ? (featured.length && !f.sort ? featured : arr).slice(0, 4)
@@ -330,6 +337,7 @@ function list() {
       home ? "flame" : "store",
       home,
     ) +
+    (!home&&s.admin&&!selectedCat?'<div class="row quick-add">'+btn("branchForm:","Thêm mảng","","plus")+btn("category","Thêm danh mục","","layers")+'</div>':"")+
     (home?"":`<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...roots()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>`) +
     (!home&&selectedCat?groupView(selectedCat,f):"")+
     (!home && query ? btn("clear", e(query), "", "x") : "") +
@@ -721,6 +729,15 @@ async function change(op, b = {}) {
   const epoch=navigation;
   let { result, state } = await api.api(op, { key: crypto.randomUUID(), ...b });
   set(state);
+  if(epoch===navigation&&op==="branch"&&page==="shop"&&filters.group===b.previous&&cat===b.id&&!b.child){
+    delete filters.group;pg=1;
+    const dst=s.categories.find(c=>c.id===b.target);
+    if(!b.remove&&dst&&!dst.hidden){
+      cat=dst.id;
+      const renamed=dst.groups?.[b.position-1];
+      if(renamed)filters.group=renamed;
+    }
+  }
   if(epoch!==navigation){
     if(page==="wallet"||page==="orders"||page==="profile")render();else{header();hub.sync();}
     toast(op==="deposit"?"Mã đã tạo. Mở Nạp tiền để xem.":op==="buy"?"Đã mua thành công. Xem trong Đơn mua.":"Đã lưu thay đổi.");

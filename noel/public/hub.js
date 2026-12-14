@@ -86,7 +86,7 @@ export function makeHub({
       (o) => o.uid === u.uid && o.status === "paid",
     ).length;
     return `<div class="my-page"><section class="identity-card">
-      <div class="profile-cover" data-cover><button type="button" class="change-cover" data-act="edit-cover">${icon("camera")} Đổi ảnh bìa</button><img src="/assets/noel/img/n.svg" alt=""></div>
+      <div class="profile-cover" data-cover><button type="button" class="change-cover" data-act="edit-cover" aria-label="Đổi ảnh bìa">${icon("camera")}</button><img src="/assets/noel/img/n.svg" alt=""></div>
       <div class="identity-info"><button class="photo-action" type="button" data-act="edit-avatar" aria-label="Đổi ảnh đại diện">${avatar()}<b>${icon("camera")}</b></button>
       ${btn("edit-profile", "Chỉnh sửa", "", "pencil")}
       <h2>${e(u.name)} ${role(s)}</h2><p class="bio-text">${e(u.social?.bio)}</p>${btn("connections","Giới thiệu và liên kết","","pencil")}${btn("member:"+u.code,"Xem hồ sơ công khai","","eye")}<p>${e(u.email)}</p><small>ID: ${e(u.code)} · Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
