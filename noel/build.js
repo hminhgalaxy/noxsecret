@@ -13,7 +13,7 @@ rmSync(out, { recursive: true, force: true });
 cpSync("public", out, { recursive: true });
 write(out+"/storefront.css",["style","winter","theme","atelier","glacier"].map(name=>read("public/"+name+".css","utf8")).join("\n"));
 let icons =
-  "badge-percent bell arrow-up-right camera log-out mail check-check users settings-2 arrow-right image lock-keyhole layout-dashboard activity package snowflake tree-pine origami cat ghost gift scan-line network qr-code house store wallet shopping-bag circle-user search gamepad-2 book-open layers star flame crown gem zap waves swords heart plus filter sliders-horizontal chevron-down chevron-right chevron-left x clock copy circle-check menu headphones user badge-check sparkles history layout-grid log-in shopping-cart compass tag shield-check eye eye-off refresh-cw circle-help list-filter ticket trash-2 settings pencil check".split(
+  "volume-2 badge-percent bell arrow-up-right camera log-out mail check-check users settings-2 arrow-right image lock-keyhole layout-dashboard activity package snowflake tree-pine origami cat ghost gift scan-line network qr-code house store wallet shopping-bag circle-user search gamepad-2 book-open layers star flame crown gem zap waves swords heart plus filter sliders-horizontal chevron-down chevron-right chevron-left x clock copy circle-check menu headphones user badge-check sparkles history layout-grid log-in shopping-cart compass tag shield-check eye eye-off refresh-cw circle-help list-filter ticket trash-2 settings pencil check".split(
     " ",
   );
 write(
@@ -98,7 +98,7 @@ for (const part of ["three.core.js"])
 cpSync("node_modules/three/LICENSE", out + "/three-LICENSE.txt");
 if (!demo) rmSync(out + "/img/vietqr.webp", { force: true });
 for (let f of [
-  "app","perks","startup",
+  "app","studio","stella","perks","startup",
   "api",
   "icons",
   "admin",

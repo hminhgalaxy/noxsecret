@@ -1,3 +1,7 @@
+export function photoData(file){
+  if(!["image/gif","image/jpeg","image/webp","image/png"].includes(file.type)||file.size>1500000)throw Error("Ảnh cần nhỏ hơn 1,5 MB.");
+  return new Promise((yes,no)=>{const r=new FileReader();r.onload=()=>yes(r.result);r.onerror=no;r.readAsDataURL(file);});
+}
 export function makeHub({
   get,
   api,
@@ -84,10 +88,10 @@ export function makeHub({
       (o) => o.uid === u.uid && o.status === "paid",
     ).length;
     return `<div class="my-page"><section class="identity-card">
-      <div class="profile-cover"><img src="/assets/noel/img/n.svg" alt=""></div>
+      <div class="profile-cover" data-cover><img src="/assets/noel/img/n.svg" alt=""></div>
       <div class="identity-info"><button class="photo-action" type="button" data-act="edit-profile" aria-label="Đổi ảnh đại diện">${avatar()}<b>${icon("camera")}</b></button>
       ${btn("edit-profile", "Chỉnh sửa", "", "pencil")}
-      <h2>${e(u.name)} ${role(s)}</h2><p>${e(u.email)}</p><small>Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
+      <h2>${e(u.name)} ${role(s)}</h2><p>${e(u.email)}</p><small>ID: ${e(u.code)} · Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
       <div class="profile-stats"><button data-act="go:orders"><strong>${orders}</strong>Đơn đã mua</button><button data-act="tab:deposits"><strong>${s.deposits.filter((d) => d.uid === u.uid && d.status === "approved").length}</strong>Lần nạp</button></div></div>
       </section><section class="profile-right"><div class="purse"><div><small>Số dư ví</small><strong>${money(u.balance)}</strong></div>${btn("go:wallet", "Nạp tiền", "", "plus")}</div>
       <div class="account-group">${link("go:orders", "Đơn mua và giao dịch", "shopping-bag")}${link("go:preferences","Cài đặt","settings-2")}${link("notifications", "Thông báo", "bell")}${link("fav", "Đã yêu thích", "heart")}${link("chat", "Hỗ trợ trực tuyến", "headphones")}</div>
@@ -100,7 +104,7 @@ export function makeHub({
       "Chỉnh sửa hồ sơ",
       form(
         "profile",
-        `<div class="edit-portrait"><div id="portrait-preview">${avatar()}</div><label class="choose-photo">${icon("camera")} Chọn ảnh từ máy<input type="file" accept="image/jpeg,image/png,image/webp" id="portrait-file"></label>${btn("remove-photo", "Bỏ ảnh", "remove-photo")}</div><small class="photo-help">JPG, PNG hoặc WebP · tối đa 8 MB</small>` +
+        `<div class="edit-portrait"><div id="portrait-preview">${avatar()}</div><label class="choose-photo">${icon("camera")} Chọn ảnh từ máy<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" id="portrait-file"></label>${btn("remove-photo", "Bỏ ảnh", "remove-photo")}</div><small class="photo-help">JPG, PNG, WebP dưới 8 MB · GIF dưới 1,5 MB</small><label>Ảnh bìa (tối đa 1,5 MB)<input type=file id=cover-file accept="image/jpeg,image/png,image/webp,image/gif"></label><label><input name=removeCover type=checkbox>Gỡ ảnh bìa</label>` +
           input(
             "name",
             "Tên hiển thị",
@@ -128,10 +132,14 @@ export function makeHub({
       preview.innerHTML = '<i class="spinner"></i>';
       try {
         if (
-          !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+          !["image/gif","image/jpeg", "image/png", "image/webp"].includes(file.type) ||
           file.size > 8 * 1024 * 1024
         )
           throw Error();
+        if(file.type==="image/gif"){
+          const data=await photoData(file);f.dataset.photo=data.split(",")[1];delete f.dataset.remove;
+          preview.innerHTML='<span class="portrait"><img src="'+data+'" alt=""></span>';return;
+        }
         const bitmap = await createImageBitmap(file);
         try {
           const size = Math.min(bitmap.width, bitmap.height);
@@ -230,6 +238,13 @@ export function makeHub({
     }
     feed();
     loadPhoto();
+    const cover=$("[data-cover]"),id=person()?.coverId;
+    if(cover&&id&&!cover.dataset.loaded){
+      cover.dataset.loaded="yes";
+      api("portrait",{cover:true}).then(r=>{
+        if(cover.isConnected&&r.id===id){const img=cover.querySelector("img");img.src="data:image/webp;base64,"+r.image;img.className="user-cover";}
+      }).catch(()=>delete cover.dataset.loaded);
+    }
     drawBell();
 
   }
@@ -330,7 +345,7 @@ export function makeHub({
                 ["Doanh thu", money(data.revenue)],
               );
             host.innerHTML =
-              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
+              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("category","Tạo danh mục","","layers")}${btn("goods","Đăng vật phẩm","","package")}${s.admin?btn("publish","Thông báo","","bell")+btn("studio","Giao diện & nhạc","","volume-2"):""}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
               data.recent
                 .map(
                   (x) =>

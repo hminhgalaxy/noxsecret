@@ -744,3 +744,184 @@ header .bar .search {
     padding-block: 9px;
   }
 }
+.wordmark {
+  font-size: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  letter-spacing: -0.06em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.wordmark i {
+  width: 1.35em;
+  height: 1.35em;
+  display: block;
+  background: currentColor;
+  clip-path: polygon(
+    0 92%,
+    20% 8%,
+    39% 8%,
+    65% 56%,
+    77% 8%,
+    100% 8%,
+    80% 92%,
+    61% 92%,
+    35% 44%,
+    23% 92%
+  );
+  position: relative;
+}
+.wordmark:after {
+  content: "";
+  position: absolute;
+  top: -0.2em;
+  left: 0.71em;
+  width: 0.38em;
+  height: 0.51em;
+  background: currentColor;
+  clip-path: polygon(
+    50% 0,
+    65% 36%,
+    100% 50%,
+    65% 64%,
+    50% 100%,
+    35% 64%,
+    0 50%,
+    35% 36%
+  );
+  animation: twinkle 3s infinite;
+}
+footer .partnership small {
+  color: #52667d;
+  letter-spacing: 0.01em;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+footer .wrap.partnership {
+  padding: 25px 60px 36px;
+}
+body:not(.still)
+  :is(
+    .hero,
+    .card,
+    .panel,
+    .stock-empty,
+    .account-group,
+    .identity-card
+  )::after {
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: 21px;
+  transform-origin: top;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    #fff 3%,
+    #f9fdff 25%,
+    #e1f0fc 51%,
+    #aecce8 80%,
+    #88aacb
+  );
+  mask:
+    radial-gradient(ellipse 44px 14px at 12% 0, #000 97%, transparent),
+    radial-gradient(ellipse 32px 10px at 30% 0, #000 96%, transparent),
+    radial-gradient(ellipse 54px 16px at 49% 0, #000 96%, transparent),
+    radial-gradient(ellipse 38px 9px at 70% 0, #000 96%, transparent),
+    radial-gradient(ellipse 48px 13px at 88% 0, #000 96%, transparent),
+    linear-gradient(#000 28%, transparent 30%);
+  mask-size: 272px 100%;
+  mask-repeat: repeat-x;
+  border-radius: 21px 21px 0 0;
+  filter: none;
+}
+body:not(.still)
+  :is(.hero, .card, .panel, .stock-empty, .account-group, .identity-card) {
+  box-shadow:
+    inset 0 11px 12px -9px #46689070,
+    0 5px 20px #18324f0a;
+}
+body:not(.still)
+  :is(.stock-empty, .panel, .account-group, .identity-card):not(
+    .auth-page
+  )::after {
+  top: -6px;
+  border-radius: 65% 47% 0 0/6px 7px 0 0;
+  left: 1%;
+  width: 98%;
+}
+.profile-cover img.user-cover {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 1;
+  transform: none;
+  object-fit: cover;
+}
+.delivered {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.65;
+  margin: 16px 0 24px;
+}
+.studio section {
+  padding: 15px;
+  background: #f3f6fa;
+  border-radius: 15px;
+}
+.studio section form + form {
+  margin-top: 10px;
+}
+#music audio {
+  width: 100%;
+}
+.chips.tabs {
+  overflow-anchor: none;
+  scroll-behavior: auto;
+}
+@media (max-width: 760px) {
+  .wordmark {
+    font-size: 19px;
+  }
+  header .bar:has(.speaker) {
+    gap: 2px;
+  }
+  header .bar:has(.speaker) .logo {
+    width: 100px;
+  }
+  header .bar:has(.speaker) .top-actions {
+    gap: 1px;
+  }
+  header .bar:has(.speaker) .top-icon {
+    width: 31px;
+  }
+  footer .wrap.partnership {
+    padding: 20px 50px 58px;
+  }
+}
+@media (max-width: 355px) {
+  header .bar:has(.speaker) .compact-search {
+    display: none !important;
+  }
+}
+
+.intro-brand .wordmark {
+  position: relative;
+  font-size: clamp(32px, 9vw, 48px);
+}
+.wordmark {
+  position: relative;
+}
+body:not(.still) .hero.winter::after {
+  top: -1px;
+  mask-size: 310px 100%;
+  height: 26px;
+}
+body:not(.still) .hero.winter {
+  box-shadow:
+    inset 0 14px 10px -8px #15284888,
+    0 9px 22px #172a4a14;
+}

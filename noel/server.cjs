@@ -81,6 +81,15 @@ async function handle(req, res) {
         photo = req.query?.photo || parsed.searchParams.get("photo");
       path = photo ? "/media/" + photo : "/api/" + op;
     }
+    if (/^\/media\/[a-f0-9-]{36}\.mp3$/.test(path)){
+      const id=path.slice(7,-4);
+      const track=(await store.get()).settings.music?.find(x=>x.id===id);
+      check(track,"Bài hát không còn trong danh sách.",404);
+      const file=await media(id);
+      res.setHeader("Content-Type","audio/mpeg");
+      res.setHeader("Content-Length",file.length);
+      return res.end(file);
+    }
     if (path.startsWith("/media/")) {
       const buffer = await media(path.slice(7).replace(/\.webp$/, ""));
       res.setHeader("Content-Type", "image/webp");
@@ -141,11 +150,11 @@ async function handle(req, res) {
     limit(ip, ["login", "reset", "register"].includes(op) ? 120 : 200);
     if (["login", "register", "reset"].includes(op)) limit(ip + op, 8);
     let b =
-      op === "upload"
+      ["upload","song"].includes(op)
         ? {}
         : req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)
           ? req.body
-          : JSON.parse((req.body ?? (await body(req, 512000))).toString());
+          : JSON.parse((req.body ?? (await body(req,op==="profile"?4300000:512000))).toString());
     check(b && typeof b === "object" && !Array.isArray(b));
     if (["register", "reset", "login"].includes(op)) {
       await captcha(b.token, op, env.TURNSTILE_SECRET_KEY, app.hostname);
@@ -306,7 +315,7 @@ async function handle(req, res) {
     }
     if (op === "portrait") {
       limit(ctx.uid+":portrait",25);
-      return json(await readPortrait(user,secrets,request));
+      return json(await readPortrait(b.cover?{portraitId:user.coverId}:user,secrets,request));
     }
     if (op === "dashboard") {
       limit(ctx.uid+":dashboard",25);
@@ -331,13 +340,16 @@ async function handle(req, res) {
     if (op === "profile") {
       limit(ctx.uid+":profile-edit",8);
       check(typeof b.name==="string" && b.name.trim().length && b.name.length<=60,"Kiểm tra tên hiển thị.");
-      const photo=b.photo;
+      const photo=b.photo,cover=b.cover,removeCover=b.removeCover;
       b={name:b.name,removePortrait:b.removePortrait===true};
+      if(cover)b.coverId=await portrait(cover,ctx.uid,secrets,request,true);else if(removeCover===true)b.coverId="";
       if(photo)b.portraitId=await portrait(photo,ctx.uid,secrets,request);
     }
     if (op === "role") {
       check(isOwner, "Chỉ DEV được cấp quyền.", 403);
-      const email = String(b.email || "")
+      const key=String(b.email||"").trim();
+      const member=current.users.find(u=>u.uid===key||u.code===key.toUpperCase());
+      const email = String(member?.email||key)
         .trim()
         .toLowerCase();
       check(
@@ -351,7 +363,7 @@ async function handle(req, res) {
             (u) => u.editor && u.adminEmail?.toLowerCase() === email,
           );
       check(
-        target &&
+        target && (!member||target.uid===member.uid) &&
           (!b.grant ||
             (found?.emailVerified &&
               !found.disabled &&
@@ -399,14 +411,26 @@ async function handle(req, res) {
       return json(await paymentStatus(store,ctx,b.id));
     }
     if (op === "state") return json(view(current, ctx));
+    if(op==="studio")check(isOwner&&!b.audioId,"Chỉ DEV được thay đổi.",403);
+    if(op==="song"){
+      check(isOwner,"Chỉ DEV được thêm nhạc.",403);
+      limit(ctx.uid+":music",12);
+      check((current.settings.music||[]).length<12,"Tối đa 12 bài.");
+      const raw=req.body??await body(req,4000000);
+      check(Buffer.isBuffer(raw)&&raw.length<=4000000&&raw.length>4&&(raw.toString("ascii",0,3)==="ID3"||(raw[0]===255&&(raw[1]&224)===224)),"Chọn MP3 dưới 4 MB.");
+      const audioId=crypto.randomUUID();
+      await media(audioId,raw);
+      b={audioId,name:String(parsed.searchParams.get("name")||"Nhạc").slice(0,80)};
+      op="studio";
+    }
     if (op === "upload") {
       check(ctx.admin || ctx.editor, "Thiếu quyền.", 403);
-      const type = req.headers["content-type"];
-      check(["image/jpeg", "image/png", "image/webp"].includes(type));
+      const type = req.headers["x-file-type"]||req.headers["content-type"];
+      check(["image/jpeg", "image/png", "image/webp","image/gif"].includes(type));
       const raw = req.body ?? (await body(req, 4000000));
       check(Buffer.isBuffer(raw) && raw.length <= 4000000);
       const file = sharp(raw, {
-        limitInputPixels: 16000000,
+        animated:true,limitInputPixels: 32000000,
       });
       check(
         "image/" + (await file.metadata()).format === type,
@@ -417,6 +441,7 @@ async function handle(req, res) {
         .resize({ width: 1800, withoutEnlargement: true })
         .webp({ quality: 85 })
         .toBuffer();
+      check(buffer.length<=4000000,"Ảnh sau xử lý quá lớn.");
       await media(url.slice(7, -5), buffer);
       await store.run((s) =>
         s.audit.unshift({

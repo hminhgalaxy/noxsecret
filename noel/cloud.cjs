@@ -119,6 +119,7 @@ async function media(id, buffer) {
     buffer ? "PUT" : "GET",
     buffer?.toString("base64"),
   );
+  check(r.ok,"Không thể lưu hoặc đọc tệp.",503);
   if (!buffer) {
     const data = await r.json();
     check(data, "Không có ảnh", 404);

@@ -3,30 +3,29 @@ const { randomUUID, createHash } = require("node:crypto");
 const sharp = require("sharp");
 const portraitPath = (uid, id) =>
   "portraits/" + createHash("sha256").update(uid).digest("hex") + "/" + id;
-async function portrait(input, uid, box, request) {
+async function portrait(input, uid, box, request, cover=false) {
   check(
     typeof input === "string" &&
-      input.length <= 380000 &&
+      input.length <= 2100000 &&
       /^[A-Za-z0-9+/]+={0,2}$/.test(input),
     "Ảnh không hợp lệ.",
   );
   let bytes;
   try {
     const img = sharp(Buffer.from(input, "base64"), {
-      limitInputPixels: 4000000,
+      animated:true,limitInputPixels: 24000000,
       failOn: "error",
     });
     const meta = await img.metadata();
-    check(["jpeg", "png", "webp"].includes(meta.format));
-    bytes = await img
-      .rotate()
-      .resize(384, 384, { fit: "cover" })
+    check(["jpeg", "png", "webp","gif"].includes(meta.format) && (meta.pages||1)<=100);
+    if((meta.pages||1)===1)img.rotate();
+    bytes = await img.resize(cover?960:384, cover?300:384, { fit: "cover" })
       .webp({ quality: 80 })
       .toBuffer();
   } catch {
-    check(false, "Hãy chọn ảnh JPG, PNG hoặc WebP khác.");
+    check(false, "Hãy chọn ảnh JPG, PNG, WebP hoặc GIF nhỏ hơn.");
   }
-  check(bytes.length <= 210000, "Ảnh quá lớn.");
+  check(bytes.length <= 1800000, "Ảnh quá lớn.");
   const id = randomUUID(),
     path = portraitPath(uid, id);
   const r = await request(

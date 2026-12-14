@@ -25,7 +25,7 @@ export function adminPage({
   const tabs = {
     deposits: "Lệnh nạp",
     orders: "Đơn mua",
-    items: "Kho acc",
+    items: "Sản phẩm",
     categories: "Danh mục",
     users: "Người dùng",
     posts: "Bài viết",
@@ -70,11 +70,7 @@ export function adminPage({
               e(d.tx) +
               " " +
               e(d.reason),
-            btn("detail:" + d.id, "Chi tiết") +
-              (["pending", "review"].includes(d.status)
-                ? btn("approve:" + d.id, "Đối soát", "primary") +
-                  btn("reject:" + d.id, "Từ chối")
-                : ""),
+            btn("detail:" + d.id, "Chi tiết"),
           ),
         )
         .join("");
@@ -97,7 +93,7 @@ export function adminPage({
         : form(
             "role",
             "<h3>Quản lý Admin</h3><small>Cấp quyền quản lý kho, nội dung và trả lời chat cho thành viên đã xác minh Gmail và từng đăng nhập.</small>" +
-              input("email", "Gmail thành viên", "", "type=email required") +
+              input("email", "Gmail hoặc ID thành viên (NX…)", "", "required") +
               '<label>Thao tác<select name="role"><option value="give">Cấp quyền Admin</option><option value="remove">Thu hồi quyền Admin</option></select></label>',
             "Xác nhận phân quyền",
           );
@@ -171,7 +167,7 @@ export function adminPage({
     case "items":
       tools = demo
         ? "<small>Kho mẫu chỉ để xem. Dùng bản máy chủ để nhập và quản lý thông tin bàn giao.</small>"
-        : `<div class="row">${btn("item", "Thêm acc", "primary", "plus")}${btn("csv", "Nhập CSV")}<a href="/assets/noel/template.csv" download>Tải mẫu CSV</a></div>`;
+        : `<div class="row">${btn("item", "Thêm acc", "primary", "plus")}${btn("goods","Thêm vật phẩm")}${btn("csv", "Nhập CSV")}<a href="/assets/noel/template.csv" download>Tải mẫu CSV</a></div>`;
       out = s.items
         .map((p) =>
           row(
@@ -241,7 +237,7 @@ export function adminPage({
       break;
     }
   }
-  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${s.admin?btn("go:promos","Mã giảm giá","","ticket"):""}${btn("dashboard","Bảng nhanh","","layout-dashboard")}${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("refresh", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
+  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${s.admin?btn("studio","Giao diện & nhạc","","volume-2")+btn("publish","Thông báo","","bell")+btn("go:promos","Mã giảm giá","","ticket"):""}${btn("dashboard","Bảng nhanh","","layout-dashboard")}${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("refresh", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
     tabs,
   )
     .map(([k, t]) => btn("section:" + k, t, section === k ? "chosen" : ""))
@@ -312,40 +308,6 @@ export async function adminClick(a, v, el, k) {
       filter = v;
       render();
       return;
-    case "approve":
-      modal(
-        "Xác nhận tiền vào",
-        form(
-          "approve",
-          hidden(v, e) +
-            `<b>${v} · ${money(d.amount)}</b><small>${e(d.receiver?.bank)} ${e(d.receiver?.account)} · Nhập thông tin từ sao kê ${demo ? "mẫu" : ""}</small>` +
-            input(
-              "tx",
-              "Mã giao dịch ngân hàng",
-              demo ? crypto.randomUUID() : "",
-              "required",
-            ) +
-            input(
-              "amount",
-              "Số tiền nhận",
-              demo ? d.amount : "",
-              "type=number required",
-            ) +
-            input("reference", "Nội dung", demo ? v : "", "required") +
-            (demo
-              ? ""
-              : input("bank", "Mã ngân hàng", "", "required") +
-                input("account", "Tài khoản nhận", "", "required")) +
-            tick("incoming", "Đã kiểm tra tiền vào", false) +
-            (d.late
-              ? tick("late", "Chấp nhận giao dịch muộn", false) +
-                input("reason", "Lý do chấp nhận muộn")
-              : ""),
-          "Đối chiếu và duyệt",
-        ),
-      );
-      return;
-    case "reject":
     case "refund":
     case "adjust":
     case "block":
@@ -385,7 +347,7 @@ export async function adminClick(a, v, el, k) {
           a,
           input(
             "id",
-            "Slug",
+            "Mã danh mục (chữ thường, số, dấu -)",
             v,
             v ? "readonly" : 'required pattern="[a-z0-9\\-]+"',
           ) +
@@ -399,11 +361,14 @@ export async function adminClick(a, v, el, k) {
       );
       return;
     }
+    case "goods":
     case "item": {
       const p = s.items.find((p) => p.id === v) || {};
+      const digital=a==="goods"||!!p.digital;
+      if(!s.categories.length){toast("Tạo danh mục trước khi đăng sản phẩm.");return;}
       images = [...(p.images || [])];
       modal(
-        "Tài khoản game",
+        digital?"Vật phẩm số":"Tài khoản game",
         form(
           "item",
           `<div class="pair">${input("id", "Mã hàng", v, v ? "readonly" : "required")}${input("name", "Tiêu đề", p.name, "required")}${select(
@@ -420,7 +385,7 @@ export async function adminClick(a, v, el, k) {
               ["hidden", "Ẩn"],
             ],
             p.status,
-          )}${Object.entries({
+          )}${Object.entries(digital?{price:"Giá VND",description:"Mô tả",warranty:"Hướng dẫn sử dụng"}:{
             price: "Giá VND",
             level: "Level",
             sea: "Sea (1–3)",
@@ -445,8 +410,8 @@ export async function adminClick(a, v, el, k) {
             )
             .join(
               "",
-            )}${tick("featured", "Nổi bật", p.featured)}</div><label>Tải ảnh (tối đa 10 ảnh, mỗi ảnh 4 MB)<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp"></label><div id="gallery" class="stack"></div><h3>Thông tin bàn giao</h3><small>Để trống cả hai ô khi giữ nguyên thông tin cũ.</small>${input("username", "Tên đăng nhập", "", "autocomplete=off")}${input("password", "Mật khẩu", "", "type=password autocomplete=new-password")}`,
-          "Lưu tài khoản",
+            )}${tick("featured", "Nổi bật", p.featured)}</div><label>Tải ảnh (tối đa 10 ảnh, mỗi ảnh 4 MB)<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp"></label><div id="gallery" class="stack"></div><h3>Thông tin bàn giao</h3>${digital?'<input type=hidden name=digital value=yes><label>Nội dung riêng cho người mua<textarea name=payload maxlength=16000 placeholder="Để trống nếu giữ nội dung cũ"></textarea></label>':`<small>Để trống cả hai ô khi giữ nguyên thông tin cũ.</small>${input("username", "Tên đăng nhập", "", "autocomplete=off")}${input("password", "Mật khẩu", "", "type=password autocomplete=new-password")}`}`,
+          digital?"Lưu vật phẩm":"Lưu tài khoản",
         ),
         true,
       );
@@ -550,7 +515,7 @@ export async function adminSubmit(op, b, f, { change, toast }) {
   if (op === "role") b.grant = b.role === "give";
   if (op === "block") b.blocked = b.toggle === "true";
   if (op === "item") {
-    b.images = images;
+    b.digital=b.digital==="yes";b.images = images;
     b.new = !f.elements.namedItem("id").readOnly;
   }
   if (op === "import") {

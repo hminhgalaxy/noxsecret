@@ -178,8 +178,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   const repeat = [
     "deposit",
     "buy",
-    "approve",
-    "reject",
+
     "refund",
     "adjust",
     "import",
@@ -233,8 +232,9 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       name: str(x.name, 110, true),
       cat: str(x.cat),
       price: integer(x.price, 1),
-      level: integer(x.level, 1, 99999),
-      sea: integer(x.sea, 1, 3),
+      digital:x.digital===true,
+      level: x.digital===true?1:integer(x.level, 1, 99999),
+      sea: x.digital===true?1:integer(x.sea, 1, 3),
       status: str(x.status),
       featured: x.featured === true,
       created: old?.created || now,
@@ -246,7 +246,10 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     );
     check(Array.isArray(x.images) && x.images.length <= 10);
     v.images = x.images.map(img).filter(Boolean);
-    if (x.username || x.password) {
+    if(old && Boolean(old.digital)!==v.digital)check(false,"Tạo sản phẩm mới khi đổi loại.");
+    if(v.digital){
+      if(x.payload?.trim())s.vault["@"+code]=seal({content:str(x.payload,16000,true)},code);
+    }else if (x.username || x.password) {
       check(
         typeof x.password === "string" &&
           x.password.length > 0 &&
@@ -279,6 +282,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       break;
     }
     case "profile":
+      if(b.coverId!==undefined)user.coverId=b.coverId;
       user.name = str(b.name, 60, true);
       if (b.portraitId || b.removePortrait) {
         if(b.portraitId)check(/^[a-f0-9-]{36}$/.test(b.portraitId));
@@ -305,49 +309,22 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       check(d && d.uid === uid && ["pending", "review"].includes(d.status));
       d.status = "review";
       break;
-    case "approve":
-    case "reject": {
-      check(
-        d && ["pending", "review"].includes(d.status),
-        "Lệnh đã xử lý hoặc không tồn tại.",
-        409,
-      );
-      if (op === "reject") {
-        d.reason = reason();
-        d.status = "rejected";
-      } else {
-        const tx = str(b.tx, 80, true).toUpperCase();
-        check(/^[A-Z0-9._/-]+$/.test(tx));
-        check(
-          !s.deposits.some((a) => a.tx === tx),
-          "Giao dịch này đã được ghi nhận.",
-          409,
-        );
-        let matched =
-          b.amount === d.amount &&
-          b.reference === (d.description || d.id) &&
-          b.account === d.receiver?.account &&
-          b.bank === d.receiver?.bank &&
-          b.incoming === true;
-        if (
-          !matched ||
-          (now > d.expires &&
-            !(d.status === "review" && b.late === true && str(b.reason, 500)))
-        ) {
-          d.status = "review";
-          d.reason = matched
-            ? "Quá hạn, cần xác nhận lại."
-            : "Thông tin chuyển khoản chưa khớp.";
-          result.review = true;
-          break;
-        }
-        d.status = "approved";
-        d.tx = tx;
-        d.reason = now > d.expires ? reason() : "";
-        post(target(d.uid), d.amount, "deposit", id);
+    case "studio": {
+      check(ctx.owner && admin,"Chỉ DEV quản lý giao diện và nhạc.",403);
+      const x=s.settings;
+      if(b.audioId){
+        check(/^[0-9a-f-]{36}$/.test(b.audioId));
+        x.music??=[];check(x.music.length<12,"Tối đa 12 bài.");
+        x.music.push({id:b.audioId,name:str(b.name,80,true)});
+      }else if(b.removeSong){
+        x.music=(x.music||[]).filter(song=>song.id!==b.removeSong);
+      }else if(b.slot){
+        check(["background","banner"].includes(b.slot));
+        check(!b.file||/^\/media\/[a-f0-9-]{36}\.webp$/.test(b.file));
+        x[b.slot]=b.file||"";
+      }else {
+        x.notice=b.text?.trim()?{id:random(),text:str(b.text,1500,true),at:now}:null;
       }
-      d.resolved = now;
-      d.actor = uid;
       break;
     }
     case "buy": {
@@ -373,7 +350,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       s.orders.unshift({
         uid,
         id: order,
-        item: p.id,
+        item: p.id, digital:!!p.digital,
         name: p.name,
         price: total,
         ...(offer ? {originalPrice:p.price,discount:offer.discount,coupon:offer.code} : {}),

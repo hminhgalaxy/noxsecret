@@ -1,3 +1,4 @@
+import starFaces from "./stella.js";
 // Cảnh 3D Three.js chiếu lên Canvas 2D để vẫn chạy trên máy không bật WebGL.
 import {
   Vector3,
@@ -95,10 +96,14 @@ export function create(host) {
       return project(ring(r, y, a));
     }
     const size = tree.scale.x;
-    for (let layer = 0; layer < 5; layer++) {
-      const y = -140 + layer * 51,
-        r = 127 - 19 * layer,
-        h = layer === 4 ? 83 : 124;
+    const [cx,base]=at(0,-167,0),topY=at(0,-78,0)[1];
+    const bark=g.createLinearGradient(cx-16*size,0,cx+16*size,0);
+    ["#452237","#b97044","#63302b"].forEach((c,i)=>bark.addColorStop(i/2,c));
+    g.fillStyle=bark;g.fillRect(cx-16*size,topY,32*size,base-topY);
+    for (let layer = 0; layer < 7; layer++) {
+      const y = -111 + layer * 33,
+        r = 132 - 14.8 * layer,
+        h = layer === 6 ? 62 : 111;
       const palette = [
         "#0b414a",
         "#12545a",
@@ -117,8 +122,8 @@ export function create(host) {
         const top = at(0, y + h, 0),
           u = lower(i),
           v = lower(i + 1),
-          m = at(r * 0.74, y + h * 0.28, a),
-          n = at(r * 0.74, y + h * 0.28, b);
+          m = at(r * 0.88, y + h * 0.12, a),
+          n = at(r * 0.88, y + h * 0.12, b);
         let light =
           1.5 +
           Math.cos(a + tree.rotation.y - 0.45) * 1.3 +
@@ -154,10 +159,10 @@ export function create(host) {
           );
         } else dot(g, x, y1, 0.85 * size, "#fbc673");
       }
-      const count = 7 - layer;
+      const count = 8 - layer;
       for (let j = 0; j < count; j++) {
         const a = 0.24 + (j * (Math.PI - 0.48)) / (count - 1);
-        let [x, y1] = at(r * 0.72, y + 34 + 7 * Math.cos(j * 3), a);
+        let [x, y1] = at(r * 0.72, y + 22 + 5 * Math.cos(j * 3), a);
         let rad = (7 - layer * 0.5) * size;
         const grad = g.createRadialGradient(
           x - rad * 0.3,
@@ -179,13 +184,12 @@ export function create(host) {
     }
     let [sx, sy] = at(0, 151, 0);
     halo(g, sx, sy, size * (58 + 6 * Math.sin(t / 500)), "#ffd877bd");
-    const star = Array.from({ length: 10 }, (_, i) => [
-      sx + Math.sin((i * tau) / 10) * (i % 2 ? 12 : 26) * size,
-      sy - Math.cos((i * tau) / 10) * (i % 2 ? 12 : 26) * size,
-    ]);
-    star.forEach((v, i) =>
-      poly(g, [v, star[(i + 1) % 10], [sx, sy]], i % 2 ? "#ffb731" : "#fff29a"),
-    );
+    const rot=0.14*Math.sin(t/680),scale=1+.065*Math.sin(t/390);
+    starFaces.forEach((face,i)=>poly(g,face.map(v=>project(new Vector3(...v).multiplyScalar(scale).applyAxisAngle(new Vector3(0,0,1),rot).add(new Vector3(0,151,0)))),i%2?"#ffae30":"#fff8ae"));
+    for(let j=0;j<11;j++){
+      const angle=j*2.4+t/2200,r=(32+10*Math.sin(j+t/450))*size;
+      dot(g,sx+r*Math.cos(angle),sy+r*Math.sin(angle),size*(1+Math.sin(j+t/260)),"#fffad1");
+    }
     for (const gift of gifts) {
       const faces = [];
       for (const obj of gift.children) {
@@ -251,3 +255,4 @@ export function create(host) {
     },
   };
 }
+

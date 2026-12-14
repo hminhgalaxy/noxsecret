@@ -1,6 +1,7 @@
 import { startup } from "./startup.js";
 import { settingsPage,promotionList,editPromotion,promotionData,startPurchase,applyPromo,confirmData } from "./perks.js";
-import { makeHub } from "./hub.js";
+import { decorate,studio,studioSubmit,player,announce } from "./studio.js";
+import { makeHub,photoData } from "./hub.js";
 import { createSupport } from "./support.js";
 import { routes, current, url, sitemap, accountPage } from "./routes.js";
 import { drawQR, paymentPage } from "./payment.js";
@@ -133,16 +134,16 @@ function set(data) {
 const codeStatus = (d) =>
   d.status === "pending" && d.late ? "Hết hạn" : status[d.status];
 function brand() {
-  return `<a href="#home" class="logo"><span class="brand-spark" aria-hidden="true"></span><img src="${e(s.settings.logo || "/assets/noel/img/logo.svg")}" alt="Noxeras"></a>`;
+  return `<a href="#home" class="logo">${s.settings.logo?'<img src="'+e(s.settings.logo)+'" alt="Noxeras">':'<span class="wordmark"><i></i>Noxeras</span>'}</a>`;
 }
 function header() {
   const iconBtn=(act,label,i,cls="")=>btn(act,'<span class="sr">'+label+'</span>',"top-icon "+cls,i);
   $("header").innerHTML = `<div class="wrap bar">
   ${iconBtn("menu","Mở menu","menu","menu-trigger")}${brand()}
   <form class="search" data-op="search">${icon("search")}<input name="q" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản…" value="${e(query)}"></form>
-  <div class="top-actions">${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
+  <div class="top-actions">${s.settings.music?.length?iconBtn("player","Nhạc nền","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
   ${me?`<a class="balance" href="#wallet">${icon("wallet")}${money(me.balance)}</a><button class="avatar" data-act="go:profile" aria-label="Trang cá nhân">${hub.avatar()}</button>`:s.loading&&restoring?'<i class="spinner" aria-label="Đang tải hồ sơ"></i>':btn("login","Đăng nhập","primary")}</div></div>`;
-  $("footer").innerHTML=`<div class="wrap partnership"><span>Noxeras</span><span class="cross">×</span><span>Verox</span></div>`;
+  $("footer").innerHTML=`<div class="wrap partnership"><small>© ${new Date().getFullYear()} Noxeras × Verox · Bảo lưu mọi quyền.</small></div>`;
 }
 function drawer(){
   support.hide();
@@ -214,7 +215,7 @@ function news(limit) {
     : `<section class="stack panel"><h2>${icon("sparkles")} Tin tức</h2>${posts.map((p) => `<details open><summary>${e(p.title)}</summary><small>${date(p.at)}</small><p>${e(p.body)}</p></details>`).join("") || empty("Chưa có bài viết.")}</section>`;
 }
 function card(p) {
-  return `<article class="card"><a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${icon("layers")} Lv. ${p.level}<i></i>${icon("waves")} Sea ${p.sea}</div><div class="line price">${p.status === "sold" ? "Đã bán" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
+  return `<article class="card"><a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.digital?icon("package")+" Vật phẩm số":icon("layers")+" Lv. "+p.level+" · Sea "+p.sea}</div><div class="line price">${p.status === "sold" ? "Đã bán" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
@@ -285,7 +286,7 @@ function help() {
 function details(p) {
   if (!p) return empty("Không tìm thấy sản phẩm.");
   return `<a href="#shop">Cửa hàng / #${p.id}</a><section class="split panel"><div>${p.images.length ? `<img class="big" src="${e(p.images[0])}" alt="${e(p.name)}">` : '<div class="no-photo">' + symbol(p) + "<p>Chưa có ảnh sản phẩm</p></div>"}<div class="row">${p.images.map((x, i) => btn("photo:" + i, `<img src="${e(x)}" alt="Ảnh ${i + 1}">`, "thumb")).join("")}</div></div>
- <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong><div class="pair">${Object.entries(
+ <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong><div class="pair">${Object.entries(p.digital?{"Loại":"Vật phẩm số"}:
    {
      Level: p.level,
      Sea: p.sea,
@@ -407,7 +408,7 @@ function history() {
       .map((x) => {
         if (tab === "deposits") return depositRow(x);
         if (tab === "orders")
-          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason ? api.friendly(x.reason) : "")}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Nhận acc", "primary") : ""}</div>`;
+          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason ? api.friendly(x.reason) : "")}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Xem nội dung", "primary") : ""}</div>`;
         return `<div class="record"><span>${e(labels[x.type || x.op] || x.op)} · ${e(x.ref || x.id)}<small>${date(x.at)} ${e(x.note && !/payos|firebase/i.test(x.note) ? x.note : "")} ${x.result === "error" ? "Không thành công" : ""}</small></span>${tab === "ledger" ? `<span>${money(x.delta)}<small>${money(x.before)} → ${money(x.after)}</small></span>` : ""}</div>`;
       })
       .join("") || empty()) +
@@ -436,6 +437,7 @@ function kit() {
     toast,
     api,
     change,
+    set,
     render,
     $,
     demo,
@@ -450,6 +452,7 @@ function render() {
   document.title =
     (routes[page]?.[1] || (page === "item" ? "Chi tiết tài khoản" : "404")) +
     " · Noxeras Shop";
+  const strip=$(".chips.tabs")?.scrollLeft||0;
   header();
   document.body.classList.toggle("auth-mode",!me&&["login","register","reset"].includes(page));
   let body;
@@ -536,7 +539,16 @@ function render() {
   for (const image of document.querySelectorAll(".cover img")) {
     if (!image.complete) {const cover=image.closest(".cover");cover.dataset.loading="true";const ready=()=>delete cover.dataset.loading;image.addEventListener("load",ready,{once:true});image.addEventListener("error",ready,{once:true});}
   }
-  if(!s.loading)hub.sync();
+  if(page==="dev"&&$(".chips.tabs")){
+    const nav=$(".chips.tabs");nav.scrollLeft=strip;
+    const target=nav.querySelector(".chosen");
+    if(target){
+      const a=target.getBoundingClientRect(),b=nav.getBoundingClientRect();
+      if(a.right>b.right)nav.scrollLeft+=a.right-b.right+5;
+      if(a.left<b.left)nav.scrollLeft-=b.left-a.left+5;
+    }
+  }
+  if(!s.loading){hub.sync();decorate(kit(),page);}
   if(page==="wallet" && me)updateAmount();
   support.update();
   winter().catch(()=>{});
@@ -662,6 +674,9 @@ async function click(el) {
   let [a, v] = el.dataset.act.split(":"),
     p = s.items.find((x) => x.id === v);
   switch (a) {
+    case "player":return player(kit());
+    case "publish":return announce(kit());
+    case "studio":return studio(kit());
     case "edit-profile": return hub.edit();
     case "notifications":return go("notifications");
     case "notice-toggle":{
@@ -918,9 +933,15 @@ async function click(el) {
       const r = await change("delivery", { id: v });
       modal(
         "Bàn giao · " + e(v),
-        `<div class="stack"><div class="line">${e(r.username)} ${copy(r.username)}</div><div class="row"><input type="password" id="secret" aria-label="Mật khẩu" readonly value="${e(r.password)}">${btn("show", "Hiện")}${copy(r.password)}</div></div>`,
+        r.content?`<pre class="delivered">${e(r.content)}</pre>${btn("receipt:"+v,"Tải nội dung (.txt)")}`:`<div class="stack">${btn("receipt:"+v,"Tải biên nhận (.txt)")}<div class="line">${e(r.username)} ${copy(r.username)}</div><div class="row"><input type="password" id="secret" aria-label="Mật khẩu" readonly value="${e(r.password)}">${btn("show", "Hiện")}${copy(r.password)}</div></div>`,
       );
       break;
+    }
+    case "receipt":{
+      const o=s.orders.find(x=>x.id===v&&x.uid===me.uid);
+      if(!o)return;
+      const file=new Blob(["Noxeras · "+o.id+"\\n"+date(o.at)+"\\n"+o.name+" · "+money(o.price)+"\\n\\n"+($(".delivered")?.textContent||"")],{type:"text/plain;charset=utf-8"});
+      const link=document.createElement("a");link.href=URL.createObjectURL(file);link.download=o.id+".txt";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
     }
     case "show": {
       let x = $("#secret");
@@ -950,6 +971,7 @@ async function submit(f) {
       pg = 1;
       go("shop");
       break;
+    case "studio":return studioSubmit(kit(),f,b);
     case "applyPromo":return applyPromo(f.closest("#checkout"));
     case "savePromo":
       await change("savePromo",{code:b.code.trim()});toast("Đã lưu mã cho lần mua tiếp theo.");return;
@@ -982,7 +1004,8 @@ async function submit(f) {
       break;
     }
     case "profile":
-      await change(op, {name:b.name,photo:f.dataset.photo,removePortrait:f.dataset.remove==="1"});
+      const file=f.querySelector("#cover-file")?.files[0];
+      await change(op, {name:b.name,cover:file?(await photoData(file)).split(",")[1]:undefined,removeCover:!!b.removeCover,photo:f.dataset.photo,removePortrait:f.dataset.remove==="1"});
       toast("Đã lưu hồ sơ.");
       break;
     default:
@@ -1006,10 +1029,10 @@ window.addEventListener("storage", (e) => {
   if (e.key === "nx-signed" && !e.newValue) location.reload();
 });
 window.addEventListener("pagehide", () => {
-  if ($("#secret")) close();
+  if ($("#secret")||$(".delivered")) close();
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && $("#secret")) close();
+  if (document.hidden && ($("#secret")||$(".delivered"))) close();
 });
 setInterval(() => {
   if (!demo && me && !document.hidden) api.api("ping").catch(() => {});

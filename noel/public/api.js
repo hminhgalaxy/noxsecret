@@ -79,13 +79,14 @@ export async function api(op, b = {}) {
   }
 }
 async function request(op, b = {}) {
-  const upload = op === "upload",
+  const upload = ["upload","song"].includes(op),
     h = {};
   if (!upload) h["Content-Type"] = "application/json";
+  else {h["Content-Type"]="application/octet-stream";h["X-File-Type"]=b.type;}
   if (auth?.currentUser && !["catalog", "register", "reset"].includes(op)) {
     h.Authorization = "Bearer " + (await auth.currentUser.getIdToken());
   }
-  const r = await fetch("/api/noel?op=" + encodeURIComponent(op), {
+  const r = await fetch("/api/noel?op=" + encodeURIComponent(op)+(op==="song"?"&name="+encodeURIComponent(b.name):""), {
     method: "POST",
     headers: h,
     body: upload ? b : JSON.stringify(b),
