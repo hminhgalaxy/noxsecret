@@ -397,6 +397,10 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         rank: integer(b.rank),
         hidden: b.hidden === true,
       };
+      if (c && b.new === true) {
+        check(Object.keys(val).every(k=>c[k]===val[k]),"Mã danh mục đã tồn tại. Chọn mã khác hoặc sửa danh mục cũ.",409);
+        break;
+      }
       if (c) Object.assign(c, val);
       else s.categories.push(val);
       break;

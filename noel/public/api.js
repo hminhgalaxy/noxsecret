@@ -52,6 +52,7 @@ async function initialize() {
 }
 export function friendly(message) {
   return String(message || "Không thể thực hiện thao tác.")
+    .replace(/Failed to fetch|NetworkError when attempting to fetch resource/gi, "Không kết nối được với máy chủ. Kiểm tra mạng rồi thử lại.")
     .replace(/\s*\[(?:PAYOS|NX)_[A-Z_0-9]+\]/g, "")
     .replace(/payOS|Firebase/gi, "hệ thống")
     .replace(/CAPTCHA|Turnstile/gi, "xác minh bảo mật")
@@ -78,23 +79,85 @@ export async function api(op, b = {}) {
     if (visible && !--requests) document.body.classList.remove("network-busy");
   }
 }
+// Read the bytes before starting the request. Android file providers can
+// revoke the original file handle after the chooser closes.
+async function imageBytes(file) {
+  if (!file?.size || file.size > 4000000 || !/^image\/(jpeg|png|gif|webp)$/.test(file.type))
+    throw Error("Chọn JPG, PNG, WebP hoặc GIF tối đa 4 MB.");
+  let bytes;
+  try { bytes = await file.arrayBuffer(); }
+  catch { throw Error("Không đọc được ảnh. Chọn lại ảnh từ máy."); }
+  if (bytes.byteLength !== file.size) throw Error("Ảnh chưa tải đủ. Hãy chọn lại.");
+  if (file.size > 700000 && file.type === "image/jpeg" && typeof createImageBitmap === "function") {
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(new Blob([bytes], {type:file.type}));
+      const scale = Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height = Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const reduced = await new Promise(resolve => canvas.toBlob(resolve,"image/jpeg",0.9));
+      if (reduced?.type === file.type && reduced.size && reduced.size < bytes.byteLength)
+        bytes = await reduced.arrayBuffer();
+    } catch { /* Keep the original bytes if this browser cannot resize. */ }
+    finally { bitmap?.close(); }
+  }
+  return bytes;
+}
+function asBase64(bytes) {
+  const view = new Uint8Array(bytes);
+  let raw = "";
+  for (let i=0;i<view.length;i+=16384)
+    raw += String.fromCharCode(...view.subarray(i,i+16384));
+  return btoa(raw);
+}
 async function request(op, b = {}) {
-  const upload = ["upload","song"].includes(op),
-    h = {};
-  if (!upload) h["Content-Type"] = "application/json";
-  else {h["Content-Type"]="application/octet-stream";h["X-File-Type"]=b.type;}
+  const image = op === "upload", song = op === "song";
+  const h = {"Content-Type":"application/json"};
+  let payload, bytes;
+  if (image) {
+    bytes = await imageBytes(b);
+    if (bytes.byteLength <= 3000000) payload = JSON.stringify({mime:b.type,image:asBase64(bytes)});
+  }
+  if (song || (image && !payload)) {
+    h["Content-Type"]="application/octet-stream";
+    h["X-File-Type"]=b.type;
+    payload = bytes || await b.arrayBuffer();
+  } else if (!image) payload = JSON.stringify(b);
   if (auth?.currentUser && !["catalog", "register", "reset"].includes(op)) {
     h.Authorization = "Bearer " + (await auth.currentUser.getIdToken());
   }
-  const r = await fetch("/api/noel?op=" + encodeURIComponent(op)+(op==="song"?"&name="+encodeURIComponent(b.name):""), {
-    method: "POST",
-    headers: h,
-    body: upload ? b : JSON.stringify(b),
-    cache: "no-store",
-  });
-  const data = await r.json().catch(() => {
-    throw Error("Dịch vụ tạm thời không khả dụng.");
-  });
+  const url = "/api/noel?op=" + encodeURIComponent(op)+(song?"&name="+encodeURIComponent(b.name):"");
+  let r, data;
+  for (let attempt=0; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),image ? 45000 : 60000);
+    try {
+      r = await fetch(url,{method:"POST",headers:h,body:payload,cache:"no-store",signal:controller.signal});
+      data = await r.json();
+      if (!data || typeof data !== "object") throw Error();
+      break;
+    } catch {
+      if (r?.status === 413) throw Error("Tệp quá lớn. Hãy chọn ảnh hoặc tệp nhỏ hơn.");
+      if (image && !attempt && navigator.onLine !== false && (!r || r.status>=500)) {
+        r = null;
+        // Alternate transport, same bytes. Never replay financial actions.
+        h["Content-Type"]="application/octet-stream";
+        h["X-File-Type"]=b.type;
+        payload = bytes;
+        await new Promise(resolve=>setTimeout(resolve,650));
+        continue;
+      }
+      const message = image ? "Chưa tải được ảnh. Kiểm tra mạng rồi bấm lưu lại."
+        : op==="category" ? "Chưa xác nhận được danh mục. Kiểm tra mạng rồi bấm lưu lại."
+        : ["buy","deposit"].includes(op) ? "Mất kết nối. Kiểm tra lịch sử trước khi thử lại."
+        : "Không nhận được phản hồi. Kiểm tra kết nối mạng.";
+      throw Object.assign(Error(message),{uncertain:true});
+    } finally { clearTimeout(timer); }
+  }
+  if (r.ok && image && !/^\/media\/[a-f0-9-]{36}\.webp$/.test(data.url))
+    throw Error("Chưa nhận được ảnh đã lưu. Hãy thử lại.");
   if (!r.ok) {
     if (r.status === 401) localStorage.removeItem("nx-signed");
     throw Object.assign(Error(friendly(data.error)), {

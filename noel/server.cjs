@@ -439,22 +439,33 @@ async function handle(req, res) {
     }
     if (op === "upload") {
       check(ctx.admin || ctx.editor, "Thiếu quyền.", 403);
-      const type = req.headers["x-file-type"]||req.headers["content-type"];
-      check(["image/jpeg", "image/png", "image/webp","image/gif"].includes(type));
-      const raw = req.body ?? (await body(req, 4000000));
-      check(Buffer.isBuffer(raw) && raw.length <= 4000000);
-      const file = sharp(raw, {
-        animated:true,limitInputPixels: 32000000,
-      });
-      check(
-        "image/" + (await file.metadata()).format === type,
-        "Ảnh không đúng định dạng.",
-      );
-      const url = "/media/" + crypto.randomUUID() + ".webp";
-      const buffer = await file
-        .resize({ width: 1800, withoutEnlargement: true })
-        .webp({ quality: 85 })
-        .toBuffer();
+      const jsonUpload = req.headers["content-type"]?.split(";")[0].trim() === "application/json";
+      let type = req.headers["x-file-type"] || req.headers["content-type"];
+      let raw = req.body ?? await body(req, jsonUpload ? 4050000 : 4000000);
+      if (jsonUpload) {
+        const input = Buffer.isBuffer(raw) || typeof raw === "string" ? JSON.parse(raw.toString()) : raw;
+        check(typeof input?.image==="string" && input.image.length<=4000000 &&
+          /^[a-zA-Z0-9+/]+={0,2}$/.test(input.image),"Dữ liệu ảnh chưa đầy đủ.");
+        raw = Buffer.from(input.image,"base64");
+        type = input.mime;
+      }
+      check(["image/jpeg","image/png","image/webp","image/gif"].includes(type),"Định dạng ảnh không hỗ trợ.");
+      check(Buffer.isBuffer(raw) && raw.length && raw.length <= 4000000,"Ảnh phải nhỏ hơn hoặc bằng 4 MB.");
+      let buffer;
+      try {
+        const file = sharp(raw,{animated:true,limitInputPixels:32000000,failOn:"error"});
+        const meta = await file.metadata();
+        check("image/"+meta.format === type,"Ảnh không đúng định dạng.");
+        if (!meta.pages || meta.pages===1) file.rotate();
+        buffer = await file.resize({width:1800,withoutEnlargement:true}).webp({quality:85}).toBuffer();
+      } catch (error) {
+        if (error instanceof Fault) throw error;
+        throw new Fault("Không thể xử lý ảnh. Thử ảnh nhỏ hơn hoặc GIF ít khung hình hơn.");
+      }
+      // Replaying an interrupted upload writes the same media object.
+      const id = createHmac("sha256",env.INVENTORY_KEY).update("nx:media:v1:"+ctx.uid+":")
+        .update(buffer).digest("hex").slice(0,36);
+      const url = "/media/" + id + ".webp";
       check(buffer.length<=4000000,"Ảnh sau xử lý quá lớn.");
       await media(url.slice(7, -5), buffer);
       await store.run((s) =>

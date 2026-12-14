@@ -40,22 +40,39 @@ document.addEventListener("change", event => {
   const input = event.target, box = input.closest(".local-photo");
   if (!box || !input.files?.length) return;
   const file = input.files[0];
-  input.value = "";
   const status = box.querySelector("[role=status]");
   if (!file.size || file.size > 4000000 || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+    input.value = "";
     status.textContent = "Chọn ảnh JPG, PNG, WebP hoặc GIF tối đa 4 MB.";
     return;
   }
-  const draft = {file};
+  const draft = {};
   drafts.set(box, draft);
-  const reader = new FileReader();
-  reader.onload = () => {
-    if (drafts.get(box) === draft) preview(box, reader.result, file.name);
-  };
-  reader.onerror = () => {
-    if (drafts.get(box) === draft) status.textContent = "Không đọc được ảnh. Hãy chọn lại.";
-  };
-  reader.readAsDataURL(file);
+  status.textContent = "Đang đọc ảnh…";
+  draft.ready = new Promise(resolve => {
+    const reader = new FileReader();
+    const failed = () => {
+      draft.error = "Không đọc được tệp. Chọn lại ảnh từ máy.";
+      if (drafts.get(box) === draft) status.textContent = draft.error;
+      resolve();
+    };
+    reader.onload = () => {
+      try {
+        // Preserve the exact preview bytes, not a short-lived Android file reference.
+        const data = reader.result;
+        const raw = atob(data.slice(data.indexOf(",")+1));
+        if (raw.length !== file.size) return failed();
+        const bytes = new Uint8Array(raw.length);
+        for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
+        draft.file = new Blob([bytes],{type:file.type});
+        if (drafts.get(box) === draft) preview(box,data,file.name);
+        resolve();
+      } catch { failed(); }
+    };
+    reader.onerror = reader.onabort = failed;
+    reader.readAsDataURL(file);
+  });
+  input.value = "";
 });
 async function savePhotos(form, body, api) {
   const fields = [...form.querySelectorAll(".local-photo")];
@@ -65,7 +82,20 @@ async function savePhotos(form, body, api) {
     for (const box of fields) {
       const draft = drafts.get(box);
       if (!draft) continue;
-      if (draft.file && !draft.url) draft.url = (await api.api("upload", draft.file)).url;
+      await draft.ready;
+      if (!form.isConnected) return false;
+      if (draft.error) throw Error(draft.error);
+      if (draft.file && !draft.url) {
+        const status = box.querySelector("[role=status]");
+        status.textContent = "Đang tải ảnh…";
+        try {
+          draft.url = (await api.api("upload",draft.file)).url;
+          status.textContent = "Ảnh đã tải lên.";
+        } catch (error) {
+          status.textContent = error.message;
+          throw error;
+        }
+      }
       if (!form.isConnected) return false;
       body[box.dataset.photo] = draft.url;
     }
@@ -455,11 +485,11 @@ export async function adminClick(a, v, el, k) {
             "id",
             "Mã danh mục (chữ thường, số, dấu -)",
             v,
-            v ? "readonly" : 'required pattern="[a-z0-9\\-]+"',
+            v ? "readonly" : 'required maxlength=40 autocapitalize=none spellcheck=false pattern="[a-z0-9\\-]+"',
           ) +
-            input("name", "Tên", c.name, "required") +
+            input("name", "Tên", c.name, "required maxlength=60") +
             photoField("image", "Ảnh danh mục", c.image, e) +
-            input("description", "Mô tả", c.description) +
+            `<label>Mô tả<textarea name="description" rows="3" maxlength="800">${e(c.description || "")}</textarea></label>` +
             input("rank", "Thứ tự", c.rank || 0, "type=number min=0") +
             tick("hidden", "Ẩn", c.hidden),
           "Lưu danh mục",
@@ -614,7 +644,7 @@ export async function adminClick(a, v, el, k) {
     }
   }
 }
-export async function adminSubmit(op, b, f, { change, toast, api }) {
+export async function adminSubmit(op, b, f, { change, toast, api, s, set, close, render }) {
   if (busy) throw Error("Đợi ảnh tải xong.");
   for (let k of ["price", "level", "sea", "amount", "rank", "max"])
     if (k in b) b[k] = Number(b[k]);
@@ -638,7 +668,32 @@ export async function adminSubmit(op, b, f, { change, toast, api }) {
     !(await ask("Bạn đã kiểm tra và muốn lưu thay đổi này?"))
   )
     return;
-  if (["category","content"].includes(op) && !await savePhotos(f,b,api)) return;
+  if (op === "category") {
+    b.new = !f.elements.namedItem("id").readOnly;
+    b.name=b.name.trim();
+    if (!b.name || !/^[a-z0-9-]{1,40}$/.test(b.id)) throw Error("Kiểm tra tên và mã danh mục.");
+    if (b.new && s.categories.some(c=>c.id===b.id)) throw Error("Mã danh mục đã tồn tại. Hãy sửa danh mục cũ hoặc chọn mã khác.");
+  }
+  if (["category","content"].includes(op)) {
+    const submit = f.querySelector("button.primary");
+    const text = submit.textContent;
+    try {
+      submit.textContent = "Đang chuẩn bị…";
+      if (!await savePhotos(f,b,api) || !f.isConnected) return;
+      submit.textContent = "Đang lưu…";
+      await change(op,b);
+    } catch (error) {
+      if (op!=="category" || !error.uncertain || !f.isConnected) throw error;
+      submit.textContent = "Đang kiểm tra…";
+      const state = await api.api("state").catch(()=>null);
+      const c = state?.categories?.find(x=>x.id===b.id);
+      if (!f.isConnected || !c || c.name!==b.name || c.rank!==b.rank || c.hidden!==b.hidden ||
+        (c.description||"")!==b.description.trim() || (b.image!==undefined && c.image!==b.image)) throw error;
+      set(state); close(); render();
+    } finally { submit.textContent = text; }
+    toast(op==="category"?"Đã lưu danh mục.":"Đã lưu cấu hình.");
+    return;
+  }
   const result = await change(op, b);
   rows = [];
   toast(result.review ? "Lệnh cần kiểm tra. Chưa cộng tiền." : "Đã cập nhật.");
