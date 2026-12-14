@@ -264,7 +264,7 @@ export function makeHub({
                 ["Doanh thu", money(data.revenue)],
               );
             host.innerHTML =
-              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("category","Tạo danh mục","","layers")}${btn("goods","Đăng vật phẩm","","package")}${s.admin?btn("publish","Thông báo","","bell")+btn("studio","Giao diện & nhạc","","volume-2"):""}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
+              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("manageRoles","Phân quyền Admin","","shield-check")+btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("category","Tạo danh mục","","layers")}${btn("goods","Đăng vật phẩm","","package")}${s.admin?btn("publish","Thông báo","","bell")+btn("studio","Giao diện & nhạc","","volume-2"):""}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
               data.recent
                 .map(
                   (x) =>

@@ -126,6 +126,7 @@ function view(s, context = {}, now = Date.now()) {
     orders: s.orders.filter(own),
     ledger: s.ledger.filter(own),
     audit: s.audit.filter(own),
+    ...(admin && context.owner ? {archive:s.archive || {}} : {}),
     users: admin ? s.users : [],
     ...(admin && context.owner ? {promos:s.promos||[]} : {}),
   };
@@ -273,7 +274,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       break;
     case "savePromo": {
       if(b.code==="")delete user.savedPromo;
-      else user.savedPromo=discounts.available(s,uid,b.code,now).code;
+      else user.savedPromo=discounts.available(s,ctx,b.code,now).code;
       id=uid;
       break;
     }
@@ -344,7 +345,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         "Ưu đãi đã thay đổi. Hãy áp dụng lại mã trước khi mua.",409);
       post(user, -total, "buy", order);
       if(offer){
-        s.promos.find(c=>c.code===offer.code).uses++;
+        discounts.redeem(s,ctx,offer.code,now);
         if(user.savedPromo===offer.code)delete user.savedPromo;
       }
       p.status = "sold";
@@ -425,6 +426,23 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         }
       });
       break;
+    case "archive": {
+      check(ctx.owner && admin,"Chỉ DEV được dọn lịch sử.",403);
+      const archive = s.archive ??= {};
+      if (b.scope === "audit") {
+        archive.auditBefore = b.restore === true ? 0 : now;
+        id = b.restore === true ? "Khôi phục nhật ký" : "Dọn nhật ký";
+      } else {
+        check(b.scope==="deposit" && d,"Không tìm thấy lệnh nạp.");
+        check(b.restore===true || ["approved","rejected"].includes(d.status) ||
+          (d.status==="pending" && d.expires < now),
+          "Giữ lại lệnh đang xử lý hoặc cần đối soát.",409);
+        const ids = new Set(archive.deposits || []);
+        if (b.restore===true) ids.delete(id); else ids.add(id);
+        archive.deposits = [...ids];
+      }
+      break;
+    }
     case "role": {
       check(
         ctx.owner && admin && id !== uid && typeof b.grant === "boolean",

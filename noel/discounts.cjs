@@ -35,12 +35,19 @@ module.exports = function discounts(check) {
       number(b.minimum, 0, 9999999999999),
       "Kiểm tra giá trị đơn tối thiểu.",
     );
-    check(
-      typeof b.enabled === "boolean" &&
-        (b.expires === 0 ||
-          number(b.expires, b.enabled ? now + 1 : 1, 8640000000000000)),
-      "Hạn dùng phải ở tương lai hoặc để trống.",
-    );
+    const day = 86400000;
+    const days = b.days;
+    if (days !== undefined) check(number(days,1,365),"Chọn từ 1 đến 365 ngày.");
+    const expires = days !== undefined ? now + days * day : b.expires;
+    const unchanged = prev && expires === prev.expires;
+    check(typeof b.enabled === "boolean" &&
+      ((unchanged && !b.enabled) || (number(expires, now + 1, now + 365*day) || (unchanged && expires > now))),
+      "Đặt hạn dùng trong 365 ngày tới trước khi bật mã.");
+    const ipLimit = b.ipLimit ?? prev?.ipLimit ?? 0;
+    check(number(ipLimit,0,100),"Giới hạn mỗi IP từ 0 đến 100.");
+    if (!ipLimit && prev?.ipLimit) {
+      s.promoNetworks = (s.promoNetworks || []).filter(x=>x.code!==code);
+    }
     const fields = {
       code,
       kind: b.kind,
@@ -48,7 +55,7 @@ module.exports = function discounts(check) {
       limit: b.limit,
       minimum: b.minimum,
       enabled: b.enabled,
-      expires: b.expires,
+      expires, ipLimit,
       revision: (prev?.revision || 0) + 1,
       updated: now,
     };
@@ -56,21 +63,29 @@ module.exports = function discounts(check) {
     else promos.unshift({ ...fields, uses: 0, created: now });
     return code;
   }
-  function available(s, uid, raw, now) {
+  function available(s, ctx, raw, now) {
+    const uid = ctx.uid;
     const code = normalize(raw);
     const c = s.promos?.find((x) => x.code === code);
     check(c?.enabled, "Mã không đúng hoặc đã tạm ngừng.", 409);
     check(!c.expires || now < c.expires, "Mã đã hết hạn.", 409);
-    check(c.uses < c.limit, "Mã đã hết lượt sử dụng.", 409);
+
     check(
       !s.orders.some((o) => o.uid === uid && o.coupon === code),
-      "Tài khoản đã dùng mã này.",
+      "Mã đã được sử dụng. Tài khoản đã dùng mã này.",
       409,
     );
+    if (c.ipLimit) {
+      const tag = ctx.networkTag?.(code);
+      check(tag, "Không kiểm tra được mạng. Vui lòng thử lại.",503);
+      const used = s.promoNetworks?.find(x=>x.code===code && x.tag===tag);
+      check(!used || used.count < c.ipLimit, "Mã đã được sử dụng trên mạng này.",409);
+    }
+    check(c.uses < c.limit, "Mã đã hết lượt sử dụng.", 409);
     return c;
   }
   function quote(s, ctx, p, raw, now) {
-    const promo = available(s, ctx.uid, raw, now);
+    const promo = available(s, ctx, raw, now);
     check(
       p.price >= promo.minimum,
       "Mã áp dụng cho đơn từ " + promo.minimum.toLocaleString("vi-VN") + "đ.",
@@ -91,5 +106,17 @@ module.exports = function discounts(check) {
       revision: promo.revision,
     };
   }
-  return { upsert, available, quote };
+  function redeem(s, ctx, code, now) {
+    const promo = s.promos.find(c=>c.code===code);
+    promo.uses++;
+    // Never put network tags into the customer order or the public snapshot.
+    const active = new Set(s.promos.filter(c=>c.ipLimit && c.expires>now).map(c=>c.code));
+    s.promoNetworks = (s.promoNetworks || []).filter(x=>active.has(x.code));
+    if (!promo.ipLimit) return;
+    const tag = ctx.networkTag(code);
+    const entry = s.promoNetworks.find(x=>x.code===code && x.tag===tag);
+    if (entry) entry.count++;
+    else s.promoNetworks.push({code,tag,count:1});
+  }
+  return { upsert, available, quote, redeem };
 };

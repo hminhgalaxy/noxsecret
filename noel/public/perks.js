@@ -1,8 +1,8 @@
 const codeField =
   'autocomplete=off autocapitalize=characters spellcheck=false minlength=3 maxlength=32 pattern="[A-Za-z0-9_\\-]{3,32}" required placeholder="Nhập mã giảm giá"';
 const normalize = (value) => value.trim().toUpperCase();
-const formatEnd = (ts) =>
-  ts ? new Date(ts + 7 * 3600000).toISOString().slice(0, 10) : "";
+const endLabel = ts => new Date(ts).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",dateStyle:"short",timeStyle:"short"});
+const networkNote = "<small>Mỗi tài khoản dùng một lần. Một số mã giới hạn lượt theo IP. Shop dùng dấu băm riêng cho từng mã để kiểm tra mạng dùng chung.</small>";
 export function settingsPage({ s, e, btn, input, icon }, snowOn) {
   const u = s.me,
     saved = u?.savedPromo;
@@ -22,7 +22,7 @@ export function settingsPage({ s, e, btn, input, icon }, snowOn) {
     u
       ? `<form data-op="savePromo" class="promo-form">${input("code", "Mã dùng cho lần mua tiếp theo", saved || "", codeField)}<button class="primary">Áp dụng</button></form>
   ${saved ? `<div class="coupon-saved"><span>${icon("check")} Đã lưu <b>${e(saved)}</b></span>${btn("forget-promo", "Gỡ mã")}</div>` : ""}
-  <small>Shop sẽ kiểm tra mã khi bạn mở đơn. Mỗi đơn dùng một mã, mỗi tài khoản dùng mỗi mã một lần.</small>`
+  ${networkNote}`
       : `<p>Đăng nhập để lưu ưu đãi cho lần mua sau.</p>${btn("login", "Đăng nhập", "primary", "user")}`
   }
   ${s.admin ? btn("go:promos", "Quản lý mã giảm giá", "", "badge-percent") : ""}</section>
@@ -43,7 +43,8 @@ export function promotionList({ s, e, btn, icon, money, copy }) {
       const amount = c.kind === "percent" ? c.value + "%" : money(c.value);
       return `<article class="panel stack promo-card"><div class="line"><div class="row"><b>${e(c.code)}</b>${copy(c.code)}</div><small>${status}</small></div>
       <h3>Giảm ${amount}</h3><div class="line"><small>${c.minimum ? "Đơn từ " + money(c.minimum) : "Mọi đơn hàng"}</small><small>${c.uses}/${c.limit} lượt</small></div>
-      <small>${c.expires ? "Hết ngày " + formatEnd(c.expires).split("-").reverse().join("/") : "Không giới hạn thời gian"}</small>
+      <small>${c.expires ? "Hết hạn lúc " + endLabel(c.expires) + " (VN)" : "Mã cũ chưa đặt hạn"}</small>
+      <small>1 lần/tài khoản · ${c.ipLimit?c.ipLimit+" lượt/IP":"Không giới hạn IP"}</small>
       <div class="row">${btn("promo-edit:" + c.code, "Sửa", "", "pencil")}${btn("promo-toggle:" + c.code, c.enabled ? "Tạm dừng" : "Bật lại")}</div></article>`;
     })
     .join("");
@@ -101,21 +102,33 @@ export function editPromotion({ s, e, modal, form, input, select }, code) {
           c.limit,
           num + "min=" + Math.max(1, c.uses || 0) + " max=1000000",
         ) +
-        input(
-          "end",
-          "Dùng đến hết ngày (giờ Việt Nam)",
-          formatEnd(c.expires),
-          "type=date",
-        ) +
-        "<small>Để trống ngày nếu không giới hạn. Giảm tối đa bằng giá sản phẩm. Mỗi tài khoản dùng một lần, kể cả khi hoàn đơn.</small>" +
+        input("ipLimit","Tối đa mỗi IP (0 = tắt)",code ? c.ipLimit || 0 : 2,num+"min=0 max=100") +
+        "<small>Mỗi tài khoản chỉ dùng 1 lần, kể cả khi hoàn đơn. Người cùng Wi-Fi có thể chung IP.</small>" +
+        (c.expires ? '<input type="hidden" name="previousEnd" value="'+c.expires+'"><small>Hạn hiện tại: '+endLabel(c.expires)+' (VN). Để trống cả hai ô để giữ nguyên.</small>' : "") +
+        input("days","Số ngày kể từ lúc lưu",code?"":7,'type=number inputmode=numeric step=1 min=1 max=365') +
+        input("end","Hoặc dùng đến hết ngày (giờ Việt Nam)","","type=date") +
+        "<small>Chọn một trong hai cách đặt hạn, tối đa 365 ngày.</small>" +
         '<label><input type="checkbox" name="enabled" ' +
         (c.enabled ? "checked" : "") +
         ">Bật mã</label>",
       "Lưu mã",
     ),
   );
+  const formEl = document.querySelector('dialog form[data-op="promo"]');
+  if (formEl) {
+    const {days,end} = formEl.elements;
+    end.onchange = () => { if (end.value) days.value = ""; };
+    days.oninput = () => {
+      if (days.value && end.value) {
+        end.value = "";
+        end.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+    };
+  }
 }
 export function promotionData(b) {
+  if (b.days && b.end) throw Error("Chỉ nhập số ngày hoặc chọn ngày kết thúc.");
+  if (!b.days && !b.end && !b.previousEnd && (!Number(b.revision)||b.enabled)) throw Error("Hãy đặt hạn sử dụng.");
   return {
     code: normalize(b.code),
     kind: b.kind,
@@ -123,7 +136,9 @@ export function promotionData(b) {
     minimum: Number(b.minimum),
     limit: Number(b.limit),
     enabled: b.enabled === "on",
-    expires: b.end ? Date.parse(b.end + "T23:59:59.999+07:00") : 0,
+    ipLimit: Number(b.ipLimit),
+    days: b.days ? Number(b.days) : undefined,
+    expires: b.end ? Date.parse(b.end + "T23:59:59.999+07:00") : Number(b.previousEnd || 0),
     revision: Number(b.revision),
   };
 }
@@ -162,6 +177,7 @@ export async function startPurchase(k, product) {
     `<div id="checkout" class="stack"><b>${k.e(product.name)}</b>
     ${product.warranty ? "<small>" + k.e(product.warranty) + "</small>" : ""}
     <form data-op="applyPromo" class="promo-form">${k.input("code", "Mã giảm giá", k.s.me.savedPromo || "", codeField)}<button type="submit">Áp dụng</button></form>
+    ${networkNote}
     <div class="coupon-status"><small role="status"></small>${k.btn("clear-coupon", "Gỡ mã", "clear-coupon")}</div>
     <div class="stack totals"></div><div class="checkout-actions"></div></div>`,
   );

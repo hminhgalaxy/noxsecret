@@ -1,3 +1,5 @@
+const {createHmac} = require("node:crypto");
+const {isIP} = require("node:net");
 const { portrait, readPortrait, summary, notices } = require("./account.cjs");
 const { owner, ownerEmail } = require("./access.cjs");
 const { receiver, image, webhook, create, paymentStatus } = require("./payos.cjs");
@@ -273,6 +275,15 @@ async function handle(req, res) {
     );
     const isOwner = owner(record);
     ctx = { uid: t.uid, admin: isOwner, owner: isOwner, ...secrets };
+    if (["buy","quote","savePromo"].includes(op) && b.code && env.INVENTORY_KEY) {
+      const address = String((env.VERCEL ? req.headers["x-real-ip"] : ip) || "").trim().replace(/^::ffff:(?=\d+\.)/i,"");
+      const family = isIP(address);
+      if (family) {
+        const canonical = family===6 ? new URL("http://["+address+"]/").hostname : address;
+        ctx.networkTag = code => createHmac("sha256",env.INVENTORY_KEY)
+          .update("nx:promo:v1:"+code+":"+canonical).digest("hex");
+      }
+    }
     function authorize(s) {
       let u = s.users.find((x) => x.uid === t.uid);
       ctx.editor =
@@ -350,15 +361,16 @@ async function handle(req, res) {
     if (op === "role") {
       check(isOwner, "Chỉ DEV được cấp quyền.", 403);
       const key=String(b.email||"").trim();
-      const member=current.users.find(u=>u.uid===key||u.code===key.toUpperCase());
+      const member=current.users.find(u=>u.uid===key) || current.users.find(u=>u.code===key.toUpperCase());
+      check(member || key.includes("@"),"Không tìm thấy ID thành viên.");
       const email = String(member?.email||key)
         .trim()
         .toLowerCase();
       check(
-        /^[a-z0-9._+-]+@gmail[.]com$/.test(email) && email !== ownerEmail,
+        (member || /^[a-z0-9._+-]+@gmail[.]com$/.test(email)) && email !== ownerEmail && member?.uid !== ctx.uid,
         "Nhập Gmail của thành viên khác.",
       );
-      const found = await auth.getUserByEmail(email).catch(() => null);
+      const found = b.grant ? await (member ? auth.getUser(member.uid) : auth.getUserByEmail(email)).catch(() => null) : null;
       const target = b.grant
         ? current.users.find((u) => u.uid === found?.uid)
         : current.users.find(
@@ -370,7 +382,7 @@ async function handle(req, res) {
             (found?.emailVerified &&
               !found.disabled &&
               found.email === target.email)),
-        "Thành viên cần xác minh Gmail và đăng nhập shop trước khi được cấp quyền.",
+        "Thành viên cần xác minh email và đăng nhập shop trước khi được cấp quyền.",
       );
       b = { id: target.uid, email: target.email, grant: b.grant };
     }

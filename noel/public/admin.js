@@ -1,4 +1,5 @@
 import {ask} from "./controls.js";
+let archivedOnly = false, oldLogs = false;
 let section = "deposits",
   filter = "",
   images = [],
@@ -78,6 +79,14 @@ const tick = (k, t, v) =>
 const row = (name, sub, actions = "") =>
   `<div class="record"><span>${name}<small>${sub}</small></span><div class="row">${actions}</div></div>`;
 const hidden = (id, e) => `<input type="hidden" name="id" value="${e(id)}">`;
+function rolePanel(form,input) {
+  return form("role",
+    "<small>Thành viên cần đăng nhập shop và xác minh email. Admin quản lý hàng, nội dung và chat, không quản lý tiền.</small>" +
+    input("email","Gmail, mã NX hoặc UID", "", "required autocomplete=off autocapitalize=none spellcheck=false") +
+    '<label>Thao tác<select name="role"><option value="give">Cấp quyền Admin</option><option value="remove">Thu hồi quyền Admin</option></select></label>',
+    "Xác nhận phân quyền");
+}
+const canArchive = d => ["approved","rejected"].includes(d.status) || (d.status==="pending" && d.late);
 export function adminPage({
   s,
   btn,
@@ -119,9 +128,12 @@ export function adminPage({
   let out = "",
     tools = "";
   switch (section) {
-    case "deposits":
+    case "deposits": {
+      const removed = new Set(s.archive?.deposits || []);
       tools = `<div class="chips">${["", "pending", "review", "approved", "rejected"].map((k) => btn("status:" + k, status[k] || "Tất cả", filter === k ? "chosen" : "")).join("")}</div>`;
+      tools += btn("depositBin",archivedOnly?"Quay lại danh sách":"Đã xóa ("+removed.size+")");
       out = s.deposits
+        .filter(d => (removed.has(d.id) && canArchive(d)) === archivedOnly)
         .filter((d) => !filter || d.status === filter)
         .map((d) =>
           row(
@@ -140,11 +152,13 @@ export function adminPage({
               e(d.tx) +
               " " +
               e(d.reason),
-            btn("detail:" + d.id, "Chi tiết"),
+            btn("detail:" + d.id, "Chi tiết") +
+            (canArchive(d) ? btn("archiveDeposit:"+d.id,archivedOnly?"Khôi phục":"Xóa") : ""),
           ),
         )
         .join("");
       break;
+    }
     case "posts":
       tools = btn("post", "Viết bài", "primary", "plus");
       out = s.posts
@@ -158,16 +172,7 @@ export function adminPage({
         .join("");
       break;
     case "users":
-      tools = demo
-        ? "<small>Chế độ xem thử. Việc cấp quyền bằng Gmail chỉ có trên máy chủ.</small>"
-        : form(
-            "role",
-            "<h3>Quản lý Admin</h3><small>Cấp quyền quản lý kho, nội dung và trả lời chat cho thành viên đã xác minh Gmail và từng đăng nhập.</small>" +
-              input("email", "Gmail hoặc ID thành viên (NX…)", "", "required") +
-              '<label>Thao tác<select name="role"><option value="give">Cấp quyền Admin</option><option value="remove">Thu hồi quyền Admin</option></select></label>',
-            "Xác nhận phân quyền",
-          );
-
+      tools = rolePanel(form,input);
       out = s.users
         .map((u, i) =>
           row(
@@ -193,6 +198,7 @@ export function adminPage({
                 : u.lastSeen
                   ? "Truy cập lúc " + date(u.lastSeen)
                   : "Chưa có hoạt động"),
+            (u.uid===s.me.uid ? "" : btn("memberRole:"+i,u.editor?"Thu hồi Admin":"Cấp Admin","","shield-check")) +
             btn("adjust:" + i, "Điều chỉnh ví") +
               btn("block:" + i, u.blocked ? "Mở mua" : "Khóa mua"),
           ),
@@ -251,10 +257,13 @@ export function adminPage({
         .join("");
       break;
     case "audit":
+      tools = '<div class="row">'+btn("archiveAudit",oldLogs?"Khôi phục nhật ký":"Xóa nhật ký")+
+        (s.archive?.auditBefore?btn("auditBin",oldLogs?"Quay lại":"Xem đã xóa"):"")+'</div>';
       out = s.audit
+        .filter(x => (x.at <= (s.archive?.auditBefore || 0)) === oldLogs)
         .map((x) =>
           row(
-            e(labels[x.op] || x.op) + " · " + e(x.id),
+            e(x.op==="archive"?"Quản lý lịch sử":labels[x.op] || x.op) + " · " + e(x.id),
             date(x.at) + " · " + name(x.uid) + " · " + e(x.result),
           ),
         )
@@ -347,6 +356,33 @@ export async function adminClick(a, v, el, k) {
   const user = s.users[+v],
     d = s.deposits.find((d) => d.id === v);
   switch (a) {
+    case "manageRoles":
+      if(s.admin) modal("Phân quyền Admin",rolePanel(form,input));
+      return;
+    case "memberRole":
+      if(s.admin && user && user.uid!==s.me.uid && await ask((user.editor?"Thu hồi quyền Admin của ":"Cấp quyền Admin cho ")+user.email+" · "+user.code+"?")){
+        await change("role",{email:user.uid,grant:!user.editor});
+        toast("Đã cập nhật quyền.");
+      }
+      return;
+    case "depositBin":
+      archivedOnly=!archivedOnly; filter="";render();return;
+    case "auditBin":
+      oldLogs=!oldLogs;render();return;
+    case "archiveAudit":
+      if(await ask(oldLogs?"Khôi phục toàn bộ nhật ký?":"Đưa nhật ký hiện tại vào Đã xóa? Bạn có thể khôi phục.")){
+        const restore=oldLogs;
+        oldLogs=false;
+        await change("archive",{scope:"audit",restore});
+        toast(restore?"Đã khôi phục nhật ký.":"Đã dọn nhật ký.");
+      }
+      return;
+    case "archiveDeposit":
+      if(d && await ask(archivedOnly?"Khôi phục lệnh "+v+"?":"Xóa lệnh "+v+" khỏi danh sách quản trị? Số dư và lịch sử khách hàng không đổi.")){
+        await change("archive",{scope:"deposit",id:v,restore:archivedOnly});
+        toast(archivedOnly?"Đã khôi phục lệnh.":"Đã chuyển vào Đã xóa.");
+      }
+      return;
     case "post": {
       const post = s.posts.find((p) => p.id === v) || {};
       modal(
@@ -584,7 +620,10 @@ export async function adminSubmit(op, b, f, { change, toast, api }) {
     if (k in b) b[k] = Number(b[k]);
   for (let k of ["incoming", "maintenance", "hidden", "late", "featured"])
     b[k] = b[k] === "on";
-  if (op === "role") b.grant = b.role === "give";
+  if (op === "role") {
+    b.grant = b.role === "give";
+    if(!await ask((b.grant?"Cấp quyền Admin cho ":"Thu hồi quyền Admin của ")+b.email.trim()+"?"))return;
+  }
   if (op === "block") b.blocked = b.toggle === "true";
   if (op === "item") {
     b.digital=b.digital==="yes";b.images = images;
@@ -595,7 +634,7 @@ export async function adminSubmit(op, b, f, { change, toast, api }) {
     b.rows = rows;
   }
   if (
-    ["role", "settings", "adjust", "refund", "approve"].includes(op) &&
+    ["settings", "adjust", "refund", "approve"].includes(op) &&
     !(await ask("Bạn đã kiểm tra và muốn lưu thay đổi này?"))
   )
     return;
