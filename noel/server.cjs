@@ -1,3 +1,4 @@
+const { portrait, readPortrait, summary, notices } = require("./account.cjs");
 const { owner, ownerEmail } = require("./access.cjs");
 const { receiver, image, webhook, create, paymentStatus } = require("./payos.cjs");
 const { cloud, sessions, media, request } = require("./cloud.cjs");
@@ -304,6 +305,32 @@ async function handle(req, res) {
       limit(ctx.uid + ":" + op, op === "chat-send" ? 18 : 80);
       return json(await support(op,b,ctx,current));
     }
+    if (op === "portrait") {
+      limit(ctx.uid+":portrait",25);
+      return json(await readPortrait(user,secrets,request));
+    }
+    if (op === "dashboard") {
+      limit(ctx.uid+":dashboard",25);
+      return json(summary(current,ctx));
+    }
+    if (op === "notifications") return json(notices(current,user));
+    if (op === "mark-read") {
+      limit(ctx.uid+":mark-read",10);
+      check(Number.isSafeInteger(b.at) && b.at>0 && b.at<=Date.now());
+      return json(await store.run(s=>{
+        const u=authorize(s);
+        check(u,"Vui lòng đăng nhập lại.",401);
+        u.readAt=Math.max(u.readAt||0,b.at);
+        return notices(s,u);
+      }));
+    }
+    if (op === "profile") {
+      limit(ctx.uid+":profile-edit",8);
+      check(typeof b.name==="string" && b.name.trim().length && b.name.length<=60,"Kiểm tra tên hiển thị.");
+      const photo=b.photo;
+      b={name:b.name,removePortrait:b.removePortrait===true};
+      if(photo)b.portraitId=await portrait(photo,ctx.uid,secrets,request);
+    }
     if (op === "role") {
       check(isOwner, "Chỉ DEV được cấp quyền.", 403);
       const email = String(b.email || "")
@@ -358,7 +385,10 @@ async function handle(req, res) {
       ctx.uid + ":" + op,
       ["buy", "deposit", "upload"].includes(op) ? 15 : 80,
     );
-    if (op === "deposit") return json(await create(store, ctx, b, app.origin));
+    if (op === "deposit") {
+      check([20000,50000,100000,200000].includes(b.amount),"Hãy chọn một trong bốn mức nạp.");
+      return json(await create(store, ctx, b, app.origin));
+    }
     if (op === "payment-status") {
       limit(ctx.uid + ":pay-status", 20);
       return json(await paymentStatus(store,ctx,b.id));

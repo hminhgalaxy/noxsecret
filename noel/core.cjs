@@ -261,7 +261,11 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       break;
     case "profile":
       user.name = str(b.name, 60, true);
-      user.avatar = img(b.avatar);
+      if (b.portraitId || b.removePortrait) {
+        if(b.portraitId)check(/^[a-f0-9-]{36}$/.test(b.portraitId));
+        user.avatar="";
+        user.portraitId=b.portraitId||"";
+      }
       break;
     case "deposit": {
       let amount = integer(b.amount, 2000, s.settings.max);

@@ -12,7 +12,7 @@ const demo = false,
 rmSync(out, { recursive: true, force: true });
 cpSync("public", out, { recursive: true });
 let icons =
-  "snowflake tree-pine origami cat ghost gift scan-line network qr-code house store wallet shopping-bag circle-user search gamepad-2 book-open layers star flame crown gem zap waves swords heart plus filter sliders-horizontal chevron-down chevron-right chevron-left x clock copy circle-check menu headphones user badge-check sparkles history layout-grid log-in shopping-cart compass tag shield-check eye eye-off refresh-cw circle-help list-filter ticket trash-2 settings pencil check".split(
+  "bell arrow-up-right camera log-out mail check-check users settings-2 arrow-right image lock-keyhole layout-dashboard activity package snowflake tree-pine origami cat ghost gift scan-line network qr-code house store wallet shopping-bag circle-user search gamepad-2 book-open layers star flame crown gem zap waves swords heart plus filter sliders-horizontal chevron-down chevron-right chevron-left x clock copy circle-check menu headphones user badge-check sparkles history layout-grid log-in shopping-cart compass tag shield-check eye eye-off refresh-cw circle-help list-filter ticket trash-2 settings pencil check".split(
     " ",
   );
 write(
@@ -109,6 +109,7 @@ for (let f of [
   "snow",
   "payment",
   "support",
+  "hub",
 ])
   if (!["config", "core"].includes(f) || f === (demo ? "core" : "config"))
     execFileSync(process.execPath, ["--check", out + "/" + f + ".js"]);

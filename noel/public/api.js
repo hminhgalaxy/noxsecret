@@ -11,16 +11,32 @@ function script(src) {
   return (scripts[src] ??= new Promise((ok, fail) => {
     let el = document.createElement("script");
     el.src = src;
-    el.onload = ok;
+    const timer = setTimeout(() => {
+      el.remove();
+      delete scripts[src];
+      fail(Error("Kết nối chậm. Hãy thử lại."));
+    }, 15000);
+    el.onload = () => {
+      clearTimeout(timer);
+      ok();
+    };
     el.onerror = () => {
+      clearTimeout(timer);
+      el.remove();
       delete scripts[src];
       fail(Error("Không tải được dịch vụ đăng nhập."));
     };
     document.head.append(el);
   }));
 }
-async function connect() {
-  if (auth) return auth;
+let connecting;
+function connect() {
+  return (connecting ??= initialize().catch((err) => {
+    connecting = null;
+    throw err;
+  }));
+}
+async function initialize() {
   for (let name of ["app", "auth"])
     await script(
       "https://www.gstatic.com/firebasejs/11.10.0/firebase-" +
@@ -39,13 +55,32 @@ async function connect() {
   return auth;
 }
 export function friendly(message) {
-  return String(message || "Không thể thực hiện thao tác.").replace(/\s*\[(?:PAYOS|NX)_[A-Z_0-9]+\]/g,"").replace(/payOS|Firebase/gi,"hệ thống").replace(/CAPTCHA|Turnstile/gi,"xác minh bảo mật").replace(/INVENTORY_KEY|ADMIN_UID|API[_ ]KEY/gi,"cấu hình bảo mật");
+  return String(message || "Không thể thực hiện thao tác.")
+    .replace(/\s*\[(?:PAYOS|NX)_[A-Z_0-9]+\]/g, "")
+    .replace(/payOS|Firebase/gi, "hệ thống")
+    .replace(/CAPTCHA|Turnstile/gi, "xác minh bảo mật")
+    .replace(/INVENTORY_KEY|ADMIN_UID|API[_ ]KEY/gi, "cấu hình bảo mật");
 }
-let requests=0;
-export async function api(op,b={}) {
-  const visible=!["ping","chat-read","chat-list","payment-status"].includes(op);
-  if(visible){requests++;document.body.classList.add("network-busy");}
-  try{return await request(op,b);}finally{if(visible&&!--requests)document.body.classList.remove("network-busy");}
+let requests = 0;
+export async function api(op, b = {}) {
+  const visible = ![
+    "ping",
+    "chat-read",
+    "chat-list",
+    "payment-status",
+    "dashboard",
+    "notifications",
+    "portrait",
+  ].includes(op);
+  if (visible) {
+    requests++;
+    document.body.classList.add("network-busy");
+  }
+  try {
+    return await request(op, b);
+  } finally {
+    if (visible && !--requests) document.body.classList.remove("network-busy");
+  }
 }
 async function request(op, b = {}) {
   const upload = op === "upload",
@@ -60,7 +95,9 @@ async function request(op, b = {}) {
     body: upload ? b : JSON.stringify(b),
     cache: "no-store",
   });
-  const data = await r.json().catch(() => {throw Error("Dịch vụ tạm thời không khả dụng.")});
+  const data = await r.json().catch(() => {
+    throw Error("Dịch vụ tạm thời không khả dụng.");
+  });
   if (!r.ok) {
     if (r.status === 401) localStorage.removeItem("nx-signed");
     throw Object.assign(Error(friendly(data.error)), {
@@ -83,39 +120,162 @@ export async function init() {
       if (e.expired) localStorage.removeItem("nx-signed");
       else throw e;
     }
-  return api("catalog").catch(() => ({offline:true,settings:{},items:[],categories:[],posts:[],orders:[],deposits:[],ledger:[]}));
+  return api("catalog").catch(() => ({
+    offline: true,
+    settings: {},
+    items: [],
+    categories: [],
+    posts: [],
+    orders: [],
+    deposits: [],
+    ledger: [],
+  }));
+}
+let widgetVersion = 0,
+  googleReady = false,
+  googleCallback = null,
+  resizeObserver,
+  fallbackTimer;
+export function endWidget() {
+  ++widgetVersion;
+  googleCallback = null;
+  resizeObserver?.disconnect();
+  clearTimeout(fallbackTimer);
+  if (cap != null)
+    try {
+      window.turnstile?.remove(cap);
+    } catch {}
+  cap = undefined;
 }
 export async function widget(mode, onGoogle, onError) {
-  await connect();
-  await script(
-    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
-  );
-  if (!document.querySelector("#captcha")) return;
-  cap = turnstile.render("#captcha", {
-    sitekey: TURNSTILE_SITEKEY,
-    action: mode,
-    size: "flexible",
-    theme: "light",
-  });
-  if (mode === "login") {
-    await script("https://accounts.google.com/gsi/client");
-    const box = document.querySelector("#google");
-    if (!box) return;
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      auto_select: false,
-      callback: (r) => onGoogle(r.credential).catch(onError),
-    });
-    google.accounts.id.renderButton(box, {
-      theme: "outline",
-      size: "large",
-      width: Math.min(box.clientWidth, 400),
-    });
+  endWidget();
+  const version = widgetVersion,
+    challenge = document.querySelector("#captcha"),
+    status = document.querySelector("#verify-state");
+  const active = () => version === widgetVersion && challenge?.isConnected;
+  const retry = (node, label, fn) => {
+    if (!active()) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.onclick = fn;
+    node.replaceChildren(button);
+    node.hidden = false;
+  };
+  const progress = (node, text) => {
+    node.hidden = false;
+    node.innerHTML = '<i class="spinner"></i> ' + text;
+  };
+  async function verify() {
+    if (!active()) return;
+    if (cap != null)
+      try {
+        window.turnstile?.remove(cap);
+      } catch {}
+    cap = undefined;
+    challenge.replaceChildren();
+    progress(status, "Đang tải xác minh…");
+    try {
+      await script(
+        "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+      );
+      if (!active()) return;
+      status.hidden = true;
+      cap = turnstile.render(challenge, {
+        sitekey: TURNSTILE_SITEKEY,
+        action: mode,
+        size: challenge.clientWidth < 300 ? "compact" : "flexible",
+        theme: "light",
+        callback: () => {
+          if (active()) status.hidden = true;
+        },
+        "error-callback": () => {
+          retry(status, "Tải lại xác minh", verify);
+          return true;
+        },
+        "expired-callback": () => {
+          if (active() && cap != null) turnstile.reset(cap);
+        },
+      });
+    } catch {
+      retry(status, "Tải lại xác minh", verify);
+    }
   }
+  const box = document.querySelector("#google"),
+    slot = document.querySelector("#google-state");
+  async function googleButton() {
+    if (!active() || !box) return;
+    resizeObserver?.disconnect();
+    clearTimeout(fallbackTimer);
+    box.replaceChildren();
+    progress(slot, "Đang tải Google…");
+    try {
+      await script("https://accounts.google.com/gsi/client");
+      if (!active()) return;
+      googleCallback = (r) => {
+        if (active() && r.credential) onGoogle(r.credential).catch(onError);
+      };
+      if (!googleReady) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          auto_select: false,
+          callback: (r) => googleCallback?.(r),
+        });
+        googleReady = true;
+      }
+      let lastWidth = 0;
+      function paint() {
+        const width = Math.min(
+          Math.floor(box.parentElement.clientWidth) - 4,
+          400,
+        );
+        if (!active() || width < 170 || width === lastWidth) return;
+        lastWidth = width;
+        box.replaceChildren();
+        google.accounts.id.renderButton(box, {
+          theme: "outline",
+          size: "large",
+          shape: "pill",
+          locale: "vi",
+          text: "continue_with",
+          width,
+        });
+        clearTimeout(fallbackTimer);
+        const inspect = () => {
+          if (!active()) return;
+          const frame = box.querySelector("iframe");
+          if (frame && frame.getBoundingClientRect().height > 10) {
+            slot.hidden = true;
+            return true;
+          }
+        };
+        if (!inspect())
+          fallbackTimer = setTimeout(() => {
+            if (!inspect()) retry(slot, "Tải lại nút Google", googleButton);
+          }, 5500);
+        box
+          .querySelector("iframe")
+          ?.addEventListener("load", inspect, { once: true });
+      }
+      paint();
+      resizeObserver = new ResizeObserver(paint);
+      resizeObserver.observe(box.parentElement);
+    } catch {
+      retry(slot, "Thử lại đăng nhập Google", googleButton);
+    }
+  }
+  await Promise.all([
+    verify(),
+    googleButton(),
+    connect().catch((err) => {
+      if (active()) onError(err);
+    }),
+  ]);
 }
 export async function authenticate(mode, b) {
   try {
-    const token = window.turnstile?.getResponse(cap);
+    await connect();
+    const token = cap != null && window.turnstile?.getResponse(cap);
     if (!token) throw Error("Vui lòng hoàn thành xác minh bảo mật.");
     if (mode === "reset") {
       await api("reset", { email: b.email, token });
@@ -169,4 +329,3 @@ export async function password(b) {
     throw Error("Không đổi được mật khẩu. Hãy kiểm tra mật khẩu hiện tại.");
   }
 }
-

@@ -18,12 +18,13 @@ export const url = (id) =>
     ? "/noel/shop?acc=" + encodeURIComponent(id.slice(5))
     : id.startsWith("payment/")
       ? "/noel/thanh-toan?lenh=" + encodeURIComponent(id.slice(8))
-    : routes[id]
-      ? "/noel" + (routes[id][0] ? "/" + routes[id][0] : "")
-      : "/noel";
+      : routes[id]
+        ? "/noel" + (routes[id][0] ? "/" + routes[id][0] : "")
+        : "/noel";
 export function current() {
   if (location.hash) return location.hash.slice(1).split("/");
-  const slug = location.pathname.slice(5)
+  const slug = location.pathname
+    .slice(5)
     .replace(/\/index.html$/, "")
     .replaceAll("/", "");
   let id = Object.keys(routes).find((k) => routes[k][0] === slug) || "404";
@@ -47,11 +48,41 @@ export function sitemap({ s, icon }) {
     "</div>"
   );
 }
-export function accountPage(m, { form, input, btn, demo, icon }, brand) {
-  const heading = routes[m][1];
-  return `<section class="auth-page panel"><aside class="winter"><div class="scene"></div><div>${brand()}</div></aside><div class="stack"><h2>${heading}</h2>
- ${demo ? "<small>Bản xem thử không thu thập email hoặc mật khẩu. Đăng nhập Google và CAPTCHA hoạt động khi kết nối máy chủ đã cấu hình.</small>" + btn("switch", "Chọn tài khoản demo", "primary", "user") : ""}
- ${form("auth", (m === "register" ? input("name", "Tên hiển thị", "", "autocomplete=name maxlength=60 required") : "") + input("email", "Email", "", "type=email autocomplete=email required") + (m === "reset" ? "" : input("password", "Mật khẩu", "", "type=password required minlength=" + (m === "register" ? "8 autocomplete=new-password" : "6 autocomplete=current-password"))) + (demo ? "" : '<div id="captcha"></div>'), m === "reset" ? "Gửi liên kết đặt lại" : heading).replace("<form ", demo ? "<form inert " : "<form ")}
- ${m === "login" ? (demo ? "" : '<div id="google"></div>') + '<div class="line"><a href="/noel/register">Tạo tài khoản</a><a href="/noel/forgot-password">Quên mật khẩu?</a></div>' : '<a href="/noel/login">Quay lại đăng nhập</a>'}</div></section>`;
+export function accountPage(m, { form, input, icon }, brand) {
+  const sign = m === "login",
+    up = m === "register";
+  const heading = sign
+    ? "Chào mừng trở lại"
+    : up
+      ? "Tạo tài khoản"
+      : "Đặt lại mật khẩu";
+  const tabs =
+    sign || up
+      ? `<div class="auth-switch"><a class="${sign ? "current" : ""}" href="/noel/login">Đăng nhập</a><a class="${up ? "current" : ""}" href="/noel/register">Đăng ký</a></div>`
+      : "";
+  const fields =
+    (up
+      ? input(
+          "name",
+          "Tên hiển thị",
+          "",
+          "autocomplete=name maxlength=60 required",
+        )
+      : "") +
+    input("email", "Email", "", "type=email autocomplete=email required") +
+    (m === "reset"
+      ? ""
+      : `<div class="secret-field">${input("password", "Mật khẩu", "", "type=password required maxlength=128 minlength=" + (up ? "8 autocomplete=new-password" : "6 autocomplete=current-password"))}<button type="button" data-act="reveal" aria-label="Hiện mật khẩu">${icon("eye")}</button></div>`) +
+    (sign
+      ? '<a class="forgot" href="/noel/forgot-password">Quên mật khẩu?</a>'
+      : up
+        ? "<small>Tối thiểu 8 ký tự. Bạn sẽ nhận thư xác minh email.</small>"
+        : "") +
+    '<div class="verify-box"><div id="captcha"></div><div id="verify-state" role="status"><i class="spinner"></i> Đang tải xác minh…</div></div>';
+  return `<section class="auth-page panel"><aside class="winter"><div class="scene"></div>${brand()}</aside>
+  <div class="stack auth-contents">${tabs}<h2>${heading}</h2>
+  ${sign ? '<div class="google-wrap"><div id="google"></div><div id="google-state" role="status"><i class="spinner"></i> Đang tải Google…</div></div><div class="auth-divider">hoặc dùng email</div>' : ""}
+  ${form("auth", fields, sign ? "Đăng nhập" : up ? "Đăng ký" : "Gửi liên kết đặt lại")}
+  ${sign ? '<small class="auth-note">Chưa có tài khoản? <a href="/noel/register">Đăng ký</a></small>' : '<a class="auth-note" href="/noel/login">Quay lại đăng nhập</a>'}
+  </div></section>`;
 }
-

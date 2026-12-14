@@ -241,7 +241,7 @@ export function adminPage({
       break;
     }
   }
-  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("reload", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
+  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${btn("dashboard","Bảng nhanh","","layout-dashboard")}${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("reload", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
     tabs,
   )
     .map(([k, t]) => btn("section:" + k, t, section === k ? "chosen" : ""))
@@ -403,7 +403,7 @@ export async function adminClick(a, v, el, k) {
       const p = s.items.find((p) => p.id === v) || {};
       images = [...(p.images || [])];
       modal(
-        "Tài khoản Blox Fruits",
+        "Tài khoản game",
         form(
           "item",
           `<div class="pair">${input("id", "Mã hàng", v, v ? "readonly" : "required")}${input("name", "Tiêu đề", p.name, "required")}${select(

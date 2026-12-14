@@ -2,7 +2,7 @@ export async function drawQR(d, { api, $, e }) {
   const node = $("#vietqr");
   if (!node) return;
   try {
-    const { url, checkout } = await api.api("qr", { id: d.id });
+    const { url } = await api.api("qr", { id: d.id });
     if (!node.isConnected) return;
     const paint = () => {
       if (!node.isConnected) return;
@@ -10,7 +10,7 @@ export async function drawQR(d, { api, $, e }) {
         node.innerHTML = "<small>Đã hết hạn. Hãy tạo lệnh mới.</small>";
         return;
       }
-      node.innerHTML = `<div class="qr-paper"><img class="matrix" alt="VietQR cho lệnh ${e(d.id)}" src="${e(url)}"></div><a class="download" download="VietQR-${e(d.id)}.gif" href="${e(url)}">Tải mã QR</a>${checkout ? `<br><a class="download" href="${e(checkout)}" target="_blank" rel="noopener noreferrer">Mở trang thanh toán chính thức</a>` : ""}`;
+      node.innerHTML = `<div class="qr-paper"><img class="matrix" alt="VietQR cho lệnh ${e(d.id)}" src="${e(url)}"></div><a class="download" download="VietQR-${e(d.id)}.gif" href="${e(url)}">Tải mã QR</a>`;
       setTimeout(
         () => {
           if (node.isConnected)

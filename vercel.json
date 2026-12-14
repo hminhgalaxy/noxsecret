@@ -110,7 +110,7 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/assets/noel/sitemap.xml"
     },
     {
       "source": "/feed.xml",
@@ -118,11 +118,11 @@
     },
     {
       "source": "/logo.svg",
-      "destination": "/api/logo?n=logo.svg"
+      "destination": "/assets/noel/img/logo.svg"
     },
     {
       "source": "/favicon.ico",
-      "destination": "/api/logo?n=favicon.ico"
+      "destination": "/assets/noel/img/n.svg"
     },
     {
       "source": "/icons/([a-z0-9.-]+)",
