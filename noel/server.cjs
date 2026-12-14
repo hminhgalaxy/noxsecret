@@ -10,7 +10,7 @@ const { extname } = require("node:path");
 const sharp = require("sharp");
 const { auth } = require("./auth.cjs");
 const { firebaseConfig } = require("./config.cjs");
-const { Fault, check, action, view, profile } = require("./core.cjs");
+const { Fault, check, action, view, profile, quote } = require("./core.cjs");
 const { vault, captcha, enabled } = require("./store.cjs");
 const env = process.env,
   app = new URL(env.APP_URL || "http://localhost:3000"),
@@ -297,8 +297,7 @@ async function handle(req, res) {
       await sessions.issue(req, res, t);
       return json({ state });
     }
-    await sessions.require(req, res, t);
-    const current = await store.get();
+    const [,current] = await Promise.all([sessions.require(req, res, t), store.get()]);
     const user = authorize(current);
     check(user, "Vui lòng đăng nhập lại.", 401);
     if (["chat-list","chat-read","chat-send","chat-image"].includes(op)) {
@@ -312,6 +311,11 @@ async function handle(req, res) {
     if (op === "dashboard") {
       limit(ctx.uid+":dashboard",25);
       return json(summary(current,ctx));
+    }
+    if (["quote","savePromo","promo"].includes(op)) {
+      limit(ctx.uid+":promotion",25);
+      if (op==="quote") return json(quote(current,ctx,b));
+      if (op==="promo") check(isOwner,"Chỉ DEV quản lý mã giảm giá.",403);
     }
     if (op === "notifications") return json(notices(current,user));
     if (op === "mark-read") {
@@ -386,7 +390,8 @@ async function handle(req, res) {
       ["buy", "deposit", "upload"].includes(op) ? 15 : 80,
     );
     if (op === "deposit") {
-      check([20000,50000,100000,200000].includes(b.amount),"Hãy chọn một trong bốn mức nạp.");
+      check(Number.isSafeInteger(b.amount) && b.amount>=2000 && b.amount<=current.settings.max,
+        "Số tiền nạp phải từ 2.000đ và không vượt quá hạn mức.");
       return json(await create(store, ctx, b, app.origin));
     }
     if (op === "payment-status") {

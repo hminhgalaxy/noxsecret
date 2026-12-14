@@ -3,15 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#f6faff" />
     <title>Noxeras · Cửa hàng</title>
     <link rel="icon" href="/assets/noel/img/n.svg" />
     <link rel="stylesheet" href="/assets/noel/fonts.css" />
-    <link rel="stylesheet" href="/assets/noel/style.css" />
-    <link rel="stylesheet" href="/assets/noel/winter.css" />
-    <link rel="stylesheet" href="/assets/noel/theme.css" />
-    <link rel="stylesheet" href="/assets/noel/atelier.css" />
-    <script src="/assets/noel/csv.js" defer></script>
+    <link rel="stylesheet" href="/assets/noel/storefront.css" />
+    <link rel="preconnect" href="https://www.gstatic.com">
+    <script type="module" src="/assets/noel/startup.js"></script>
+    <link rel="modulepreload" href="/assets/noel/api.js">
+    <link rel="modulepreload" href="/assets/noel/config.js">
+    <link rel="modulepreload" href="/assets/noel/hub.js">
+    <link rel="modulepreload" href="/assets/noel/support.js">
+    <link rel="modulepreload" href="/assets/noel/routes.js">
+    <link rel="modulepreload" href="/assets/noel/icons.js">
+    <link rel="modulepreload" href="/assets/noel/perks.js">
+    <link rel="modulepreload" href="/assets/noel/snow.js">
+    <link rel="modulepreload" href="/assets/noel/admin.js">
+    <link rel="modulepreload" href="/assets/noel/payment.js">
+    <script src="/assets/noel/csv.js" async></script>
     <script type="module" src="/assets/noel/app.js"></script>
   </head>
   <body class="starting">
@@ -21,7 +30,6 @@
     <header></header>
     <main class="wrap"><div class="initial-load"><span class="spinner"></span> Đang tải cửa hàng…</div></main>
     <footer></footer>
-    <nav id="mobile"></nav>
     <dialog></dialog>
     <div id="toast" role="status"></div>
   </body>

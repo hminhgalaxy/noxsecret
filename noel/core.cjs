@@ -7,6 +7,14 @@ class Fault extends Error {
 function check(value, message = "Dữ liệu không hợp lệ.", status) {
   if (!value) throw new Fault(message, status);
 }
+const discounts = require("./discounts.cjs")(check);
+function quote(s,ctx,b,now=Date.now()){
+  const p=s.items.find(x=>x.id===b.id);
+  check(p && p.status==="sale" && publicItem(s,p) && s.vault["@"+p.id],"Sản phẩm không còn bán.",409);
+  const u=s.users.find(x=>x.uid===ctx.uid);
+  check(u && !u.blocked,"Không thể áp dụng mã cho tài khoản này.",403);
+  return discounts.quote(s,ctx,p,b.code,now);
+}
 const str = (x, n = 128, required = false) => {
   if (x == null) x = "";
   check(typeof x === "string" && x.length <= n && (!required || x.trim()));
@@ -123,6 +131,7 @@ function view(s, context = {}, now = Date.now()) {
     ledger: s.ledger.filter(own),
     audit: s.audit.filter(own),
     users: admin ? s.users : [],
+    ...(admin && context.owner ? {promos:s.promos||[]} : {}),
   };
 }
 function action(s, ctx, op, b = {}, now = Date.now()) {
@@ -149,6 +158,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     ![
       "login",
       "profile",
+      "savePromo",
       "deposit",
       "review",
       "buy",
@@ -259,6 +269,15 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     case "login":
     case "logout":
       break;
+    case "promo":
+      id=discounts.upsert(s,ctx,b,now);
+      break;
+    case "savePromo": {
+      if(b.code==="")delete user.savedPromo;
+      else user.savedPromo=discounts.available(s,uid,b.code,now).code;
+      id=uid;
+      break;
+    }
     case "profile":
       user.name = str(b.name, 60, true);
       if (b.portraitId || b.removePortrait) {
@@ -340,14 +359,24 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       check(!user.blocked, "Quyền mua đang bị khóa.", 403);
       check(b.expected === p.price, "Giá vừa thay đổi. Hãy xem lại.", 409);
       let order = unique("DH", (v) => s.orders.some((a) => a.id === v));
-      post(user, -p.price, "buy", order);
+      const offer = b.code != null && b.code!=="" ? discounts.quote(s,ctx,p,b.code,now) : null;
+      const total=offer?.total ?? p.price;
+      check((!offer && b.total===undefined) ||
+        (b.total===total && (!offer || b.revision===offer.revision)),
+        "Ưu đãi đã thay đổi. Hãy áp dụng lại mã trước khi mua.",409);
+      post(user, -total, "buy", order);
+      if(offer){
+        s.promos.find(c=>c.code===offer.code).uses++;
+        if(user.savedPromo===offer.code)delete user.savedPromo;
+      }
       p.status = "sold";
       s.orders.unshift({
         uid,
         id: order,
         item: p.id,
         name: p.name,
-        price: p.price,
+        price: total,
+        ...(offer ? {originalPrice:p.price,discount:offer.discount,coupon:offer.code} : {}),
         warranty: p.warranty,
         at: now,
         status: "paid",
@@ -488,5 +517,5 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   return result;
 }
 
-module.exports = { Fault, check, bank, initial, profile, view, action, roster };
+module.exports = { Fault, check, bank, initial, profile, view, action, roster, quote };
 

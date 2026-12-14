@@ -1,3 +1,5 @@
+import { startup } from "./startup.js";
+import { settingsPage,promotionList,editPromotion,promotionData,startPurchase,applyPromo,confirmData } from "./perks.js";
 import { makeHub } from "./hub.js";
 import { createSupport } from "./support.js";
 import { routes, current, url, sitemap, accountPage } from "./routes.js";
@@ -49,6 +51,7 @@ const status = {
   hidden: "Đã ẩn",
 };
 const labels = {
+  promo:"Quản lý mã",savePromo:"Lưu mã ưu đãi",
   deposit: "Nạp tiền",
   review: "Yêu cầu kiểm tra",
   buy: "Mua tài khoản",
@@ -71,13 +74,11 @@ const labels = {
   content: "Nội dung",
   upload: "Tải ảnh",
 };
-const nav = [
-  ["home", "Trang chủ", "house"],
-  ["shop", "Cửa hàng", "store"],
-  ["wallet", "Nạp tiền", "wallet"],
-  ["orders", "Đơn mua", "shopping-bag"],
-  ["profile", "Cá nhân", "user"],
-];
+const accountRoutes=["wallet","profile","orders","dev","payment","promos"];
+const authRoutes=["register","login","reset"];
+const waitBlock='<div class="page-wait" role="status"><i class="spinner"></i> Đang tải…</div>';
+const restoring=localStorage.getItem("nx-signed")==="yes";
+let navigation=0, amountDraft="";
 let s,
   me,
   page,
@@ -109,12 +110,14 @@ function close() {
   if ($("#toast")) document.body.append($("#toast"));
   dialog.close();
   dialog.innerHTML = "";
+  dialog.className="";
+  document.body.classList.remove("drawer-open");
 }
 function modal(title, html, wide = false) {
   close();
   dialog.className = wide ? "wide" : "";
   dialog.innerHTML = `<div class="line"><h2>${title}</h2>${btn("close", '<span class="sr">Đóng</span>', "square", "x")}</div>${html}`;
-  dialog.showModal();
+  if(!dialog.open)dialog.showModal();
   dialog.scrollTop = 0;
 }
 dialog.oncancel = (ev) => {
@@ -125,9 +128,7 @@ function set(data) {
   s = data;
   me = s.me;
   support.update();
-  likes = JSON.parse(
-    localStorage.getItem("fav-" + (me?.uid || "guest")) || "[]",
-  );
+  try {likes=JSON.parse(localStorage.getItem("fav-"+(me?.uid||"guest"))||"[]");if(!Array.isArray(likes))likes=[];}catch{likes=[];}
 }
 const codeStatus = (d) =>
   d.status === "pending" && d.late ? "Hết hạn" : status[d.status];
@@ -135,17 +136,34 @@ function brand() {
   return `<a href="#home" class="logo"><span class="brand-spark" aria-hidden="true"></span><img src="${e(s.settings.logo || "/assets/noel/img/logo.svg")}" alt="Noxeras"></a>`;
 }
 function header() {
-  const link = ([id, t, i], mobile = false) =>
-    `<a href="#${id}" class="${page === id ? "active" : ""}">${mobile ? icon(i) : ""}${mobile && id === "shop" ? "Shop" : t}</a>`;
-  $("header").innerHTML =
-    `<div class="wrap bar">${brand()}<nav>${[...nav.slice(0, 3), ["help", "Hỗ trợ"]].map((v) => link(v)).join("")}</nav>
- <form class="search" data-op="search">${icon("search")}<input name="q" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản..." value="${e(query)}"></form>
- ${btn("search", '<span class="sr">Tìm kiếm</span>', "mobile-search square", "search")}
- ${btn("notifications",'<span class="sr">Thông báo</span>',"notice-trigger","bell")}${s.admin||s.editor?btn("dashboard",'<span class="sr">Quản trị nhanh</span>',"dash-trigger","layout-dashboard"):""}<button type="button" class="snow-btn" data-act="snow" title="${controlLabel()}" aria-label="${controlLabel()}">${icon("snowflake")}</button>${me ? `<a class="balance" href="#wallet">${icon("wallet")}${money(me.balance)}<b>+</b></a><button class="avatar" data-act="menu" aria-label="Menu tài khoản">${hub.avatar()}</button>` : btn("register","Đăng ký","signup-link")+btn("login", "Đăng nhập", "primary", "user")}</div>`;
-  $("#mobile").innerHTML = nav.map((v) => link(v, true)).join("");
-  $("footer").innerHTML =
-    `<div class="wrap line">${brand()}<a href="#sitemap">Sơ đồ trang</a>${me?'<a href="#profile">Cá nhân</a>':'<a href="#login">Đăng nhập</a><a href="#register">Đăng ký</a>'}<a href="#news">Tin tức</a><a href="#help">Hướng dẫn & chính sách</a><a href="#help">${e(s.settings.contact || "Liên hệ hỗ trợ")}</a>${demo ? btn("switch", "Bản demo · Đổi tài khoản") : ""}</div>`;
+  const iconBtn=(act,label,i,cls="")=>btn(act,'<span class="sr">'+label+'</span>',"top-icon "+cls,i);
+  $("header").innerHTML = `<div class="wrap bar">
+  ${iconBtn("menu","Mở menu","menu","menu-trigger")}${brand()}
+  <form class="search" data-op="search">${icon("search")}<input name="q" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản…" value="${e(query)}"></form>
+  <div class="top-actions">${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
+  ${me?`<a class="balance" href="#wallet">${icon("wallet")}${money(me.balance)}</a><button class="avatar" data-act="go:profile" aria-label="Trang cá nhân">${hub.avatar()}</button>`:s.loading&&restoring?'<i class="spinner" aria-label="Đang tải hồ sơ"></i>':btn("login","Đăng nhập","primary")}</div></div>`;
+  $("footer").innerHTML=`<div class="wrap partnership"><span>Noxeras</span><span class="cross">×</span><span>Verox</span></div>`;
 }
+function drawer(){
+  support.hide();
+  const entry=(act,label,i)=>btn(act,'<span>'+label+'</span>'+icon("chevron-right"),"drawer-link"+(act==="go:"+page?" selected":""),i);
+  const route=id=>entry("go:"+id,routes[id][1],routes[id][2]);
+  const role=s.admin?"DEV":s.editor?"ADMIN":"";
+  const account=me?`<button type="button" class="drawer-user" data-act="go:profile">${hub.avatar()}<span><strong>${e(me.name)} ${role?'<b class="role role-dev">'+role+'</b>':""}</strong><small>${money(me.balance)}</small></span>${icon("chevron-right")}</button>`:s.loading&&restoring?waitBlock:`<div class="drawer-auth">${btn("login","Đăng nhập","primary")}${btn("register","Đăng ký")}</div>`;
+  const manage=role?`<div class="drawer-group">${entry("dashboard","Bảng quản trị nhanh","layout-dashboard")}${route("dev")}${s.admin?route("promos"):""}</div>`:"";
+  modal("Menu",`<div class="drawer-inner">${account}
+    <div class="drawer-group">${route("home")}${route("shop")}${route("wallet")}${route("orders")}${entry("fav","Yêu thích","heart")}</div>
+    <div class="drawer-group">${route("profile")}${route("notifications")}${route("preferences")}${route("news")}</div>
+    ${manage}<div class="drawer-group">${entry("chat","Nhắn cho shop","headphones")}${route("help")}${route("sitemap")}</div>
+    ${me?entry("logout","Đăng xuất","log-out"):""}</div>`);
+  dialog.className="drawer";
+  document.body.classList.add("drawer-open");
+}
+dialog.addEventListener("click",ev=>{
+  if(ev.target!==dialog||!dialog.classList.contains("drawer"))return;
+  const r=dialog.getBoundingClientRect();
+  if(ev.clientX>r.right||ev.clientX<r.left)close();
+});
 function hero() {
   const a = s.settings,
     slides = [
@@ -199,12 +217,10 @@ function card(p) {
   return `<article class="card"><a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${icon("layers")} Lv. ${p.level}<i></i>${icon("waves")} Sea ${p.sea}</div><div class="line price">${p.status === "sold" ? "Đã bán" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
-  let f = filters,
-    home = page === "home",
-    q = query.toLowerCase();
+  let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
   let arr = products().filter(
     (p) =>
-      (!cat || p.cat === cat) &&
+      (home || !cat || p.cat === cat) &&
       (!home || p.status === "sale") &&
       (!f.fav || likes.includes(p.id)) &&
       (!f.min || p.price >= +f.min) &&
@@ -239,11 +255,11 @@ function list() {
       home ? "flame" : "store",
       home,
     ) +
-    `<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...cats()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>` +
-    (query ? btn("clear", e(query), "", "x") : "") +
+    (home?"":`<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...cats()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>`) +
+    (!home && query ? btn("clear", e(query), "", "x") : "") +
     (rows.length
       ? `<div class="grid">${rows.map(card).join("")}</div>`
-      : !products().length ? '<div class="stock-empty">'+icon("package")+'<div><b>Chưa có tài khoản đang bán</b><p>Nhắn cho shop nếu bạn đang tìm một tài khoản cụ thể.</p></div>'+btn("chat","Liên hệ shop","","headphones")+'</div>' : empty("Chưa có tài khoản phù hợp. " + btn("clear", "Đặt lại bộ lọc"))) +
+      : home || !products().length ? '<div class="stock-empty">'+icon("package")+'<div><b>Chưa có tài khoản đang bán</b><p>Nhắn cho shop nếu bạn đang tìm một tài khoản cụ thể.</p></div>'+btn("chat","Liên hệ shop","","headphones")+'</div>' : empty("Chưa có tài khoản phù hợp. " + btn("clear", "Đặt lại bộ lọc"))) +
     (!home && arr.length > 12
       ? `<div class="row pages">${Array.from({ length: Math.ceil(arr.length / 12) }, (_, i) => btn("page:" + i, i + 1, i + 1 === pg ? "chosen" : "")).join("")}</div>`
       : "") +
@@ -260,7 +276,8 @@ function list() {
 function help() {
   return `<section class="panel stack"><h2>${icon("book-open")} Hướng dẫn & hỗ trợ</h2>
  <details open><summary>Mua tài khoản như thế nào?</summary><p>${e(s.settings.guide || "Đăng nhập, chọn tài khoản còn bán và kiểm tra điều kiện bàn giao. Xác nhận mua bằng số dư ví, sau đó mở Đơn mua để nhận tài khoản.")}</p></details>
- <details><summary>Nạp tiền vào ví</summary><p>Chọn số tiền và tạo lệnh. Kiểm tra người nhận, số tiền và toàn bộ nội dung chuyển khoản trước khi xác nhận ở ứng dụng ngân hàng. Mỗi lệnh chỉ dùng một lần.</p></details>
+ <details><summary>Dùng mã giảm giá như thế nào?</summary><p>Nhập mã ở Cài đặt để lưu hoặc tại bước xác nhận mua. Nhấn Áp dụng và kiểm tra số tiền cần thanh toán. Mỗi đơn dùng một mã, mỗi tài khoản dùng mỗi mã một lần, kể cả khi hoàn đơn.</p></details>
+ <details><summary>Nạp tiền vào ví</summary><p>Chọn mức có sẵn hoặc nhập từ 2.000đ, sau đó bấm Tạo mã QR. Kiểm tra người nhận, số tiền và toàn bộ nội dung chuyển khoản trước khi xác nhận ở ứng dụng ngân hàng. Mỗi lệnh chỉ dùng một lần.</p></details>
  <details><summary>Đã chuyển tiền nhưng chưa thấy số dư?</summary><p>Mở lịch sử nạp, chọn lệnh và yêu cầu kiểm tra. Ví cập nhật sau khi máy chủ xác nhận giao dịch. Giữ biên lai và mã lệnh, tránh chuyển lại.</p></details>
  <details><summary>Chính sách và bảo hành</summary><p>${e(s.settings.policy || "Chính sách chung chưa được cập nhật. Xem điều kiện trên từng sản phẩm trước khi mua.")}</p></details>
  <div class="line">${s.settings.contact?e(s.settings.contact):""}${btn("chat","Nhắn cho shop","","headphones")}</div></section>`;
@@ -294,11 +311,34 @@ function wallet() {
   <div class="purse"><div><small>Số dư hiện tại</small><strong>${money(me.balance)}</strong></div>${icon("wallet")}</div>
   <div class="line"><small>Mã nạp cá nhân</small><b class="code">${e(me.code)}</b></div>
   <form data-op="deposit" class="stack"><b>Chọn số tiền nạp</b><div class="amount-grid">${amounts.map(n=>btn("amount:"+n,money(n),"denomination")).join("")}</div>
-  <input name="amount" type="hidden" value=""><div class="line"><small>Số tiền đã chọn</small><strong id="selected-amount">—</strong></div>
+  <label class="custom-amount">Hoặc nhập số tiền (đ)<input name="amount" inputmode="numeric" type="text" pattern="[0-9]+" required maxlength="13" autocomplete="off" placeholder="Từ 2.000đ" value="${e(amountDraft)}" aria-describedby="amount-note"></label>
+  <small id="amount-note">Từ 2.000đ đến ${money(s.settings.max)}</small><div class="line"><small>Số tiền đã chọn</small><strong id="selected-amount">—</strong></div>
   <button class="primary" type="submit" disabled>${icon("qr-code")} Tạo mã QR</button></form>
   ${!s.settings.ready?"<p>Tạm thời chưa thể nạp tiền.</p>":""}</section>
   <section class="panel stack"><div class="line"><h3>Giao dịch đang chờ</h3>${btn("sync", '<span class="sr">Cập nhật ví</span>', "square", "refresh-cw")}</div>${active.map(depositRow).join("") || empty("Bạn chưa có lệnh chờ.")}${btn("tab:deposits", "Lịch sử nạp", "", "history")}</section></div>`;
 }
+function updateAmount(){
+  const field=$('[data-op=deposit] [name=amount]');
+  if(!field)return;
+  amountDraft=field.value;
+  const n=Number(amountDraft), valid=/^\d+$/.test(amountDraft)&&Number.isSafeInteger(n)&&n>=2000&&n<=s.settings.max;
+  $("#selected-amount").textContent=Number.isSafeInteger(n)&&n>0?money(n):"—";
+  document.querySelectorAll(".denomination").forEach(el=>{
+    const chosen=el.dataset.act==="amount:"+n;
+    el.classList.toggle("selected",chosen);
+    el.setAttribute("aria-pressed",String(chosen));
+  });
+  field.setAttribute("aria-invalid",String(!!amountDraft&&!valid));
+  $("#amount-note").classList.toggle("amount-error",!!amountDraft&&!valid);
+  $('[data-op=deposit] [type=submit]').disabled=!valid||!s.settings.ready;
+}
+document.addEventListener("input",ev=>{
+  if(ev.target.matches('[data-op=deposit] [name=amount]')){
+    const value=ev.target.value.trim();
+    if(/^\d{1,3}([., ]\d{3})+$/.test(value))ev.target.value=value.replace(/[., ]/g,"");
+    updateAmount();
+  }
+});
 function depositRow(d) {
   return btn(
     "detail:" + d.id,
@@ -367,7 +407,7 @@ function history() {
       .map((x) => {
         if (tab === "deposits") return depositRow(x);
         if (tab === "orders")
-          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason ? api.friendly(x.reason) : "")}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Nhận acc", "primary") : ""}</div>`;
+          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason ? api.friendly(x.reason) : "")}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Nhận acc", "primary") : ""}</div>`;
         return `<div class="record"><span>${e(labels[x.type || x.op] || x.op)} · ${e(x.ref || x.id)}<small>${date(x.at)} ${e(x.note && !/payos|firebase/i.test(x.note) ? x.note : "")} ${x.result === "error" ? "Không thành công" : ""}</small></span>${tab === "ledger" ? `<span>${money(x.delta)}<small>${money(x.before)} → ${money(x.after)}</small></span>` : ""}</div>`;
       })
       .join("") || empty()) +
@@ -375,19 +415,6 @@ function history() {
   );
 }
 function profile(){return hub.profile();}
-function accountLinks() {
-  return (
-    btn("go:wallet", "Nạp tiền & số dư", "", "wallet") +
-    btn("notifications","Thông báo","","bell") +
-    btn("chat", "Chat hỗ trợ", "", "headphones") +
-    btn("go:news", "Tin tức", "", "book-open") +
-    btn("fav", "Đã yêu thích", "", "heart") +
-    btn("go:orders", "Lịch sử và đơn mua", "", "history") +
-    (s.admin || s.editor ? btn("dashboard","Bảng quản trị nhanh","","layout-dashboard")+btn("go:dev", "Quản trị", "", "settings") : "") +
-    (demo ? btn("switch", "Đổi tài khoản demo") : btn("logout", "Đăng xuất"))
-  );
-}
-
 function kit() {
   return {
     s,
@@ -405,6 +432,7 @@ function kit() {
     status,
     labels,
     depositRow,
+    copy,
     toast,
     api,
     change,
@@ -425,15 +453,25 @@ function render() {
   header();
   document.body.classList.toggle("auth-mode",!me&&["login","register","reset"].includes(page));
   let body;
-  if(s.offline && !["home","shop","news","help","sitemap"].includes(page)) body=hero(); else
-  if (!me && ["wallet", "profile", "orders", "dev", "payment"].includes(page))
+  if (s.loading && page!=="home" && !(!restoring&&authRoutes.includes(page))) body=waitBlock;
+  else if(s.offline && !["home","shop","news","help","sitemap"].includes(page)) body=empty("Kết nối tạm gián đoạn. "+btn("retry","Thử lại"));
+  else if (!me && accountRoutes.includes(page))
     body = empty(
       "Đăng nhập để tiếp tục. " + btn("login", "Đăng nhập", "primary"),
     );
   else
     switch (page) {
       case "home":
-        body = hero() + list() + news(2) + help();
+        body = hero() + (s.loading?waitBlock:list()+news(2));
+        break;
+      case "preferences":
+        body=settingsPage(kit(),!document.body.classList.contains("still"));
+        break;
+      case "notifications":
+        body=hub.inbox();
+        break;
+      case "promos":
+        body=promotionList(kit());
         break;
       case "sitemap":
         body = sitemap(kit());
@@ -479,11 +517,17 @@ function render() {
           '404 · Không tìm thấy trang. <a href="#home">Trang chủ</a>',
         );
     }
+  const previousScene=$(".hero .scene"),previousHero=$(".hero");
   $("main").innerHTML =
     (s.offline ? "<p role=status>Đang chuẩn bị cửa hàng. Đăng nhập và nạp tiền tạm đóng.</p>" : "") +
     (s.settings.maintenance ? "<p>Shop đang bảo trì.</p>" : "") +
     body +
     (demo ? '<div class="demo">Demo · ' + e(me?.name) + "</div>" : "");
+  if(previousScene&&$(".hero .scene")){
+    const fresh=$(".hero");
+    if(previousHero.querySelector(".hero-content").innerHTML===fresh.querySelector(".hero-content").innerHTML)fresh.replaceWith(previousHero);
+    else fresh.querySelector(".scene").replaceWith(previousScene);
+  }
   document
     .querySelectorAll('a[href^="#"]')
     .forEach((a) =>
@@ -492,11 +536,12 @@ function render() {
   for (const image of document.querySelectorAll(".cover img")) {
     if (!image.complete) {const cover=image.closest(".cover");cover.dataset.loading="true";const ready=()=>delete cover.dataset.loading;image.addEventListener("load",ready,{once:true});image.addEventListener("error",ready,{once:true});}
   }
-  hub.sync();
+  if(!s.loading)hub.sync();
+  if(page==="wallet" && me)updateAmount();
   support.update();
   winter().catch(()=>{});
   if (page === "payment" && me && !s.offline) watchPayment(generation,s.deposits.find(d=>d.id===selected && d.uid===me.uid));
-  if (["login", "register", "reset"].includes(page) && !s.offline && !demo && !me)
+  if (authRoutes.includes(page) && $("#captcha") && !s.offline && !demo && !me)
     api.widget(page, (credential) => run(() => authorize({ credential }), $("#identity-button")), err).catch(err);
 }
 function watchPayment(generation,d) {
@@ -529,32 +574,44 @@ function watchPayment(generation,d) {
   paymentTimer=setTimeout(tick,1000);
 }
 let afterLogin = "";
-function go(id) {
+window.history.scrollRestoration="manual";
+function remember(){
+  window.history.replaceState({y:window.scrollY,filters,cat,pg,query,tab,slide},"");
+}
+function go(id,replace=false) {
+  if(!Object.hasOwn(routes,id)&&!id.startsWith("item/")&&!id.startsWith("payment/"))return;
+  const different=url(id)!==location.pathname+location.search||!!location.hash;
+  if(different&&!replace)remember();
+  ++navigation;
   close();
-  if (id === "home") clear();
-  if (url(id) !== location.pathname + location.search || location.hash)
-    window.history.pushState({}, "", url(id));
+  support.hide();
+  if(!authRoutes.includes(id))afterLogin="";
+  if(id==="home")clear();
+  if(different)window.history[replace?"replaceState":"pushState"]({}, "", url(id));
   render();
   window.scrollTo(0, 0);
+  if(id==="notifications"&&!s.loading)hub.checkBell();
 }
-window.onpopstate = () => {
+window.onpopstate = (ev) => {
+  const epoch=++navigation;
   close();
+  support.hide();
+  afterLogin="";
+  const view=ev.state||{};
+  filters=view.filters||{};cat=view.cat||"";pg=view.pg||1;
+  query=view.query||"";tab=view.tab||"orders";slide=view.slide||0;
   render();
+  requestAnimationFrame(()=>{if(epoch===navigation) window.scrollTo(0,view.y||0);});
 };
 function clear() {
   filters = {};
   cat = query = "";
   pg = 1;
 }
-window.onhashchange = () => {
-  close();
-  if (location.hash === "#home" || !location.hash) clear();
-  render();
-  window.scrollTo(0, 0);
-};
 window.onoffline = () => toast("Mất kết nối mạng.");
 window.ononline = () => toast("Đã có kết nối.");
 function err(ex) {
+  if(ex.stale)return;
   if (ex.expired) {
     close();
     location.reload();
@@ -563,8 +620,14 @@ function err(ex) {
   toast(api.friendly(ex.message || "Không thể thực hiện thao tác."));
 }
 async function change(op, b = {}) {
+  const epoch=navigation;
   let { result, state } = await api.api(op, { key: crypto.randomUUID(), ...b });
   set(state);
+  if(epoch!==navigation){
+    if(page==="wallet"||page==="orders"||page==="profile")render();else{header();hub.sync();}
+    toast(op==="deposit"?"Mã đã tạo. Mở Nạp tiền để xem.":op==="buy"?"Đã mua thành công. Xem trong Đơn mua.":"Đã lưu thay đổi.");
+    throw Object.assign(Error(),{stale:true});
+  }
   close();
   render();
   return result;
@@ -575,11 +638,17 @@ function login(m) {
   go(m);
 }
 async function authorize(b) {
+  const epoch=navigation;
   const data = await api.authenticate(mode, b);
+  if(epoch!==navigation){
+    if(data){set(data);render();}
+    toast(data?"Đăng nhập thành công.":"Hãy kiểm tra email để tiếp tục.");
+    return;
+  }
   if (data) {
     set(data);
     close();
-    go(afterLogin || "home");
+    go(afterLogin || "home",true);
     afterLogin = "";
     toast("Đăng nhập thành công.");
   } else {
@@ -589,11 +658,30 @@ async function authorize(b) {
   }
 }
 async function click(el) {
+  const epoch=navigation;
   let [a, v] = el.dataset.act.split(":"),
     p = s.items.find((x) => x.id === v);
   switch (a) {
     case "edit-profile": return hub.edit();
-    case "notifications": return hub.panel();
+    case "notifications":return go("notifications");
+    case "notice-toggle":{
+      const flag=localStorage.getItem("nx:notices")==="off";
+      localStorage.setItem("nx:notices",flag?"on":"off");
+      el.setAttribute("aria-checked",String(flag));hub.sync();return;
+    }
+    case "forget-promo":await change("savePromo",{code:""});return toast("Đã gỡ mã.");
+    case "promo-edit":return editPromotion(kit(),v);
+    case "promo-toggle":{
+      if(!s.admin)return;
+      const c=s.promos.find(x=>x.code===v);
+      if(c){await change("promo",{...c,enabled:!c.enabled});toast(c.enabled?"Đã tạm dừng mã.":"Đã bật lại mã.");}
+      return;
+    }
+    case "clear-coupon":{
+      const field=$("#checkout input[name=code]");
+      field.value="";field.oninput();field.focus();return;
+    }
+    case "notice-filter":return hub.filter(v);
     case "read-all": return hub.readAll();
     case "dashboard": return hub.panel(true);
     case "reveal": {
@@ -607,21 +695,22 @@ async function click(el) {
     case "close":
       return close();
     case "go":
+      if(v==="shop"&&filters.fav)clear();
+      if(v==="orders")tab="orders";
       return go(v);
     case "snow":
       toggleSnow();
+      el.setAttribute("aria-checked",String(!document.body.classList.contains("still")));
       el.title = controlLabel();
       el.setAttribute("aria-label", el.title);
       break;
     case "slide":
       slide = +v;
-      $(".hero").outerHTML = hero();
-      for (const image of document.querySelectorAll(".cover img")) {
-    if (!image.complete) {const cover=image.closest(".cover");cover.dataset.loading="true";const ready=()=>delete cover.dataset.loading;image.addEventListener("load",ready,{once:true});image.addEventListener("error",ready,{once:true});}
-  }
-  hub.sync();
-  support.update();
-  winter().catch(()=>{});
+      const currentHero=$(".hero"),next=document.createElement("template");
+      next.innerHTML=hero();
+      currentHero.querySelector(".hero-content").replaceWith(next.content.querySelector(".hero-content"));
+      currentHero.querySelector(".dots").replaceWith(next.content.querySelector(".dots"));
+      winter().catch(()=>{});
       break;
     case "copy":
       await navigator.clipboard.writeText(el.dataset.value);
@@ -725,12 +814,8 @@ async function click(el) {
       filters.fav = true;
       go("shop");
       break;
-    case "menu":
-      modal(
-        e(me.name) + (s.admin ? ' <span class="role role-dev">DEV</span>' : s.editor ? ' <span class="role role-admin">ADMIN</span>' : ""),
-        `<div class="stack">${btn("go:profile", "Trang cá nhân", "", "user")}${accountLinks()}</div>`,
-      );
-      break;
+    case "menu":return drawer();
+    case "retry":location.reload();return;
     case "chat":
       close();support.show();break;
     case "switch":
@@ -779,13 +864,8 @@ async function click(el) {
       location.replace("/noel");
       break;
     case "amount":
-      $("[name=amount]").value = v;
-      $("#selected-amount").textContent=money(v);
-      document.querySelectorAll(".denomination").forEach(n=>{
-        n.classList.toggle("selected",n===el);
-        n.setAttribute("aria-pressed",String(n===el));
-      });
-      $('[data-op=deposit] [type=submit]').disabled=!s.settings.ready;
+      $("[name=amount]").value=v;
+      updateAmount();
       break;
     case "tab":
       tab = v;
@@ -800,13 +880,14 @@ async function click(el) {
         const eligible=s.deposits.filter(d=>d.uid===me.uid && d.link && ["pending","review"].includes(d.status)).slice(0,3);
         await Promise.allSettled(eligible.map(d=>api.api("payment-status",{id:d.id})));
       }
-      set(await api.api("state"));
+      {const data=await api.api("state");if(epoch!==navigation)return;set(data);}
       render();
       toast("Đã cập nhật ví.");
       break;
     case "refresh":
-      set(await api.api("state"));
+      {const data=await api.api("state");if(epoch!==navigation)return;set(data);}
       render();
+      break;
     case "detail": {
       const d=s.deposits.find(x=>x.id===v);
       if(d?.uid===me.uid) go("payment/"+d.id);
@@ -815,6 +896,7 @@ async function click(el) {
     }
     case "checkpay": {
       const data=await api.api("payment-status",{id:v});
+      if(epoch!==navigation)return;
       set(data);
       render();
       const d=s.deposits.find(x=>x.id===v);
@@ -823,16 +905,13 @@ async function click(el) {
     }
     case "buy":
       if (!me) return login("login");
-      modal(
-        "Xác nhận mua",
-        `<div class="stack"><b>${e(p.name)} · ${money(p.price)}</b><p>Ví hiện có ${money(me.balance)}. ${e(p.warranty)}</p>${me.balance >= p.price ? btn("confirm:" + v, "Xác nhận thanh toán", "primary") : btn("go:wallet", "Nạp thêm tiền", "primary")}</div>`,
-      );
-      break;
+      return startPurchase(kit(),p);
     case "confirm": {
-      let r = await change("buy", { id: v, expected: p.price });
-      tab = "orders";
-      go("orders");
-      toast("Đã tạo đơn " + r.id);
+      const request=confirmData($("#checkout"),v);
+      const r=await change("buy",request);
+      tab="orders";
+      go("orders",true);
+      toast("Đã tạo đơn "+r.id);
       break;
     }
     case "delivery": {
@@ -871,6 +950,12 @@ async function submit(f) {
       pg = 1;
       go("shop");
       break;
+    case "applyPromo":return applyPromo(f.closest("#checkout"));
+    case "savePromo":
+      await change("savePromo",{code:b.code.trim()});toast("Đã lưu mã cho lần mua tiếp theo.");return;
+    case "promo":
+      if(!s.admin)throw Error("Chỉ DEV được quản lý mã.");
+      await change("promo",promotionData(b));toast("Đã lưu mã giảm giá.");return;
     case "auth":
       if (!demo) await authorize(b);
       break;
@@ -883,7 +968,7 @@ async function submit(f) {
       let amount = Number(b.amount);
       if (
         !Number.isSafeInteger(amount) ||
-        ![20000,50000,100000,200000].includes(amount) ||
+        amount < 2000 || !/^\d+$/.test(b.amount) ||
         amount > s.settings.max
       )
         throw Error("Số tiền không hợp lệ.");
@@ -892,6 +977,7 @@ async function submit(f) {
         f.dataset.amount = String(amount);
       }
       let r = await change(op, { amount, key: b.key });
+      amountDraft="";
       go("payment/" + r.id);
       break;
     }
@@ -928,6 +1014,12 @@ document.addEventListener("visibilitychange", () => {
 setInterval(() => {
   if (!demo && me && !document.hidden) api.api("ping").catch(() => {});
 }, 45000);
+document.addEventListener("pointerdown",ev=>{
+  const control=ev.target.closest("button:not(:disabled),a[href],summary");
+  if(control?.animate&&!document.body.classList.contains("still")){
+    control.animate([{scale:"1"},{scale:".964",opacity:.83},{scale:"1"}],{duration:205,easing:"ease-out"});
+  }
+},{passive:true});
 document.onclick = (ev) => {
   let link = ev.target.closest("a[href]");
   if (
@@ -937,7 +1029,7 @@ document.onclick = (ev) => {
     link.origin === location.origin &&
     !link.download
   ) {
-    const id = Object.keys(routes).find((k) => url(k) === link.pathname);
+    const id = link.hash?link.hash.slice(1):Object.keys(routes).find((k) => url(k) === link.pathname);
     if (id) {
       ev.preventDefault();
       go(
@@ -951,22 +1043,40 @@ document.onclick = (ev) => {
   }
 
   let el = ev.target.closest("[data-act]");
-  if (el) run(() => click(el), el);
+  if(!el||el.disabled)return;
+  if(pending && /^(?:go:|menu$|close$|notifications$|snow$)/.test(el.dataset.act))click(el).catch(err);
+  else run(() => click(el), el);
 };
 document.onsubmit = (ev) => {
   ev.preventDefault();
   run(() => submit(ev.target), ev.submitter);
 };
 try {
-  const [data]=await Promise.all([api.init(),new Promise(ok=>setTimeout(ok,matchMedia("(prefers-reduced-motion: reduce)").matches?0:850))]);
-  set(data);
+  set({loading:true,settings:{},users:[],posts:[],items:[],categories:[],ledger:[],deposits:[],orders:[],audit:[]});
+  document.body.classList.add("hydrating");
   render();
+  document.body.classList.remove("starting");
+  const {data,error}=await startup;
+  if(error)throw error;
+  if(s.loading){
+    const keepAuth=authRoutes.includes(page)&&$("#captcha")&&!data.me&&!data.offline;
+    const opened=dialog.classList.contains("drawer"),search=$("header .search input");
+    const typed=search?.value, focus=document.activeElement===search;
+    set(data);
+    if(keepAuth)hub.sync();
+    else {
+      render();
+      if(opened)drawer();
+      const field=$("header .search input");
+      if(field&&typed!=null){field.value=typed;if(focus)field.focus();}
+    }
+  }
 } catch (ex) {
   $("main").innerHTML = empty(
     'Cửa hàng tạm thời chưa sẵn sàng. Vui lòng chưa chuyển tiền. <a href="/noel">Thử lại</a> · <a href="/">Về trang chính</a>',
   );
   err(ex);
 } finally {
-  document.body.classList.remove("starting");
+  document.body.classList.remove("starting","hydrating");
   setTimeout(()=>$("#intro")?.remove(),450);
 }

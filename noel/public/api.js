@@ -10,6 +10,7 @@ let auth,
 function script(src) {
   return (scripts[src] ??= new Promise((ok, fail) => {
     let el = document.createElement("script");
+    if(src.startsWith("https://www.gstatic.com/")) el.async=false;
     el.src = src;
     const timer = setTimeout(() => {
       el.remove();
@@ -37,12 +38,7 @@ function connect() {
   }));
 }
 async function initialize() {
-  for (let name of ["app", "auth"])
-    await script(
-      "https://www.gstatic.com/firebasejs/11.10.0/firebase-" +
-        name +
-        "-compat.js",
-    );
+  await Promise.all(["app","auth"].map(name=>script("https://www.gstatic.com/firebasejs/11.10.0/firebase-"+name+"-compat.js")));
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
   auth = firebase.auth();
   await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);

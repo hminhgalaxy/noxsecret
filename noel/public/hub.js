@@ -90,7 +90,7 @@ export function makeHub({
       <h2>${e(u.name)} ${role(s)}</h2><p>${e(u.email)}</p><small>Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
       <div class="profile-stats"><button data-act="go:orders"><strong>${orders}</strong>Đơn đã mua</button><button data-act="tab:deposits"><strong>${s.deposits.filter((d) => d.uid === u.uid && d.status === "approved").length}</strong>Lần nạp</button></div></div>
       </section><section class="profile-right"><div class="purse"><div><small>Số dư ví</small><strong>${money(u.balance)}</strong></div>${btn("go:wallet", "Nạp tiền", "", "plus")}</div>
-      <div class="account-group">${link("go:orders", "Đơn mua và giao dịch", "shopping-bag")}${link("notifications", "Thông báo", "bell")}${link("fav", "Đã yêu thích", "heart")}${link("chat", "Hỗ trợ trực tuyến", "headphones")}</div>
+      <div class="account-group">${link("go:orders", "Đơn mua và giao dịch", "shopping-bag")}${link("go:preferences","Cài đặt","settings-2")}${link("notifications", "Thông báo", "bell")}${link("fav", "Đã yêu thích", "heart")}${link("chat", "Hỗ trợ trực tuyến", "headphones")}</div>
       <div class="account-group">${s.admin || s.editor ? link("dashboard", "Bảng quản trị nhanh", "layout-dashboard") + link("go:dev", "Quản lý cửa hàng", "settings") : ""}${u.provider?.includes("password") ? link("password", "Đổi mật khẩu", "lock-keyhole") : ""}${link("logout", "Đăng xuất", "log-out")}</div>
       </section></div>`;
   }
@@ -181,7 +181,8 @@ export function makeHub({
       messageCache?.entries?.filter((x) => x.at > messageCache.readAt).length ||
       0;
     document.querySelectorAll(".notice-trigger").forEach((el) => {
-      el.classList.toggle("has-new", n > 0);
+      el.dataset.count=n>9?"9+":String(n);
+      el.classList.toggle("has-new",n>0 && localStorage.getItem("nx:notices")!=="off");
       el.setAttribute(
         "aria-label",
         n ? "Thông báo, " + n + " chưa đọc" : "Thông báo",
@@ -189,14 +190,36 @@ export function makeHub({
     });
   }
   function localFeed() {
-    return {
-      entries: (get()?.posts || [])
-        .filter((p) => !p.hidden)
-        .map((p) => ({ kind: "post", label: p.title, at: p.at }))
-        .slice(0, 50),
-      readAt: Number(localStorage.getItem("nx-read-posts") || 0),
-    };
+    const s=get(), u=person();
+    const entries=(s?.posts||[]).filter(p=>!p.hidden).map(p=>({kind:"post",label:p.title,at:p.at}));
+    if(u){
+      for(const x of s.ledger) if(x.uid===u.uid)entries.push({kind:x.type,at:x.at,amount:x.delta});
+      for(const x of s.deposits) if(x.uid===u.uid&&x.status==="rejected")entries.push({kind:"rejected",at:x.resolved||x.at,amount:x.amount});
+    }
+    return {entries:entries.sort((a,b)=>b.at-a.at).slice(0,50),readAt:u?u.readAt||0:Number(localStorage.getItem("nx-read-posts")||0)};
   }
+  let category="all",cachedSnapshot;
+  function feed(){
+    if(cachedSnapshot!==get()||!messageCache){
+      cachedSnapshot=get();
+      messageCache=localFeed();
+    }
+    return messageCache;
+  }
+  function inboxBody(){
+    const data=feed(), unread=data.entries.filter(x=>x.at>data.readAt);
+    const tabs=[["all","Tất cả"],["unread","Chưa đọc ("+unread.length+")"],["wallet","Giao dịch"],["news","Tin tức"]];
+    const entries=category==="all"?data.entries:category==="unread"?unread:data.entries.filter(x=>(x.kind==="post")===(category==="news"));
+    return '<div class="notice-tabs">'+tabs.map(([id,t])=>btn("notice-filter:"+id,t,category===id?"primary":"")).join("")+'</div>'+renderFeed({...data,entries});
+  }
+  function paintInbox(){
+    const host=$("#notice-feed");
+    if(host)host.innerHTML=inboxBody();
+  }
+  function inbox(){
+    return '<div class="prefs"><div class="line"><h2>'+icon("bell")+'Thông báo</h2>'+btn("go:preferences",'<span class="sr">Cài đặt</span>',"square","settings-2")+'</div><section id="notice-feed" class="panel">'+inboxBody()+'</section></div>';
+  }
+  function filter(id){category=id;paintInbox();}
   let previousIdentity;
   function sync() {
     const who = identity();
@@ -205,9 +228,10 @@ export function makeHub({
       messageCache = null;
       portraitCache = portraitKey = "";
     }
+    feed();
     loadPhoto();
     drawBell();
-    if (!messageCache) checkBell();
+
   }
   async function checkBell() {
     if (checking || document.hidden || !get()) return;
@@ -216,8 +240,9 @@ export function makeHub({
     try {
       const data = who ? await api("notifications") : localFeed();
       if (who === identity()) {
+        if(data.readAt < (messageCache?.readAt||0))return;
         messageCache = data;
-        drawBell();
+        paintInbox();drawBell();
       }
     } catch {
     } finally {
@@ -305,7 +330,7 @@ export function makeHub({
                 ["Doanh thu", money(data.revenue)],
               );
             host.innerHTML =
-              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${btn("go:dev", "Quản lý", "primary", "settings")}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
+              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
               data.recent
                 .map(
                   (x) =>
@@ -345,8 +370,9 @@ export function makeHub({
       localStorage.setItem("nx-read-posts", String(at));
       messageCache = localFeed();
     }
-    drawBell();
+    if(person())person().readAt=messageCache.readAt;
+    drawBell();paintInbox();
     if ($("#hub-live")) $("#hub-live").innerHTML = renderFeed(messageCache);
   }
-  return { profile, edit, panel, readAll, sync, avatar, stop };
+  return { inbox,filter,checkBell,profile, edit, panel, readAll, sync, avatar, stop };
 }

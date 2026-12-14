@@ -7,7 +7,7 @@ let flakes = [],
   h,
   frame,
   last = 0,
-  scene;
+  scene,activeHost;
 export function controlLabel() {
   return enabled ? "Tắt tuyết và chuyển động" : "Bật tuyết và chuyển động";
 }
@@ -33,7 +33,7 @@ function loop(ms) {
     f.y = (f.y + dt * (12 + f.r * 12)) % h;
     g.beginPath();
     g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    g.fillStyle = "rgba(132,132,132," + (0.16 + 0.16 * f.r) + ")";
+    g.fillStyle = "rgba(141,184,210," + (0.16 + 0.16 * f.r) + ")";
     g.fill();
   }
   scene?.draw(ms);
@@ -58,9 +58,12 @@ reduce.onchange = () => {
 resize();
 reset();
 export async function winter() {
+  const host=document.querySelector(".scene");
+  if(host&&host===activeHost)return;
+  activeHost=host;
   scene?.dispose();
   scene = null;
-  const host = document.querySelector(".scene");
+
   if (!host) return;
   const { create } = await import("./pine.js");
   if (host.isConnected) {

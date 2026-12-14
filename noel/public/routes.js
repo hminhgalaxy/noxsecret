@@ -11,6 +11,9 @@ export const routes = {
   help: ["ho-tro", "Hướng dẫn & hỗ trợ", "book-open"],
   news: ["tin-tuc", "Tin tức", "sparkles"],
   sitemap: ["sitemap", "Sơ đồ trang", "network"],
+  preferences: ["cai-dat","Cài đặt","settings-2"],
+  notifications: ["thong-bao","Thông báo","bell"],
+  promos: ["ma-giam-gia","Mã giảm giá","ticket"],
   dev: ["dev", "Quản trị", "settings"],
 };
 export const url = (id) =>
@@ -39,7 +42,7 @@ export function sitemap({ s, icon }) {
     icon("network") +
     'Sơ đồ trang</h2><div class="site-grid">' +
     Object.entries(routes)
-      .filter(([k]) => k !== "payment" && (k !== "dev" || s.admin || s.editor))
+      .filter(([k]) => k !== "payment" && (k !== "promos" || s.admin) && (k !== "dev" || s.admin || s.editor))
       .map(
         ([k, [, t, i]]) =>
           `<a class="panel line" href="${url(k)}"><span class="row">${icon(i)} ${t}</span>${icon("chevron-right")}</a>`,
