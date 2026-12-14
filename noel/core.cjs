@@ -36,14 +36,10 @@ function unique(prefix, used, n = 10) {
   } while (used(code));
   return code;
 }
-function img(x) {
+function img(x, existing = []) {
   x = str(x, 1000);
-  check(
-    !x ||
-      /^\/(?:media|img)\/[\w-]+\.(webp|png|jpg)$/.test(x) ||
-      /^https:\/\/[a-z\d.-]+\//i.test(x),
-    "Ảnh cần dùng liên kết HTTPS.",
-  );
+  check(!x || /^\/media\/[a-f0-9-]{36}\.webp$/.test(x) || existing.includes(x),
+    "Hãy chọn ảnh từ thiết bị.");
   return x;
 }
 const fields = (b, names, n = 160) =>
@@ -245,7 +241,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       "Kiểm tra danh mục và trạng thái.",
     );
     check(Array.isArray(x.images) && x.images.length <= 10);
-    v.images = x.images.map(img).filter(Boolean);
+    v.images = x.images.map(path => img(path, old?.images)).filter(Boolean);
     if(old && Boolean(old.digital)!==v.digital)check(false,"Tạo sản phẩm mới khi đổi loại.");
     if(v.digital){
       if(x.payload?.trim())s.vault["@"+code]=seal({content:str(x.payload,16000,true)},code);
@@ -395,7 +391,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       let val = {
         id,
         name: str(b.name, 60, true),
-        image: img(b.image),
+        image: b.image === undefined ? (c?.image || "") : img(b.image),
         description: str(b.description, 800),
         rank: integer(b.rank),
         hidden: b.hidden === true,
@@ -466,7 +462,8 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       Object.assign(
         s.settings,
         fields(b, "title subtitle contact guide policy", 3000),
-        { logo: img(b.logo), banner: img(b.banner) },
+        { ...(b.logo === undefined ? {} : {logo: img(b.logo)}),
+          ...(b.banner === undefined ? {} : {banner: img(b.banner)}) },
       );
       break;
     case "settings":

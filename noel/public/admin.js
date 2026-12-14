@@ -4,6 +4,75 @@ let section = "deposits",
   images = [],
   rows = [],
   busy = false;
+// Drafts belong to their individual controls. Cancelling the system picker
+// must not clear a previously selected file or upload anything.
+const drafts = new WeakMap();
+function photoField(key, title, src, e) {
+  return `<div class="local-photo" data-photo="${key}">
+    <img alt="${title}" ${src ? 'src="'+e(src)+'"' : 'hidden'}>
+    <div><strong>${title}</strong><small>JPG, PNG, WebP hoặc GIF · tối đa 4 MB</small>
+    <div class="row"><button type="button" data-pick>${src?'Đổi ảnh':'Chọn ảnh từ máy'}</button>
+    <button type="button" data-clear ${src?'':'hidden'}>Gỡ ảnh</button></div>
+    <input hidden type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="${title}">
+    <small role="status"></small></div></div>`;
+}
+function preview(box, src, message) {
+  const image = box.querySelector("img");
+  image.hidden = !src;
+  if (src) image.src = src;
+  else image.removeAttribute("src");
+  box.querySelector("[data-clear]").hidden = !src;
+  box.querySelector("[data-pick]").textContent = src ? "Đổi ảnh" : "Chọn ảnh từ máy";
+  box.querySelector("[role=status]").textContent = message;
+}
+document.addEventListener("click", event => {
+  const button = event.target.closest(".local-photo button");
+  if (!button) return;
+  const box = button.closest(".local-photo");
+  if (button.hasAttribute("data-pick")) box.querySelector("input").click();
+  else {
+    drafts.set(box, {url:""});
+    preview(box, "", "Ảnh sẽ được gỡ khi lưu.");
+  }
+});
+document.addEventListener("change", event => {
+  const input = event.target, box = input.closest(".local-photo");
+  if (!box || !input.files?.length) return;
+  const file = input.files[0];
+  input.value = "";
+  const status = box.querySelector("[role=status]");
+  if (!file.size || file.size > 4000000 || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+    status.textContent = "Chọn ảnh JPG, PNG, WebP hoặc GIF tối đa 4 MB.";
+    return;
+  }
+  const draft = {file};
+  drafts.set(box, draft);
+  const reader = new FileReader();
+  reader.onload = () => {
+    if (drafts.get(box) === draft) preview(box, reader.result, file.name);
+  };
+  reader.onerror = () => {
+    if (drafts.get(box) === draft) status.textContent = "Không đọc được ảnh. Hãy chọn lại.";
+  };
+  reader.readAsDataURL(file);
+});
+async function savePhotos(form, body, api) {
+  const fields = [...form.querySelectorAll(".local-photo")];
+  const toggles = fields.flatMap(box => [...box.querySelectorAll("button,input")]);
+  toggles.forEach(el => el.disabled = true);
+  try {
+    for (const box of fields) {
+      const draft = drafts.get(box);
+      if (!draft) continue;
+      if (draft.file && !draft.url) draft.url = (await api.api("upload", draft.file)).url;
+      if (!form.isConnected) return false;
+      body[box.dataset.photo] = draft.url;
+    }
+    return true;
+  } finally {
+    toggles.forEach(el => el.disabled = false);
+  }
+}
 const tick = (k, t, v) =>
   `<label><input name="${k}" type="checkbox" ${v ? "checked" : ""}>${t}</label>`;
 const row = (name, sub, actions = "") =>
@@ -222,10 +291,10 @@ export function adminPage({
           fields({
             title: "Tiêu đề",
             subtitle: "Mô tả ngắn",
-            banner: "Ảnh banner HTTPS",
-            logo: "Logo HTTPS",
             contact: "Liên hệ",
           }) +
+          photoField("banner","Ảnh bìa trang chủ",a.banner,e) +
+          photoField("logo","Logo",a.logo,e) +
           ["guide", "policy"]
             .map(
               (k, i) =>
@@ -353,7 +422,7 @@ export async function adminClick(a, v, el, k) {
             v ? "readonly" : 'required pattern="[a-z0-9\\-]+"',
           ) +
             input("name", "Tên", c.name, "required") +
-            input("image", "Ảnh HTTPS", c.image) +
+            photoField("image", "Ảnh danh mục", c.image, e) +
             input("description", "Mô tả", c.description) +
             input("rank", "Thứ tự", c.rank || 0, "type=number min=0") +
             tick("hidden", "Ẩn", c.hidden),
@@ -411,7 +480,7 @@ export async function adminClick(a, v, el, k) {
             )
             .join(
               "",
-            )}${tick("featured", "Nổi bật", p.featured)}</div><label>Tải ảnh (tối đa 10 ảnh, mỗi ảnh 4 MB)<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp"></label><div id="gallery" class="stack"></div><h3>Thông tin bàn giao</h3>${digital?'<input type=hidden name=digital value=yes><label>Nội dung riêng cho người mua<textarea name=payload maxlength=16000 placeholder="Để trống nếu giữ nội dung cũ"></textarea></label>':`<small>Để trống cả hai ô khi giữ nguyên thông tin cũ.</small>${input("username", "Tên đăng nhập", "", "autocomplete=off")}${input("password", "Mật khẩu", "", "type=password autocomplete=new-password")}`}`,
+            )}${tick("featured", "Nổi bật", p.featured)}</div><label>Tải ảnh (tối đa 10 ảnh, mỗi ảnh 4 MB)<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label><div id="gallery" class="stack"></div><h3>Thông tin bàn giao</h3>${digital?'<input type=hidden name=digital value=yes><label>Nội dung riêng cho người mua<textarea name=payload maxlength=16000 placeholder="Để trống nếu giữ nội dung cũ"></textarea></label>':`<small>Để trống cả hai ô khi giữ nguyên thông tin cũ.</small>${input("username", "Tên đăng nhập", "", "autocomplete=off")}${input("password", "Mật khẩu", "", "type=password autocomplete=new-password")}`}`,
           digital?"Lưu vật phẩm":"Lưu tài khoản",
         ),
         true,
@@ -450,7 +519,7 @@ export async function adminClick(a, v, el, k) {
         "Nhập kho",
         form(
           "import",
-          '<label>Chọn tệp CSV<input type=file id="csv" accept=".csv" required></label><div id="preview"></div>',
+          '<label>Chọn tệp CSV<input type=file id="csv" accept=".csv" required></label><small>Thêm ảnh từ máy khi sửa sản phẩm sau khi nhập.</small><div id="preview"></div>',
           "Xác nhận nhập",
         ),
       );
@@ -470,6 +539,7 @@ export async function adminClick(a, v, el, k) {
           parsed.data.length > 100
         )
           return toast("CSV sai định dạng hoặc vượt 100 dòng.");
+        if (parsed.data.some(x => x.images?.trim())) return toast("Để trống cột ảnh và thêm ảnh từ máy sau khi nhập.");
         let seen = new Set(s.items.map((p) => p.id)),
           bad = false;
         const data = parsed.data.map((x) => ({
@@ -477,7 +547,7 @@ export async function adminClick(a, v, el, k) {
           price: +x.price,
           sea: +x.sea,
           level: +x.level,
-          images: (x.images || "").split("|").filter(Boolean),
+          images: [],
         }));
         $("#preview").innerHTML = data
           .map((x, i) => {
@@ -508,7 +578,7 @@ export async function adminClick(a, v, el, k) {
     }
   }
 }
-export async function adminSubmit(op, b, f, { change, toast }) {
+export async function adminSubmit(op, b, f, { change, toast, api }) {
   if (busy) throw Error("Đợi ảnh tải xong.");
   for (let k of ["price", "level", "sea", "amount", "rank", "max"])
     if (k in b) b[k] = Number(b[k]);
@@ -529,6 +599,7 @@ export async function adminSubmit(op, b, f, { change, toast }) {
     !(await ask("Bạn đã kiểm tra và muốn lưu thay đổi này?"))
   )
     return;
+  if (["category","content"].includes(op) && !await savePhotos(f,b,api)) return;
   const result = await change(op, b);
   rows = [];
   toast(result.review ? "Lệnh cần kiểm tra. Chưa cộng tiền." : "Đã cập nhật.");
