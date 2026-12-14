@@ -282,6 +282,11 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       break;
     }
     case "profile":
+      for(const key of ["avatarCrop","coverCrop"]){
+        const c=b[key];
+        if(c)user[key]={x:c.x,y:c.y,z:c.z};
+        else if(key==="coverCrop"?b.coverId!==undefined:b.removePortrait||b.portraitId)delete user[key];
+      }
       if(b.coverId!==undefined)user.coverId=b.coverId;
       user.name = str(b.name, 60, true);
       if (b.portraitId || b.removePortrait) {

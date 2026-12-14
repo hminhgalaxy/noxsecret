@@ -98,7 +98,7 @@ for (const part of ["three.core.js"])
 cpSync("node_modules/three/LICENSE", out + "/three-LICENSE.txt");
 if (!demo) rmSync(out + "/img/vietqr.webp", { force: true });
 for (let f of [
-  "app","studio","stella","perks","startup",
+  "app","framing","controls","studio","stella","perks","startup",
   "api",
   "icons",
   "admin",

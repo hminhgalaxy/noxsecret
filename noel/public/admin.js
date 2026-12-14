@@ -1,3 +1,4 @@
+import {ask} from "./controls.js";
 let section = "deposits",
   filter = "",
   images = [],
@@ -295,7 +296,7 @@ export async function adminClick(a, v, el, k) {
       return;
     }
     case "removePost":
-      if (confirm("Xóa bài viết này?")) await change("removePost", { id: v });
+      if (await ask("Xóa bài viết này?")) await change("removePost", { id: v });
       return;
     case "reload":
       location.reload();
@@ -454,9 +455,10 @@ export async function adminClick(a, v, el, k) {
         ),
       );
       $("#csv").onchange = async (ev) => {
-        rows = [];
         let file = ev.target.files[0];
-        if (!file || file.size > 450000)
+        if(!file)return;
+        rows = [];
+        if (file.size > 450000)
           return toast("Cần tệp CSV dưới 450 KB.");
         const parsed = Papa.parse(await file.text(), {
           header: true,
@@ -524,7 +526,7 @@ export async function adminSubmit(op, b, f, { change, toast }) {
   }
   if (
     ["role", "settings", "adjust", "refund", "approve"].includes(op) &&
-    !confirm("Bạn đã kiểm tra và muốn lưu thay đổi này?")
+    !(await ask("Bạn đã kiểm tra và muốn lưu thay đổi này?"))
   )
     return;
   const result = await change(op, b);

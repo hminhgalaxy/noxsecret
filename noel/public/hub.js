@@ -1,7 +1,4 @@
-export function photoData(file){
-  if(!["image/gif","image/jpeg","image/webp","image/png"].includes(file.type)||file.size>1500000)throw Error("Ảnh cần nhỏ hơn 1,5 MB.");
-  return new Promise((yes,no)=>{const r=new FileReader();r.onload=()=>yes(r.result);r.onerror=no;r.readAsDataURL(file);});
-}
+import {framing,editor} from "./framing.js";
 export function makeHub({
   get,
   api,
@@ -65,6 +62,7 @@ export function makeHub({
       document
         .querySelectorAll("[data-portrait]")
         .forEach((el) => (el.outerHTML = avatar()));
+      positionAvatars();
     } catch {
       if (key === person()?.portraitId)
         document
@@ -88,7 +86,7 @@ export function makeHub({
       (o) => o.uid === u.uid && o.status === "paid",
     ).length;
     return `<div class="my-page"><section class="identity-card">
-      <div class="profile-cover" data-cover><img src="/assets/noel/img/n.svg" alt=""></div>
+      <div class="profile-cover" data-cover><button type="button" class="change-cover" data-act="edit-cover">${icon("camera")} Đổi ảnh bìa</button><img src="/assets/noel/img/n.svg" alt=""></div>
       <div class="identity-info"><button class="photo-action" type="button" data-act="edit-profile" aria-label="Đổi ảnh đại diện">${avatar()}<b>${icon("camera")}</b></button>
       ${btn("edit-profile", "Chỉnh sửa", "", "pencil")}
       <h2>${e(u.name)} ${role(s)}</h2><p>${e(u.email)}</p><small>ID: ${e(u.code)} · Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
@@ -98,88 +96,7 @@ export function makeHub({
       <div class="account-group">${s.admin || s.editor ? link("dashboard", "Bảng quản trị nhanh", "layout-dashboard") + link("go:dev", "Quản lý cửa hàng", "settings") : ""}${u.provider?.includes("password") ? link("password", "Đổi mật khẩu", "lock-keyhole") : ""}${link("logout", "Đăng xuất", "log-out")}</div>
       </section></div>`;
   }
-  function edit() {
-    const u = person();
-    modal(
-      "Chỉnh sửa hồ sơ",
-      form(
-        "profile",
-        `<div class="edit-portrait"><div id="portrait-preview">${avatar()}</div><label class="choose-photo">${icon("camera")} Chọn ảnh từ máy<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" id="portrait-file"></label>${btn("remove-photo", "Bỏ ảnh", "remove-photo")}</div><small class="photo-help">JPG, PNG, WebP dưới 8 MB · GIF dưới 1,5 MB</small><label>Ảnh bìa (tối đa 1,5 MB)<input type=file id=cover-file accept="image/jpeg,image/png,image/webp,image/gif"></label><label><input name=removeCover type=checkbox>Gỡ ảnh bìa</label>` +
-          input(
-            "name",
-            "Tên hiển thị",
-            u.name,
-            "required maxlength=60 autocomplete=name",
-          ),
-        "Lưu thay đổi",
-      ),
-    );
-    const f = $('form[data-op="profile"]'),
-      picker = $("#portrait-file"),
-      preview = $("#portrait-preview"),
-      save = f.querySelector(".primary");
-    const remove = f.querySelector(".remove-photo");
-    remove.onclick = () => {
-      picker.value = "";
-      delete f.dataset.photo;
-      f.dataset.remove = "1";
-      preview.innerHTML = '<span class="portrait">' + e(u.name[0]) + "</span>";
-    };
-    picker.onchange = async () => {
-      const file = picker.files[0];
-      if (!file) return;
-      picker.disabled = remove.disabled = save.disabled = true;
-      preview.innerHTML = '<i class="spinner"></i>';
-      try {
-        if (
-          !["image/gif","image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-          file.size > 8 * 1024 * 1024
-        )
-          throw Error();
-        if(file.type==="image/gif"){
-          const data=await photoData(file);f.dataset.photo=data.split(",")[1];delete f.dataset.remove;
-          preview.innerHTML='<span class="portrait"><img src="'+data+'" alt=""></span>';return;
-        }
-        const bitmap = await createImageBitmap(file);
-        try {
-          const size = Math.min(bitmap.width, bitmap.height);
-          const canvas = document.createElement("canvas");
-          canvas.width = canvas.height = 512;
-          canvas
-            .getContext("2d")
-            .drawImage(
-              bitmap,
-              (bitmap.width - size) / 2,
-              (bitmap.height - size) / 2,
-              size,
-              size,
-              0,
-              0,
-              512,
-              512,
-            );
-          const img = canvas.toDataURL("image/jpeg", 0.85);
-          if (img.length > 380000) throw Error();
-          f.dataset.photo = img.split(",")[1];
-          delete f.dataset.remove;
-          preview.innerHTML =
-            '<span class="portrait"><img alt="Ảnh đã chọn" src="' +
-            img +
-            '"></span>';
-        } finally {
-          bitmap.close();
-        }
-      } catch {
-        picker.value = "";
-        delete f.dataset.photo;
-        delete f.dataset.remove;
-        preview.innerHTML = avatar();
-        toast("Hãy chọn ảnh JPG, PNG hoặc WebP dưới 8 MB.");
-      } finally {
-        picker.disabled = remove.disabled = save.disabled = false;
-      }
-    };
-  }
+  function edit(start){editor({u:person(),api,modal,form,input,toast,icon},start)}
   function stop() {
     watch++;
     clearTimeout(poll);
@@ -229,7 +146,9 @@ export function makeHub({
   }
   function filter(id){category=id;paintInbox();}
   let previousIdentity;
+  function positionAvatars(){document.querySelectorAll("[data-portrait] img").forEach(img=>framing(img,person()?.avatarCrop))}
   function sync() {
+    positionAvatars();
     const who = identity();
     if (previousIdentity !== who) {
       previousIdentity = who;
@@ -242,7 +161,7 @@ export function makeHub({
     if(cover&&id&&!cover.dataset.loaded){
       cover.dataset.loaded="yes";
       api("portrait",{cover:true}).then(r=>{
-        if(cover.isConnected&&r.id===id){const img=cover.querySelector("img");img.src="data:image/webp;base64,"+r.image;img.className="user-cover";}
+        if(cover.isConnected&&r.id===id){const img=cover.querySelector("img");img.src="data:image/webp;base64,"+r.image;img.className="user-cover";framing(img,person()?.coverCrop);}
       }).catch(()=>delete cover.dataset.loaded);
     }
     drawBell();
@@ -389,5 +308,5 @@ export function makeHub({
     drawBell();paintInbox();
     if ($("#hub-live")) $("#hub-live").innerHTML = renderFeed(messageCache);
   }
-  return { inbox,filter,checkBell,profile, edit, panel, readAll, sync, avatar, stop };
+  return { positionAvatars,inbox,filter,checkBell,profile, edit, panel, readAll, sync, avatar, stop };
 }

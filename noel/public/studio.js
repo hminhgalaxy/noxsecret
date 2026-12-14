@@ -113,6 +113,7 @@ export function player(k) {
       audio.src = "/media/" + id + ".mp3";
     }
     sel.value = id;
+    if(sel.nextElementSibling?.classList.contains("nx-select"))sel.nextElementSibling.textContent=sel.selectedOptions[0]?.text||"Chọn bài";
     try {
       await audio.play();
     } catch (err) {

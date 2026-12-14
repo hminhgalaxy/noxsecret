@@ -978,3 +978,272 @@ img.big,
 .support-picture img {
   -webkit-touch-callout: default;
 }
+
+/* Profile framing and in-page pickers */
+.identity-card .profile-cover {
+  height: auto;
+  aspect-ratio: 16/5;
+}
+.profile-cover .change-cover {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  bottom: 12px;
+  border: 1px solid #fff5;
+  background: #101826b8;
+  color: white;
+  border-radius: 999px;
+  padding: 0 12px;
+  font-size: 12px;
+  min-height: 34px;
+  backdrop-filter: blur(10px);
+}
+.profile-cover img.user-cover,
+.portrait img {
+  object-fit: cover;
+  max-width: none;
+}
+.profile-cover .change-cover svg {
+  width: 15px;
+}
+dialog:has(.frame-tabs) {
+  width: min(468px, 96vw);
+  padding: 22px;
+}
+dialog:has(.frame-tabs) > .line {
+  margin-bottom: 15px;
+}
+dialog form[data-op="profile"] {
+  gap: 13px;
+}
+.frame-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  background: #eef2f7;
+  border-radius: 14px;
+}
+dialog .frame-tabs button:not(.primary) {
+  background: none;
+  border: 0;
+  min-height: 36px;
+  font-size: 13px;
+  color: #526175;
+  padding: 0 5px;
+}
+dialog .frame-tabs button[aria-pressed="true"]:not(.primary) {
+  background: #fff;
+  color: #141d2c;
+  box-shadow: 0 2px 6px #24324a19;
+}
+.frame-space {
+  padding: 13px 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(#d5deeb 1px, transparent 1px) 0 0/11px 11px,
+    #f2f6fb;
+  border-radius: 18px;
+  min-height: 150px;
+}
+.frame-view {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  border-radius: 50%;
+  width: clamp(124px, 21dvh, 182px);
+  aspect-ratio: 1;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 5px 18px #0f254429;
+  background: #202938;
+}
+.frame-view.landscape {
+  width: 95%;
+  border-radius: 11px;
+  aspect-ratio: 16/5;
+}
+.frame-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.frame-view.fallback img {
+  object-fit: contain;
+  padding: 12%;
+  opacity: 0.6;
+}
+.frame-view:active {
+  cursor: grabbing;
+}
+.frame-view:not(.fallback):active:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 33%,
+      #fff9 33% 33.4%,
+      transparent 33.4% 66%,
+      #fff9 66% 66.4%,
+      transparent 66.4%
+    ),
+    linear-gradient(
+      transparent 33%,
+      #fff9 33% 33.4%,
+      transparent 33.4% 66%,
+      #fff9 66% 66.4%,
+      transparent 66.4%
+    );
+}
+.frame-tools,
+.sheet-buttons {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.frame-tools .pick,
+.sheet-buttons button {
+  flex: 1;
+}
+.frame-tools input[type="range"] {
+  padding: 0;
+  flex: 1;
+  margin: 0;
+  accent-color: #19283b;
+  min-height: 32px;
+  cursor: pointer;
+}
+.frame-tools output {
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 44px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.frame-tools button {
+  font-size: 13px;
+  padding: 0 11px;
+}
+dialog .frame-tuning .reset-frame {
+  padding: 0 5px;
+  background: none;
+  border: 0;
+  min-height: 29px;
+  font-size: 12px;
+}
+dialog.nx-sheet {
+  width: min(385px, 94vw);
+  max-height: 80dvh;
+  padding: 20px;
+  border-radius: 22px;
+  overscroll-behavior: contain;
+}
+dialog.nx-sheet::backdrop {
+  background: #10203c66;
+  backdrop-filter: blur(4px);
+}
+.nx-sheet h2 {
+  letter-spacing: -0.035em;
+  font-size: 1.12rem;
+}
+.nx-sheet p {
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+.nx-sheet .square {
+  font-size: 21px;
+}
+.nx-options {
+  display: grid;
+  gap: 4px;
+  max-height: 54dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+dialog .nx-options button:not(.primary) {
+  background: transparent;
+  border: 0;
+  white-space: normal;
+  justify-content: space-between;
+  text-align: left;
+  min-height: 46px;
+}
+dialog .nx-options button.selected:not(.primary) {
+  background: #e8eff9;
+  color: #18355d;
+}
+.nx-options button.selected:after {
+  content: "✓";
+}
+dialog .nx-select:not(.primary),
+main .nx-select:not(.primary) {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  min-height: 45px;
+  text-align: left;
+  white-space: normal;
+  background: #fbfcfe;
+  font-weight: 500;
+}
+.nx-select:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  flex: none;
+}
+.nx-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  margin: 15px 0;
+  gap: 3px;
+}
+.nx-days button {
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  min-height: 36px;
+}
+.nx-days small {
+  font-size: 11px;
+  padding-bottom: 8px;
+}
+input[type="file"]::file-selector-button {
+  font: inherit;
+  font-size: 13px;
+  border: 0;
+  border-radius: 10px;
+  background: #172233;
+  color: white;
+  padding: 9px 12px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+@media (max-width: 440px) {
+  dialog:has(.frame-tabs) {
+    padding: 16px;
+  }
+  .frame-tools button {
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  .frame-tools .pick svg {
+    width: 16px;
+  }
+  .nx-sheet .nx-days button {
+    min-height: 34px;
+  }
+  .profile-cover .change-cover {
+    bottom: auto;
+    top: 9px;
+  }
+}

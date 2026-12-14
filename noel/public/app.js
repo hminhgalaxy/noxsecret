@@ -1,7 +1,9 @@
+import {enhance,guardFiles,picking,releaseFiles,dismissChoices} from "./controls.js";
 import { startup } from "./startup.js";
 import { settingsPage,promotionList,editPromotion,promotionData,startPurchase,applyPromo,confirmData } from "./perks.js";
 import { decorate,studio,studioSubmit,player,announce } from "./studio.js";
-import { makeHub,photoData } from "./hub.js";
+import { profileChanges } from "./framing.js";
+import { makeHub } from "./hub.js";
 import { createSupport } from "./support.js";
 import { routes, current, url, sitemap, accountPage } from "./routes.js";
 import { drawQR, paymentPage } from "./payment.js";
@@ -106,7 +108,12 @@ function toast(t) {
   clearTimeout(timer);
   timer = setTimeout(() => box.classList.remove("show"), 4000);
 }
+guardFiles(dialog);
+let modalPath="";
 function close() {
+  dismissChoices();
+  releaseFiles();
+  modalPath="";
   hub.stop();
   if ($("#toast")) document.body.append($("#toast"));
   dialog.close();
@@ -118,11 +125,15 @@ function modal(title, html, wide = false) {
   close();
   dialog.className = wide ? "wide" : "";
   dialog.innerHTML = `<div class="line"><h2>${title}</h2>${btn("close", '<span class="sr">Đóng</span>', "square", "x")}</div>${html}`;
+  enhance(dialog);
+  modalPath=location.href;
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop = 0;
 }
 dialog.oncancel = (ev) => {
+  if(ev.target!==dialog)return;
   ev.preventDefault();
+  if(picking()){releaseFiles();return}
   close();
 };
 function set(data) {
@@ -157,7 +168,7 @@ function drawer(){
     <div class="drawer-group">${route("profile")}${route("notifications")}${route("preferences")}${route("news")}</div>
     ${manage}<div class="drawer-group">${entry("chat","Nhắn cho shop","headphones")}${route("help")}${route("sitemap")}</div>
     ${me?entry("logout","Đăng xuất","log-out"):""}</div>`);
-  dialog.className="drawer";
+  hub.positionAvatars();dialog.className="drawer";
   document.body.classList.add("drawer-open");
 }
 dialog.addEventListener("click",ev=>{
@@ -526,6 +537,7 @@ function render() {
     (s.settings.maintenance ? "<p>Shop đang bảo trì.</p>" : "") +
     body +
     (demo ? '<div class="demo">Demo · ' + e(me?.name) + "</div>" : "");
+  enhance($("main"));
   if(previousScene&&$(".hero .scene")){
     const fresh=$(".hero");
     if(previousHero.querySelector(".hero-content").innerHTML===fresh.querySelector(".hero-content").innerHTML)fresh.replaceWith(previousHero);
@@ -609,6 +621,10 @@ function go(id,replace=false) {
   if(id==="notifications"&&!s.loading)hub.checkBell();
 }
 window.onpopstate = (ev) => {
+  if(dialog.open && modalPath && picking()){
+    if(location.href!==modalPath)window.history.pushState({}, "",modalPath);
+    releaseFiles();return;
+  }
   const epoch=++navigation;
   close();
   support.hide();
@@ -681,6 +697,7 @@ async function click(el) {
     case "player":return player(kit());
     case "publish":return announce(kit());
     case "studio":return studio(kit());
+    case "edit-cover":return hub.edit("cover");
     case "edit-profile": return hub.edit();
     case "notifications":return go("notifications");
     case "notice-toggle":{
@@ -1008,8 +1025,7 @@ async function submit(f) {
       break;
     }
     case "profile":
-      const file=f.querySelector("#cover-file")?.files[0];
-      await change(op, {name:b.name,cover:file?(await photoData(file)).split(",")[1]:undefined,removeCover:!!b.removeCover,photo:f.dataset.photo,removePortrait:f.dataset.remove==="1"});
+      await change(op,{name:b.name,...profileChanges(f)});
       toast("Đã lưu hồ sơ.");
       break;
     default:
@@ -1079,6 +1095,16 @@ document.onclick = (ev) => {
   if(pending && /^(?:go:|menu$|close$|notifications$|snow$)/.test(el.dataset.act))click(el).catch(err);
   else run(() => click(el), el);
 };
+let warningShown=false;
+document.addEventListener("invalid",ev=>{
+  if(!ev.target.closest("main,dialog,header"))return;
+  ev.preventDefault();
+  if(warningShown)return;
+  warningShown=true;queueMicrotask(()=>warningShown=false);
+  const field=ev.target;
+  (field.hidden?field.nextElementSibling:field)?.focus();
+  toast(field.validity.valueMissing?"Vui lòng điền đủ thông tin.":field.validationMessage);
+},true);
 document.onsubmit = (ev) => {
   ev.preventDefault();
   run(() => submit(ev.target), ev.submitter);

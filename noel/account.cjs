@@ -3,7 +3,7 @@ const { randomUUID, createHash } = require("node:crypto");
 const sharp = require("sharp");
 const portraitPath = (uid, id) =>
   "portraits/" + createHash("sha256").update(uid).digest("hex") + "/" + id;
-async function portrait(input, uid, box, request, cover=false) {
+async function portrait(input, uid, box, request, cover=false,keepFrame=false) {
   check(
     typeof input === "string" &&
       input.length <= 2100000 &&
@@ -19,7 +19,8 @@ async function portrait(input, uid, box, request, cover=false) {
     const meta = await img.metadata();
     check(["jpeg", "png", "webp","gif"].includes(meta.format) && (meta.pages||1)<=100);
     if((meta.pages||1)===1)img.rotate();
-    bytes = await img.resize(cover?960:384, cover?300:384, { fit: "cover" })
+    const size=cover?1440:960;
+    bytes = await (keepFrame?img.resize(size,size,{fit:"inside",withoutEnlargement:true}):img.resize(cover?960:384,cover?300:384,{fit:"cover"}))
       .webp({ quality: 80 })
       .toBuffer();
   } catch {

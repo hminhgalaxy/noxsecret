@@ -341,9 +341,11 @@ async function handle(req, res) {
       limit(ctx.uid+":profile-edit",8);
       check(typeof b.name==="string" && b.name.trim().length && b.name.length<=60,"Kiểm tra tên hiển thị.");
       const photo=b.photo,cover=b.cover,removeCover=b.removeCover;
-      b={name:b.name,removePortrait:b.removePortrait===true};
-      if(cover)b.coverId=await portrait(cover,ctx.uid,secrets,request,true);else if(removeCover===true)b.coverId="";
-      if(photo)b.portraitId=await portrait(photo,ctx.uid,secrets,request);
+      b={name:b.name,removePortrait:b.removePortrait===true,avatarCrop:b.avatarCrop,coverCrop:b.coverCrop};
+      for(const c of [b.avatarCrop,b.coverCrop])if(c!==undefined)
+        check(c&&Number.isFinite(c.x)&&c.x>=0&&c.x<=100&&Number.isFinite(c.y)&&c.y>=0&&c.y<=100&&Number.isFinite(c.z)&&c.z>=1&&c.z<=4,"Khung ảnh không hợp lệ.");
+      if(cover)b.coverId=await portrait(cover,ctx.uid,secrets,request,true,true);else if(removeCover===true)b.coverId="";
+      if(photo)b.portraitId=await portrait(photo,ctx.uid,secrets,request,false,true);
     }
     if (op === "role") {
       check(isOwner, "Chỉ DEV được cấp quyền.", 403);
