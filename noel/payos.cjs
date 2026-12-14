@@ -88,7 +88,27 @@ async function create(store, ctx, b, origin, provider = client) {
         PAYOS_RATE_LIMIT: "payOS đang giới hạn yêu cầu. Vui lòng thử lại sau.",
       };
       const message = (messages[failure] || "payOS chưa tạo được mã QR. Liên hệ DEV để kiểm tra.") + " [" + failure + "]";
-      console.warn("PayOS create validation", failure);
+      // Never expose an unverified recipient or the raw payOS response to customers.
+      // Only the UID-pinned, verified DEV may see the returned account for reconciliation.
+      let devHint = "";
+      if (failure === "PAYOS_ACCOUNT" || failure === "PAYOS_BANK") {
+        const cleanAccount = (v) => /^[A-Za-z0-9-]{1,34}$/.test(digits(v)) ? digits(v) : "";
+        const cleanBank = (v) => /^\d{6}$/.test(digits(v)) ? digits(v) : "";
+        const returnedAccount = cleanAccount(p?.accountNumber);
+        const returnedBank = cleanBank(p?.bin);
+        const mask = (v) => v ? "****" + v.slice(-4) + " (" + v.length + " ký tự)" : "không hợp lệ";
+        console.warn("PayOS recipient mismatch", {
+          failure, configuredAccount: mask(receiver.account), returnedAccount: mask(returnedAccount),
+          configuredBank: receiver.bank, returnedBank: returnedBank || "invalid",
+        });
+        if (ctx.owner === true && ctx.admin === true) {
+          devHint = " DEV: cấu hình " + receiver.bank + "/" + receiver.account +
+            "; payOS " + (returnedBank || "?") + "/" + (returnedAccount || "không hợp lệ") +
+            ". Chỉ đối chiếu trong kênh payOS, không chuyển tiền.";
+        }
+      } else {
+        console.warn("PayOS create validation", failure);
+      }
       await store.run((s) => {
         const item = s.deposits.find((x) => x.id === d.id);
         if (item && !item.link) {
@@ -96,7 +116,7 @@ async function create(store, ctx, b, origin, provider = client) {
           item.reason = message;
         }
       });
-      check(false, message, 502);
+      check(false, message + devHint, 502);
     }
     await store.run((s) => {
       const item = s.deposits.find((x) => x.id === d.id);
