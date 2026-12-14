@@ -21,6 +21,48 @@ const client =
     : null;
 const receiver =
   client && /^\d{1,34}$/.test(account) && /^\d{6}$/.test(bank) ? { account, bank, owner: "payOS" } : null;
+// VietQR Pro for MB uses a distinct virtual account per order. Before accepting
+// one, independently verify the configured settlement account on the same
+// authenticated payOS channel and confirm the existing canonical webhook URL.
+// The short in-memory cache avoids repeated validation webhooks during bursts.
+const channelCache = new WeakMap();
+const accountId = value => /^[A-Za-z0-9-]{1,34}$/.test(digits(value)) ? digits(value) : "";
+const normName = value => typeof value === "string" && value.length <= 160
+  ? value.normalize("NFKD").replace(/\p{M}/gu, "").replace(/[đĐ]/g, "D").trim().replace(/\s+/g, " ").toUpperCase()
+  : "";
+async function verifiedChannel(provider, origin) {
+  if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(origin)) return null;
+  const webhookUrl = origin + "/api/payos-webhook";
+  const cached = channelCache.get(provider);
+  if (cached?.url === webhookUrl && cached.until > Date.now()) return cached.promise;
+  const promise = Promise.resolve().then(async () => {
+    const channel = await provider.webhooks.confirm(webhookUrl);
+    if (channel?.webhookUrl !== webhookUrl ||
+        digits(channel.accountNumber) !== receiver.account ||
+        !normName(channel.accountName)) {
+      console.warn("PayOS settlement account verification rejected");
+      return null;
+    }
+    console.info("PayOS settlement account verified for VietQR Pro");
+    return { name: normName(channel.accountName) };
+  }).catch(() => {
+    console.warn("PayOS settlement account verification unavailable");
+    return null;
+  });
+  channelCache.set(provider, { url: webhookUrl, until: Date.now() + 60000, promise });
+  return promise;
+}
+function matchingRecipient(recipient, data) {
+  if (!recipient || !data) return false;
+  const actual = accountId(data.accountNumber);
+  const virtual = accountId(data.virtualAccountNumber);
+  if (digits(data.virtualAccountNumber) && !virtual) return false;
+  if (!recipient.settlementAccount) return actual === recipient.account;
+  // A VA must match the exact per-order account, either as the direct account
+  // or in payOS' explicit virtualAccountNumber field alongside the pinned base.
+  return (actual === recipient.account && (!virtual || virtual === recipient.account)) ||
+    (actual === recipient.settlementAccount && virtual === recipient.account);
+}
 qr.stringToBytes = (s) => Array.from(new TextEncoder().encode(s));
 function image(d) {
   check(d.link && d.qrCode, "Chưa có QR hợp lệ.", 409);
@@ -48,7 +90,7 @@ async function create(store, ctx, b, origin, provider = client) {
       409,
     );
     const url = origin + "/noel/nap-tien";
-    let p, failure = "";
+    let p, failure = "", orderReceiver = receiver;
     try {
       p = await provider.paymentRequests.create({
         orderCode: d.orderCode,
@@ -74,15 +116,25 @@ async function create(store, ctx, b, origin, provider = client) {
       if (!p) failure = "PAYOS_EMPTY";
       else if (p.amount !== d.amount) failure = "PAYOS_AMOUNT";
       else if (p.orderCode !== d.orderCode) failure = "PAYOS_ORDER";
-      else if (digits(p.accountNumber) !== receiver.account) failure = "PAYOS_ACCOUNT";
       else if (digits(p.bin) !== receiver.bank) failure = "PAYOS_BANK";
       else if (p.currency !== "VND") failure = "PAYOS_CURRENCY";
       else if (!p.paymentLinkId || !p.description || !p.qrCode || !/^https:\/\/(?:[\w-]+\.)*payos\.vn\//.test(p.checkoutUrl)) failure = "PAYOS_RESPONSE";
+      else if (digits(p.accountNumber) !== receiver.account) {
+        const virtualAccount = accountId(p.accountNumber);
+        if (receiver.bank !== "970422" || !virtualAccount || !normName(p.accountName) || p.status !== "PENDING") {
+          failure = "PAYOS_ACCOUNT";
+        } else {
+          const channel = await verifiedChannel(provider, origin);
+          if (!channel || channel.name !== normName(p.accountName)) failure = "PAYOS_CHANNEL";
+          else orderReceiver = { ...receiver, account: virtualAccount, settlementAccount: receiver.account };
+        }
+      }
     }
     if (failure) {
       const messages = {
         PAYOS_SIGNATURE: "payOS không xác minh được chữ ký. Kiểm tra Checksum Key cùng kênh thanh toán.",
         PAYOS_AUTH: "payOS từ chối xác thực. Kiểm tra Client ID và API Key cùng kênh thanh toán.",
+        PAYOS_CHANNEL: "Chưa xác minh được tài khoản gốc của kênh VietQR Pro. Liên hệ DEV, không chuyển tiền.",
         PAYOS_ACCOUNT: "Tài khoản nhận do payOS trả về không khớp cấu hình. Liên hệ DEV để đối chiếu.",
         PAYOS_BANK: "Mã ngân hàng nhận của payOS không khớp cấu hình. Liên hệ DEV để đối chiếu.",
         PAYOS_RATE_LIMIT: "payOS đang giới hạn yêu cầu. Vui lòng thử lại sau.",
@@ -91,7 +143,7 @@ async function create(store, ctx, b, origin, provider = client) {
       // Never expose an unverified recipient or the raw payOS response to customers.
       // Only the UID-pinned, verified DEV may see the returned account for reconciliation.
       let devHint = "";
-      if (failure === "PAYOS_ACCOUNT" || failure === "PAYOS_BANK") {
+      if (failure === "PAYOS_ACCOUNT" || failure === "PAYOS_BANK" || failure === "PAYOS_CHANNEL") {
         const cleanAccount = (v) => /^[A-Za-z0-9-]{1,34}$/.test(digits(v)) ? digits(v) : "";
         const cleanBank = (v) => /^\d{6}$/.test(digits(v)) ? digits(v) : "";
         const returnedAccount = cleanAccount(p?.accountNumber);
@@ -126,7 +178,7 @@ async function create(store, ctx, b, origin, provider = client) {
         checkout: p.checkoutUrl,
         description: p.description,
         qrCode: p.qrCode,
-        receiver: { ...receiver, owner: p.accountName },
+        receiver: { ...orderReceiver, owner: p.accountName },
       });
     });
   }
@@ -156,13 +208,14 @@ async function webhook(store, event, provider = client) {
     p.amountRemaining === 0 &&
     w.amount === item.amount &&
     w.currency === "VND" &&
-    digits(w.accountNumber) === item.receiver.account &&
+    matchingRecipient(item.receiver, w) &&
     /^[A-Z0-9._/-]{1,80}$/.test(tx) &&
     p.transactions?.some(
       (t) =>
         t.reference === w.reference &&
         t.amount === item.amount &&
-        t.description === w.description,
+        t.description === w.description &&
+        (!item.receiver.settlementAccount || matchingRecipient(item.receiver, t)),
     ) &&
     String(w.description)
       .toUpperCase()
