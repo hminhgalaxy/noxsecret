@@ -332,7 +332,7 @@ async function handle(req, res) {
           d.status === "pending" &&
           d.expires > Date.now() &&
           receiver &&
-          d.receiver?.account === receiver.account &&
+          (d.receiver?.settlementAccount || d.receiver?.account) === receiver.account &&
           d.receiver?.bank === receiver.bank,
         "Lệnh không còn khả dụng.",
         409,
