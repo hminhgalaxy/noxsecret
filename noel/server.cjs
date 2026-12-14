@@ -1,5 +1,5 @@
 const { owner, ownerEmail } = require("./access.cjs");
-const { receiver, image, webhook, create } = require("./payos.cjs");
+const { receiver, image, webhook, create, paymentStatus } = require("./payos.cjs");
 const { cloud, sessions, media } = require("./cloud.cjs");
 
 const { createServer } = require("node:http");
@@ -353,6 +353,10 @@ async function handle(req, res) {
       ["buy", "deposit", "upload"].includes(op) ? 15 : 80,
     );
     if (op === "deposit") return json(await create(store, ctx, b, app.origin));
+    if (op === "payment-status") {
+      limit(ctx.uid + ":pay-status", 20);
+      return json(await paymentStatus(store,ctx,b.id));
+    }
     if (op === "state") return json(view(current, ctx));
     if (op === "upload") {
       check(ctx.admin || ctx.editor, "Thiếu quyền.", 403);
@@ -429,3 +433,4 @@ if (require.main === module)
   );
 
 module.exports = { handle };
+

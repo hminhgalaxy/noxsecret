@@ -1,5 +1,5 @@
 import { routes, current, url, sitemap, accountPage } from "./routes.js";
-import { drawQR } from "./payment.js";
+import { drawQR, paymentPage } from "./payment.js";
 import { winter, toggleSnow, controlLabel } from "./snow.js";
 import icons from "./icons.js";
 import * as api from "./api.js";
@@ -90,6 +90,7 @@ let s,
   timer,
   selected,
   mode = "login";
+let paymentTimer, paymentGeneration=0;
 const empty = (t) => `<p class="empty">${t || "Chưa có dữ liệu."}</p>`;
 function toast(t) {
   let box = $("#toast");
@@ -418,14 +419,17 @@ function kit() {
   };
 }
 function render() {
+  clearTimeout(paymentTimer);
+  const generation=++paymentGeneration;
   [page, selected] = current();
+  document.body.classList.toggle("payment-mode",page === "payment" && !!me);
   document.title =
     (routes[page]?.[1] || (page === "item" ? "Chi tiết tài khoản" : "404")) +
     " · Noxeras Shop";
   header();
   let body;
   if(s.offline && !["home","shop","news","help","sitemap"].includes(page)) body=hero(); else
-  if (!me && ["wallet", "profile", "orders", "dev"].includes(page))
+  if (!me && ["wallet", "profile", "orders", "dev", "payment"].includes(page))
     body = empty(
       "Đăng nhập để tiếp tục. " + btn("login", "Đăng nhập", "primary"),
     );
@@ -454,6 +458,9 @@ function render() {
         break;
       case "wallet":
         body = wallet();
+        break;
+      case "payment":
+        body=paymentPage(s.deposits.find(d=>d.id===selected && d.uid===me.uid),{...kit(),me,copy,date,money,e,btn,icon});
         break;
       case "orders":
         body = history();
@@ -486,8 +493,38 @@ function render() {
       a.setAttribute("href", url(a.getAttribute("href").slice(1))),
     );
   winter();
+  if (page === "payment" && me && !s.offline) watchPayment(generation,s.deposits.find(d=>d.id===selected && d.uid===me.uid));
   if (["login", "register", "reset"].includes(page) && !s.offline && !demo && !me)
     api.widget(page, (credential) => authorize({ credential }), err).catch(err);
+}
+function watchPayment(generation,d) {
+  if (!d) return;
+  if ($("#vietqr")) drawQR(d,kit());
+  if (demo || !d.link || !["pending","review"].includes(d.status)) return;
+  let retry=0;
+  const tick=async()=>{
+    if (generation!==paymentGeneration || page!=="payment" || selected!==d.id) return;
+    if (document.hidden || pending) { paymentTimer=setTimeout(tick,2000);return; }
+    const label=$("#pay-poll-message");
+    if (label) label.textContent="Đang kiểm tra với payOS…";
+    try {
+      const data=await api.api("payment-status",{id:d.id});
+      if(generation!==paymentGeneration) return;
+      const next=data.deposits.find(x=>x.id===d.id && x.uid===me.uid);
+      const changed=next && (next.status!==d.status || next.reason!==d.reason || next.late!==d.late || data.me.balance!==me.balance);
+      set(data);
+      if(changed){render();return;}
+      retry=0;
+      if(label) label.textContent="Đã kiểm tra lúc "+new Date().toLocaleTimeString("vi-VN")+" · Tự động làm mới";
+    }catch(ex){
+      if(generation!==paymentGeneration)return;
+      if(ex.expired){err(ex);return;}
+      retry++;
+      if(label) label.textContent="Chờ kết nối payOS, hệ thống sẽ thử lại. Không chuyển thêm tiền.";
+    }
+    if(generation===paymentGeneration) paymentTimer=setTimeout(tick, retry ? 12000 : d.late ? 15000 : 4000);
+  };
+  paymentTimer=setTimeout(tick,1000);
 }
 let afterLogin = "";
 function go(id) {
@@ -532,7 +569,7 @@ async function change(op, b = {}) {
 }
 function login(m) {
   if (!["login", "register", "reset"].includes(page))
-    afterLogin = page === "item" ? "item/" + selected : page;
+    afterLogin = ["item","payment"].includes(page) ? page + "/" + selected : page;
   go(m);
 }
 async function authorize(b) {
@@ -733,6 +770,10 @@ async function click(el) {
       toast("Đã gửi yêu cầu. Ví chỉ được cộng sau khi đối soát.");
       break;
     case "sync":
+      if (!demo && me) {
+        const eligible=s.deposits.filter(d=>d.uid===me.uid && d.link && ["pending","review"].includes(d.status)).slice(0,3);
+        await Promise.allSettled(eligible.map(d=>api.api("payment-status",{id:d.id})));
+      }
       set(await api.api("state"));
       render();
       toast("Đã cập nhật ví.");
@@ -740,9 +781,20 @@ async function click(el) {
     case "refresh":
       set(await api.api("state"));
       render();
-    case "detail":
-      depositDetail(s.deposits.find((x) => x.id === v));
+    case "detail": {
+      const d=s.deposits.find(x=>x.id===v);
+      if(d?.uid===me.uid) go("payment/"+d.id);
+      else if(d) depositDetail(d);
       break;
+    }
+    case "checkpay": {
+      const data=await api.api("payment-status",{id:v});
+      set(data);
+      render();
+      const d=s.deposits.find(x=>x.id===v);
+      toast(d?.status==="approved"?"Thanh toán đã được cộng vào ví.":"Đã đối soát với payOS, chưa xác nhận thành công. Không chuyển thêm tiền.");
+      break;
+    }
     case "buy":
       if (!me) return login("login");
       modal(
@@ -814,7 +866,7 @@ async function submit(f) {
         f.dataset.amount = String(amount);
       }
       let r = await change(op, { amount, key: b.key });
-      depositDetail(s.deposits.find((d) => d.id === r.id));
+      go("payment/" + r.id);
       break;
     }
     case "profile":
@@ -865,7 +917,8 @@ document.onclick = (ev) => {
       go(
         new URL(link.href).searchParams.get("acc")
           ? "item/" + new URL(link.href).searchParams.get("acc")
-          : id,
+          : id === "payment" && new URL(link.href).searchParams.get("lenh")
+            ? "payment/" + new URL(link.href).searchParams.get("lenh") : id,
       );
       return;
     }
@@ -887,3 +940,4 @@ try {
   );
   err(ex);
 }
+

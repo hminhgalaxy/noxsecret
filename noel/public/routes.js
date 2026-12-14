@@ -2,6 +2,7 @@ export const routes = {
   home: ["", "Trang chủ", "house"],
   shop: ["shop", "Cửa hàng", "store"],
   wallet: ["nap-tien", "Nạp tiền", "wallet"],
+  payment: ["thanh-toan", "Thanh toán chuyển khoản", "qr-code"],
   orders: ["don-mua", "Đơn mua", "shopping-bag"],
   profile: ["ca-nhan", "Cá nhân", "user"],
   login: ["login", "Đăng nhập", "log-in"],
@@ -15,6 +16,8 @@ export const routes = {
 export const url = (id) =>
   id.startsWith("item/")
     ? "/noel/shop?acc=" + encodeURIComponent(id.slice(5))
+    : id.startsWith("payment/")
+      ? "/noel/thanh-toan?lenh=" + encodeURIComponent(id.slice(8))
     : routes[id]
       ? "/noel" + (routes[id][0] ? "/" + routes[id][0] : "")
       : "/noel";
@@ -25,6 +28,8 @@ export function current() {
     .replaceAll("/", "");
   let id = Object.keys(routes).find((k) => routes[k][0] === slug) || "404";
   const item = new URLSearchParams(location.search).get("acc");
+  const order = new URLSearchParams(location.search).get("lenh");
+  if (id === "payment") return ["payment", order || ""];
   return id === "shop" && item ? ["item", item] : [id];
 }
 export function sitemap({ s, icon }) {
@@ -33,7 +38,7 @@ export function sitemap({ s, icon }) {
     icon("network") +
     'Sơ đồ trang</h2><div class="site-grid">' +
     Object.entries(routes)
-      .filter(([k]) => k !== "dev" || s.admin || s.editor)
+      .filter(([k]) => k !== "payment" && (k !== "dev" || s.admin || s.editor))
       .map(
         ([k, [, t, i]]) =>
           `<a class="panel line" href="${url(k)}"><span class="row">${icon(i)} ${t}</span>${icon("chevron-right")}</a>`,
@@ -49,3 +54,4 @@ export function accountPage(m, { form, input, btn, demo, icon }, brand) {
  ${form("auth", (m === "register" ? input("name", "Tên hiển thị", "", "autocomplete=name maxlength=60 required") : "") + input("email", "Email", "", "type=email autocomplete=email required") + (m === "reset" ? "" : input("password", "Mật khẩu", "", "type=password required minlength=" + (m === "register" ? "8 autocomplete=new-password" : "6 autocomplete=current-password"))) + (demo ? "" : '<div id="captcha"></div>'), m === "reset" ? "Gửi liên kết đặt lại" : heading).replace("<form ", demo ? "<form inert " : "<form ")}
  ${m === "login" ? (demo ? "" : '<div id="google"></div>') + '<div class="line"><a href="/noel/register">Tạo tài khoản</a><a href="/noel/forgot-password">Quên mật khẩu?</a></div>' : '<a href="/noel/login">Quay lại đăng nhập</a>'}</div></section>`;
 }
+

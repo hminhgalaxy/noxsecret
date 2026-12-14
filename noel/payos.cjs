@@ -184,95 +184,141 @@ async function create(store, ctx, b, origin, provider = client) {
   }
   return { result: { id: d.id }, state: view(await store.get(), ctx) };
 }
-async function webhook(store, event, provider = client) {
-  check(provider, "Chưa bật payOS.", 503);
-  const w = await provider.webhooks.verify(event).catch(() => null);
-  check(w, "Chữ ký không hợp lệ.", 400);
-  if (event.success !== true || event.code !== "00" || w.code !== "00") return;
-  const item = (await store.get()).deposits.find(
-    (x) => x.orderCode === w.orderCode,
-  );
-  if (!item || item.status === "approved" || item.status === "rejected") return;
-  check(item.link, "Chờ khởi tạo lệnh.", 503);
-  if (item.link !== w.paymentLinkId) return;
-  const p = await provider.paymentRequests.get(item.orderCode);
-  const tx = String(w.reference || "")
-    .trim()
-    .toUpperCase();
-  const valid =
-    p.id === item.link &&
-    p.orderCode === item.orderCode &&
-    p.status === "PAID" &&
-    p.amount === item.amount &&
-    p.amountPaid === item.amount &&
-    p.amountRemaining === 0 &&
-    w.amount === item.amount &&
-    w.currency === "VND" &&
-    matchingRecipient(item.receiver, w) &&
-    /^[A-Z0-9._/-]{1,80}$/.test(tx) &&
-    p.transactions?.some(
-      (t) =>
-        t.reference === w.reference &&
-        t.amount === item.amount &&
-        t.description === w.description &&
-        (!item.receiver.settlementAccount || matchingRecipient(item.receiver, t)),
-    ) &&
-    String(w.description)
-      .toUpperCase()
-      .includes(item.description.toUpperCase());
-  await store.run((s) => {
-    const d = s.deposits.find((x) => x.id === item.id);
-    if (!d || !["pending", "review"].includes(d.status) || d.link !== item.link)
-      return;
-    const now = Date.now(),
-      u = s.users.find((x) => x.uid === d.uid);
-    if (!valid || now > d.expires || s.deposits.some((x) => x.tx === tx)) {
-      d.status = "review";
-      d.reason = "payOS cần đối chiếu thủ công";
-      s.audit.unshift({
-        uid: "payOS",
-        id: d.id,
-        at: now,
-        op: "approve",
-        result: "review",
-      });
-      return;
-    }
-    check(
-      u &&
-        Number.isSafeInteger(u.balance + d.amount) &&
-        u.balance + d.amount <= 9999999999999,
-      "Kiểm tra hạn mức.",
-      409,
-    );
-    Object.assign(d, {
-      status: "approved",
-      actor: "payOS",
-      resolved: now,
-      tx,
-      reason: "",
-    });
-    s.ledger.unshift({
-      uid: u.uid,
-      before: u.balance,
-      after: u.balance + d.amount,
-      delta: d.amount,
-      type: "deposit",
-      ref: d.id,
-      note: "payOS",
-      at: now,
-      actor: "payOS",
-    });
-    u.balance += d.amount;
-    s.audit.unshift({
-      uid: "payOS",
-      id: d.id,
-      at: now,
-      op: "approve",
-      result: "ok",
-    });
+// PayOS' signed GET is authoritative for the exact link created and stored by
+// our server. The webhook is a trigger, never an authority on its own.
+const txRef = value => typeof value === "string" ? value.trim().toUpperCase() : "";
+const descriptionMatches = (a,b) => typeof a === "string" && typeof b === "string" && b.length > 0 &&
+  a.toUpperCase().includes(b.toUpperCase());
+function recipientConsistent(r, data) {
+  if (!r || !data) return false;
+  const accepted = r.settlementAccount ? [r.account, r.settlementAccount] : [r.account];
+  const actual = digits(data.accountNumber);
+  const virtual = digits(data.virtualAccountNumber);
+  return (!actual || accepted.includes(actual)) &&
+    (!virtual || virtual === r.account);
+}
+function transactionTime(value) {
+  if (typeof value !== "string") return NaN;
+  const v = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(v)) {
+    // PayOS bank-local timestamps are interpreted in Vietnam.
+    return Date.parse(v.replace(" ", "T") + "+07:00");
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(v)) return Date.parse(v);
+  return NaN;
+}
+function timely(item, transaction, now) {
+  // A signed PAID response observed before expiry is proof of timely payment.
+  if (now <= item.expires) return true;
+  if (transaction.transactionDateTime) {
+    const at = transactionTime(transaction.transactionDateTime);
+    return Number.isFinite(at) && at >= item.at - 60000 && at <= item.expires && at <= now + 60000;
+  }
+  return now <= item.expires;
+}
+async function recordReview(store, item, reason) {
+  console.warn("PayOS reconciliation review", { reason });
+  await store.run(s => {
+    const d = s.deposits.find(x => x.id === item.id);
+    if (!d || !["pending","review"].includes(d.status) || d.link !== item.link) return;
+    if (d.status === "review" && d.reason === reason) return;
+    d.status = "review";
+    d.reason = reason;
+    s.audit.unshift({uid:"payOS",id:d.id,at:Date.now(),op:"approve",result:"review"});
   });
 }
-
-module.exports = { client, receiver, image, create, webhook };
+async function reconcileLink(store, item, provider = client, webhookData = null) {
+  if (!provider || !item?.link || !["pending","review"].includes(item.status)) return;
+  const p = await provider.paymentRequests.get(item.link);
+  if (!p || p.id !== item.link || p.orderCode !== item.orderCode || p.amount !== item.amount) {
+    await recordReview(store,item,"Thông tin lệnh payOS cần đối chiếu. [LINK]");
+    return;
+  }
+  if (p.status !== "PAID") {
+    // Do not claim success or modify the order merely because a bank transfer
+    // was initiated. A later signed PAID response can recover the old order.
+    return;
+  }
+  if (p.amountPaid !== item.amount || p.amountRemaining !== 0) {
+    await recordReview(store,item,"Số tiền payOS chưa khớp. [AMOUNT]");
+    return;
+  }
+  const txs = Array.isArray(p.transactions) ? p.transactions : [];
+  const candidates = txs.filter(t => t?.amount === item.amount && /^[A-Z0-9._/-]{1,80}$/.test(txRef(t.reference)));
+  const t = candidates.length === 1 && txs.length === 1 ? candidates[0] : null;
+  if (!t) {
+    await recordReview(store,item,"Chờ dữ liệu giao dịch đầy đủ từ payOS. [TRANSACTION]");
+    return;
+  }
+  const recipient = item.receiver;
+  // The payment link was originally created with a pinned, verified recipient.
+  // In VA mode the signed GET may report the settlement account alone or omit
+  // optional virtual-account fields. Explicit conflicting data is never accepted.
+  const isVA = !!recipient?.settlementAccount;
+  const matchesConfigured = !!receiver && recipient?.bank === receiver.bank &&
+    (recipient?.settlementAccount || recipient?.account) === receiver.account &&
+    (!isVA || !!accountId(recipient.account) && recipient.account !== recipient.settlementAccount);
+  const webhookMatches = !webhookData ||
+    (webhookData.orderCode === item.orderCode &&
+      webhookData.paymentLinkId === item.link && webhookData.amount === item.amount &&
+      webhookData.currency === "VND" && txRef(webhookData.reference) === txRef(t.reference) &&
+      recipientConsistent(recipient, webhookData));
+  const directMatches = isVA || (
+    (digits(t.accountNumber) === recipient?.account ||
+      (!digits(t.accountNumber) && digits(webhookData?.accountNumber) === recipient?.account)) &&
+    descriptionMatches(t.description || webhookData?.description,item.description)
+  );
+  const now = Date.now();
+  if (!matchesConfigured || !recipientConsistent(recipient,t) || !webhookMatches || !directMatches) {
+    await recordReview(store,item,"Thông tin người nhận hoặc giao dịch cần đối chiếu. [RECIPIENT]");
+    return;
+  }
+  if (!timely(item,t,now)) {
+    await recordReview(store,item,"Thời gian giao dịch cần đối chiếu. [TIME]");
+    return;
+  }
+  const tx = txRef(t.reference);
+  const credited = await store.run(s => {
+    const d = s.deposits.find(x=>x.id===item.id);
+    if (!d || !["pending","review"].includes(d.status) || d.link!==item.link ||
+        d.orderCode!==item.orderCode || d.amount!==item.amount || d.uid!==item.uid) return false;
+    if (s.deposits.some(x=>x.id!==d.id && x.tx===tx) ||
+        s.ledger.some(x=>x.type==="deposit" && x.ref===d.id)) {
+      d.status="review";
+      d.reason="Giao dịch đã được ghi nhận hoặc cần kiểm tra trùng. [DUPLICATE]";
+      return false;
+    }
+    const u=s.users.find(x=>x.uid===d.uid);
+    check(u && Number.isSafeInteger(u.balance+d.amount) && u.balance+d.amount<=9999999999999,"Kiểm tra hạn mức.",409);
+    const resolved=Date.now();
+    Object.assign(d,{status:"approved",actor:"payOS",resolved,tx,reason:""});
+    s.ledger.unshift({uid:u.uid,before:u.balance,after:u.balance+d.amount,delta:d.amount,type:"deposit",ref:d.id,note:"payOS verified link",at:resolved,actor:"payOS"});
+    u.balance+=d.amount;
+    s.audit.unshift({uid:"payOS",id:d.id,at:resolved,op:"approve",result:"ok"});
+    return true;
+  });
+  if (credited) console.info("PayOS reconciliation credited verified order");
+}
+async function paymentStatus(store,ctx,id,provider=client) {
+  check(typeof id==="string" && /^[A-Z0-9]{8,64}$/.test(id),"Lệnh không hợp lệ.",400);
+  const item=(await store.get()).deposits.find(x=>x.id===id && x.uid===ctx.uid);
+  check(item,"Không tìm thấy lệnh của bạn.",404);
+  if (item.link && ["pending","review"].includes(item.status)) {
+    check(provider,"Chưa bật payOS.",503);
+    await reconcileLink(store,item,provider);
+  }
+  return view(await store.get(),ctx);
+}
+async function webhook(store,event,provider=client) {
+  check(provider,"Chưa bật payOS.",503);
+  const w=await provider.webhooks.verify(event).catch(()=>null);
+  check(w,"Chữ ký không hợp lệ.",400);
+  if (event.success!==true || event.code!=="00" || w.code!=="00") return;
+  const item=(await store.get()).deposits.find(x=>x.orderCode===w.orderCode);
+  if (!item || !["pending","review"].includes(item.status)) return;
+  check(item.link,"Chờ khởi tạo lệnh.",503);
+  if (item.link!==w.paymentLinkId) return;
+  await reconcileLink(store,item,provider,w);
+}
+module.exports = { client, receiver, image, create, webhook, paymentStatus };
 
