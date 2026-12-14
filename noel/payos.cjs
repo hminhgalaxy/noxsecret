@@ -2,18 +2,25 @@ const { PayOS } = require("@payos/node");
 const qr = require("qrcode-generator");
 const { check, action, view } = require("./core.cjs");
 const {
-  PAYOS_CLIENT_ID: clientId,
-  PAYOS_API_KEY: apiKey,
-  PAYOS_CHECKSUM_KEY: checksumKey,
-  PAYOS_ACCOUNT_NUMBER: account,
-  PAYOS_BIN: bank,
+  PAYOS_CLIENT_ID: rawClientId,
+  PAYOS_API_KEY: rawApiKey,
+  PAYOS_CHECKSUM_KEY: rawChecksumKey,
+  PAYOS_ACCOUNT_NUMBER: rawAccount,
+  PAYOS_BIN: rawBank,
 } = process.env;
+const trim = value => typeof value === "string" ? value.trim() : "";
+const digits = value => {
+  if (Number.isSafeInteger(value) && value >= 0) value = String(value);
+  return trim(value).replace(/\s/g, "");
+};
+const clientId = trim(rawClientId), apiKey = trim(rawApiKey), checksumKey = trim(rawChecksumKey);
+const account = digits(rawAccount), bank = digits(rawBank);
 const client =
   clientId && apiKey && checksumKey
     ? new PayOS({ clientId, apiKey, checksumKey, maxRetries: 0, timeout: 9000 })
     : null;
 const receiver =
-  client && account && bank ? { account, bank, owner: "payOS" } : null;
+  client && /^\d{1,34}$/.test(account) && /^\d{6}$/.test(bank) ? { account, bank, owner: "payOS" } : null;
 qr.stringToBytes = (s) => Array.from(new TextEncoder().encode(s));
 function image(d) {
   check(d.link && d.qrCode, "Chưa có QR hợp lệ.", 409);
@@ -41,40 +48,55 @@ async function create(store, ctx, b, origin, provider = client) {
       409,
     );
     const url = origin + "/noel/nap-tien";
-    const p = await provider.paymentRequests
-      .create({
+    let p, failure = "";
+    try {
+      p = await provider.paymentRequests.create({
         orderCode: d.orderCode,
         amount: d.amount,
         description: d.description,
         returnUrl: url,
         cancelUrl: url,
         expiredAt: Math.floor(d.expires / 1000),
-      })
-      .catch(() => null);
-    if (
-      !p ||
-      p.amount !== d.amount ||
-      p.orderCode !== d.orderCode ||
-      p.accountNumber !== receiver.account ||
-      p.bin !== receiver.bank ||
-      p.currency !== "VND" ||
-      !p.paymentLinkId ||
-      !p.description ||
-      !p.qrCode ||
-      !/^https:\/\/(?:[\w-]+\.)*payos\.vn\//.test(p.checkoutUrl)
-    ) {
+      });
+    } catch (err) {
+      const status = Number.isInteger(err?.status) && err.status >= 100 && err.status <= 599 ? err.status : null;
+      const code = typeof err?.code === "string" && /^\d{2,4}$/.test(err.code) ? err.code : null;
+      const signatureError = err?.constructor?.name === "InvalidSignatureError";
+      const description = typeof err?.desc === "string" ? err.desc.toLowerCase() : "";
+      const hasSignatureError = signatureError || /signature|chữ ký|checksum|mã kiểm tra/.test(description);
+      failure = hasSignatureError ? "PAYOS_SIGNATURE"
+        : status === 401 || status === 403 ? "PAYOS_AUTH"
+        : status === 429 ? "PAYOS_RATE_LIMIT"
+        : "PAYOS_API" + (status ? "_" + status : "") + (code ? "_" + code : "");
+      console.warn("PayOS create rejected", { failure, status, code });
+    }
+    if (!failure) {
+      if (!p) failure = "PAYOS_EMPTY";
+      else if (p.amount !== d.amount) failure = "PAYOS_AMOUNT";
+      else if (p.orderCode !== d.orderCode) failure = "PAYOS_ORDER";
+      else if (digits(p.accountNumber) !== receiver.account) failure = "PAYOS_ACCOUNT";
+      else if (digits(p.bin) !== receiver.bank) failure = "PAYOS_BANK";
+      else if (p.currency !== "VND") failure = "PAYOS_CURRENCY";
+      else if (!p.paymentLinkId || !p.description || !p.qrCode || !/^https:\/\/(?:[\w-]+\.)*payos\.vn\//.test(p.checkoutUrl)) failure = "PAYOS_RESPONSE";
+    }
+    if (failure) {
+      const messages = {
+        PAYOS_SIGNATURE: "payOS không xác minh được chữ ký. Kiểm tra Checksum Key cùng kênh thanh toán.",
+        PAYOS_AUTH: "payOS từ chối xác thực. Kiểm tra Client ID và API Key cùng kênh thanh toán.",
+        PAYOS_ACCOUNT: "Tài khoản nhận do payOS trả về không khớp cấu hình. Liên hệ DEV để đối chiếu.",
+        PAYOS_BANK: "Mã ngân hàng nhận của payOS không khớp cấu hình. Liên hệ DEV để đối chiếu.",
+        PAYOS_RATE_LIMIT: "payOS đang giới hạn yêu cầu. Vui lòng thử lại sau.",
+      };
+      const message = (messages[failure] || "payOS chưa tạo được mã QR. Liên hệ DEV để kiểm tra.") + " [" + failure + "]";
+      console.warn("PayOS create validation", failure);
       await store.run((s) => {
         const item = s.deposits.find((x) => x.id === d.id);
-        if (!item.link) {
+        if (item && !item.link) {
           item.status = "review";
-          item.reason = "Không tạo được QR hoặc sai cấu hình người nhận.";
+          item.reason = message;
         }
       });
-      check(
-        false,
-        "Không tạo được QR. Kiểm tra kênh payOS và tài khoản nhận.",
-        502,
-      );
+      check(false, message, 502);
     }
     await store.run((s) => {
       const item = s.deposits.find((x) => x.id === d.id);
@@ -114,7 +136,7 @@ async function webhook(store, event, provider = client) {
     p.amountRemaining === 0 &&
     w.amount === item.amount &&
     w.currency === "VND" &&
-    w.accountNumber === item.receiver.account &&
+    digits(w.accountNumber) === item.receiver.account &&
     /^[A-Z0-9._/-]{1,80}$/.test(tx) &&
     p.transactions?.some(
       (t) =>
@@ -180,3 +202,4 @@ async function webhook(store, event, provider = client) {
 }
 
 module.exports = { client, receiver, image, create, webhook };
+
