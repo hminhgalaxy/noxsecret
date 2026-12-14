@@ -574,7 +574,9 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const to=s.categories.find(c=>c.id===b.cat);
       check(to && (!b.group||to.groups?.includes(b.group)),"Mảng không còn tồn tại.");
       check(p.cat===b.from && (p.group||"")===b.previous,"Sản phẩm đã được di chuyển. Hãy tải lại.",409);
+      check(p.cat!==to.id||(p.group||"")!==(b.group||""),"Sản phẩm đã nằm ở đây. Chọn mảng khác.",409);
       p.cat=to.id;p.group=b.group||"";
+      result.cat=p.cat;result.group=p.group;
       break;
     }
     case "category": {

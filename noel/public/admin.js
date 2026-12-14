@@ -14,6 +14,64 @@ function pathName(s,c){
   }
   return labels.join(" › ");
 }
+function moveDialog(k,p){
+  const {s,modal,e,btn}=k;
+  const entries=s.categories.flatMap(c=>{
+    const path=pathName(s,c);
+    return ["",...(c.groups||[])].map((group,index)=>({
+      cat:c.id,group,
+      label:path+(group?" › "+group:c.groups?.length||c.links?.length?" › Mục khác":""),
+      picture:group?c.groupImages?.[index-1]:c.image,
+      current:p.cat===c.id&&(p.group||"")===group,hidden:c.hidden
+    }));
+  });
+  const current=entries.find(x=>x.current);
+  const choices=entries.filter(x=>!x.current);
+  const summary='<div class="move-source"><b>'+e(p.name)+'</b><small>Hiện tại: '+e(current?.label||p.cat)+'</small></div>';
+  if(!choices.length){
+    modal("Di chuyển sản phẩm",summary+'<p>Chưa có nơi khác để chuyển. Hãy tạo thêm mảng trước.</p>'+btn("branchForm:"+p.cat,"Thêm mảng","primary","plus"));
+    return;
+  }
+  const list=choices.map((t,i)=>'<button type="button" data-place="'+i+'" aria-pressed="false">'+
+    (t.picture?'<img src="'+e(t.picture)+'" alt="" loading="lazy">':k.icon("layers"))+
+    '<span>'+e(t.label)+(t.hidden?' · Ẩn':'')+'</span>'+k.icon("check")+'</button>').join("");
+  modal("Di chuyển sản phẩm",'<div class="stack move-picker">'+summary+
+    (choices.length>5?'<input type="search" placeholder="Tìm danh mục hoặc mảng" aria-label="Tìm nơi chuyển đến">':"")+
+    '<strong>Chọn nơi chuyển đến</strong><div class="move-list">'+list+'</div><small role="status"></small>'+
+    '<button type="button" class="primary" disabled>Xác nhận di chuyển</button></div>');
+  const box=k.$(".move-picker"),submit=box.querySelector(".primary"),status=box.querySelector("[role=status]");
+  const buttons=[...box.querySelectorAll("[data-place]")],search=box.querySelector("input");
+  let chosen,busy=false;
+  function pick(button){
+    if(busy)return;
+    chosen=button?choices[+button.dataset.place]:null;
+    for(const node of buttons)node.setAttribute("aria-pressed",String(node===button));
+    submit.disabled=!chosen;
+    status.textContent=chosen?"Chuyển đến: "+chosen.label:"";
+  }
+  for(const node of buttons)node.onclick=()=>pick(node);
+  if(search)search.oninput=()=>{
+    if(busy)return;
+    pick(null);
+    for(const node of buttons)node.hidden=!node.textContent.toLowerCase().includes(search.value.trim().toLowerCase());
+    if(buttons.every(n=>n.hidden))status.textContent="Không có mảng phù hợp.";
+  };
+  submit.onclick=async()=>{
+    if(!chosen||busy)return;
+    busy=true;submit.disabled=true;submit.setAttribute("aria-busy","true");
+    status.textContent="Đang chuyển…";
+    try{
+      await k.change("moveItem",{id:p.id,from:p.cat,previous:p.group||"",cat:chosen.cat,group:chosen.group});
+      k.toast("Đã chuyển đến "+chosen.label);
+    }catch(error){
+      if(!box.isConnected||error.stale)return;
+      status.textContent=error.expired?"Phiên hết hạn. Đăng nhập lại để tiếp tục.":k.api.friendly(error.message);
+    }finally{
+      busy=false;submit.disabled=false;submit.removeAttribute("aria-busy");
+    }
+  };
+}
+
 function destination(s,p,select){
   const options=s.categories.flatMap(c=>{
     const path=pathName(s,c);
@@ -652,10 +710,8 @@ export async function adminClick(a, v, el, k) {
     }
     case "moveItem":{
       const p=s.items.find(t=>t.id===v);
-      if(!s.admin||!p)return;
-      modal("Di chuyển sản phẩm",form("moveItem",hidden(v,e)+"<b>"+e(p.name)+"</b>"+destination(s,p,select)+
-        '<small>Giữ nguyên người bán, mã hàng, giá và kho riêng.</small>',"Di chuyển"));
-      return;
+      if(!s.admin||!p)return toast("Không tìm thấy sản phẩm để chuyển.");
+      return moveDialog(k,p);
     }
     case "binOrders":binOrders=!binOrders;render();return;
     case "trashOrder":{
@@ -851,15 +907,9 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
     if(!await ask((b.grant?"Cấp quyền Admin cho ":"Thu hồi quyền Admin của ")+b.email.trim()+"?"))return;
   }
   if (op === "block") b.blocked = b.toggle === "true";
-  if(op==="moveItem"||op==="item"){
+  if(op==="item"){
     [b.cat,b.group]=JSON.parse(b.destination.startsWith("%")?decodeURIComponent(b.destination):b.destination);
     delete b.destination;
-    if(op==="moveItem"){
-      const row=s.items.find(t=>t.id===b.id);
-      b.from=row.cat;b.previous=row.group||"";
-    }
-  }
-  if (op === "item") {
     b.digital=b.digital==="yes";b.images = images;
     b.new = !b.id;
   }

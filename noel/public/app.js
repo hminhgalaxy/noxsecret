@@ -246,11 +246,11 @@ function aisle(c,f,hasBranches){
     (tools?'<div class="row quick-add">'+tools+'</div>':"")+
     (overview?groupView(c):"")+'</section>';
 }
-function browse(nextCat="",nextFilters={}){
+function browse(nextCat="",nextFilters={},nextPage=1){
   remember();
   ++navigation;close();support.hide();clear();
-  cat=nextCat;filters=nextFilters;
-  window.history.pushState({cat,filters,pg:1,y:0},"",url("shop"));
+  cat=nextCat;filters=nextFilters;pg=nextPage;
+  window.history.pushState({cat,filters,pg,y:0},"",url("shop"));
   render();window.scrollTo(0,0);
 }
 function groupView(c){
@@ -756,8 +756,24 @@ function err(ex) {
 async function change(op, b = {}) {
   const epoch=navigation;
   let { result, state } = await api.api(op, { key: crypto.randomUUID(), ...b });
+  if(op==="moveItem"){
+    const saved=state?.items?.find(p=>p.id===b.id);
+    if(!saved||saved.cat!==b.cat||(saved.group||"")!==b.group)throw Error("Chưa xác nhận được vị trí mới. Tải lại Shop để kiểm tra.");
+  }
   set(state);
-  if(epoch===navigation&&page==="shop"&&(op==="moveItem"||op==="item")&&cats().some(c=>c.id===b.cat)){
+  if(epoch===navigation&&op==="moveItem"){
+    const moved=products().find(p=>p.id===b.id);
+    if(moved){
+      const dst=cats().find(t=>t.id===b.cat);
+      const scope=b.group?{group:b.group}:dst?.groups?.length||dst?.links?.length?{direct:true}:{};
+      const index=products().filter(t=>t.cat===b.cat&&(t.group||"")===b.group).sort((a,b)=>b.created-a.created).findIndex(t=>t.id===b.id);
+      browse(b.cat,scope,Math.floor(index/12)+1);
+      const card=[...document.querySelectorAll(".move-goods")].find(el=>el.dataset.act==="moveItem:"+b.id)?.closest(".card");
+      if(card){card.classList.add("just-moved");card.scrollIntoView({block:"center"});}
+      return result;
+    }
+  }
+  if(epoch===navigation&&page==="shop"&&op==="item"&&cats().some(c=>c.id===b.cat)){
     clear();cat=b.cat;
     if(b.group)filters.group=b.group;
     else if(cats().some(c=>c.id===cat&&(c.links?.length||c.groups?.length)))filters.direct=true;
