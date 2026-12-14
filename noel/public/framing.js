@@ -62,23 +62,16 @@ export function editor(
   start = "avatar",
 ) {
   modal(
-    "Chỉnh sửa hồ sơ",
+    start==="cover"?"Đổi ảnh bìa":"Đổi ảnh đại diện",
     form(
       "profile",
       `
-    <div class="frame-tabs"><button type="button" data-kind="avatar">Ảnh đại diện</button><button type="button" data-kind="cover">Ảnh bìa</button></div>
     <div class="frame-space"><div class="frame-view" tabindex="0" aria-label="Kéo để căn ảnh hoặc dùng các phím mũi tên"><img draggable="false" alt="Xem trước"></div></div>
     <div class="frame-tools"><button type="button" class="pick">${icon("camera")} Chọn ảnh từ máy</button><input hidden type="file" accept="image/jpeg,image/webp,image/png,image/gif"><button type="button" class="erase">Gỡ ảnh</button></div>
-    <div class="frame-tuning"><div class="line"><small>Kéo ảnh để căn vị trí</small><button type="button" class="reset-frame">Đặt lại</button></div>
+    <div class="frame-tuning"><div class="line"><small>Kéo để căn · Chụm để thu phóng</small><button type="button" class="reset-frame">Tự căn giữa</button></div>
     <div class="frame-tools"><input type="range" aria-label="Thu phóng" min="1" max="4" step=".01"><output></output></div></div>
-    <small>JPG, PNG tối đa 8 MB · GIF, WebP tối đa 1,5 MB</small>` +
-        input(
-          "name",
-          "Tên hiển thị",
-          u.name,
-          "required maxlength=60 autocomplete=name",
-        ),
-      "Lưu thay đổi",
+    <small>JPG, PNG tối đa 8 MB · GIF, WebP tối đa 1,5 MB</small>`,
+      "Xác nhận và lưu ảnh",
     ),
   );
   const root = document.querySelector('form[data-op="profile"]'),
@@ -102,9 +95,11 @@ export function editor(
       crop: { ...(u.coverCrop || fresh()) },
     },
   };
+  delete items[start==="cover"?"avatar":"cover"];
   const state = { items, busy: false };
   editors.set(root, state);
-  let mode = start,
+  const mode=start;
+  let
     drag;
   function move() {
     const { crop, src } = items[mode];
@@ -119,15 +114,10 @@ export function editor(
     img.src = it.src || "/assets/noel/img/n.svg";
     erase.disabled = !it.src && !it.id;
     find(".frame-tuning").hidden = !it.src;
-    for (const tab of root.querySelectorAll("[data-kind]"))
-      tab.setAttribute("aria-pressed", String(tab.dataset.kind === mode));
+
     move();
   }
-  for (const tab of root.querySelectorAll("[data-kind]"))
-    tab.onclick = () => {
-      mode = tab.dataset.kind;
-      render();
-    };
+
   find(".pick").onclick = () => file.click();
   erase.onclick = () => {
     items[mode] = { changed: true, remove: true, crop: fresh() };
@@ -153,6 +143,7 @@ export function editor(
       await test.decode();
       if (!root.isConnected) return;
       items[which] = { src, file: src, crop: fresh(), changed: true };
+      document.querySelector('form[data-op="profile"]').closest("dialog").querySelector("h2").textContent=which==="avatar"?"Căn ảnh đại diện":"Căn ảnh bìa";
 
       render();
     } catch (ex) {
@@ -168,8 +159,12 @@ export function editor(
     items[mode].changed = true;
     move();
   };
+  const fingers=new Map();
+  const span=()=>{const [a,b]=fingers.values();return b?Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY):0};
   panel.onpointerdown = (ev) => {
-    if (!items[mode].src || !img.naturalWidth || !ev.isPrimary) return;
+    if(!items[mode].src||!img.naturalWidth)return;
+    fingers.set(ev.pointerId,ev);panel.setPointerCapture(ev.pointerId);
+    if(!ev.isPrimary){drag=null;return;}
     const w = panel.clientWidth,
       h = panel.clientHeight,
       scale =
@@ -186,6 +181,10 @@ export function editor(
     panel.setPointerCapture(ev.pointerId);
   };
   panel.onpointermove = (ev) => {
+    if(fingers.has(ev.pointerId)){
+      const before=span();fingers.set(ev.pointerId,ev);
+      if(before){zoom.value=clamp(items[mode].crop.z*span()/before,1,4);zoom.oninput();return}
+    }
     if (!drag || ev.pointerId !== drag.id) return;
     const c = items[mode].crop;
     if (drag.dx > 1)
@@ -203,7 +202,8 @@ export function editor(
     items[mode].changed = true;
     move();
   };
-  panel.onlostpointercapture = () => {
+  panel.onlostpointercapture = ev => {
+    fingers.delete(ev.pointerId);
     drag = null;
   };
   panel.onkeydown = (ev) => {

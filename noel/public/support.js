@@ -1,3 +1,5 @@
+import {ask} from "./controls.js";
+import {adjust} from "./adjust.js";
 // Only authenticated API calls can read/send messages or retrieve attachments.
 export function createSupport({api, state, login, icon, e}) {
   const host = document.createElement("div");
@@ -93,6 +95,17 @@ export function createSupport({api, state, login, icon, e}) {
             try{const data=await api("chat-image",{asCustomer,channel,uid:target(),id:m.image});if(g!==generation)return; if(!/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.image))throw Error("Ảnh không hợp lệ.");const img=document.createElement("img");img.alt="Ảnh đính kèm";img.src=data.image;img.className="support-image";btn.replaceWith(img);}
             catch(err){btn.disabled=false;btn.removeAttribute("aria-busy");showError(err);}
           };
+          if(state()?.admin && isStaff() && m.role==="CUSTOMER"){
+            const del=document.createElement("button");
+            del.className="remove-chat";del.type="button";del.textContent="Xóa";
+            del.onclick=async()=>{
+              if(!await ask("Xóa tin nhắn này cho cả hai bên?")||g!==generation)return;
+              del.disabled=true;
+              try{await api("chat-delete",{uid:target(),channel,id:m.id});if(g===generation)await refresh(true)}
+              catch(error){del.disabled=false;showError(error)}
+            };
+            n.querySelector(".support-meta").append(del);
+          }
           return n;
         });
         if(nodes.length)list.replaceChildren(...nodes);else list.innerHTML='<div class="support-empty">Xin chào! Bạn cần hỗ trợ gì hôm nay?</div>';
@@ -119,7 +132,9 @@ export function createSupport({api, state, login, icon, e}) {
     const text=f.text.value.trim(),file=f.image.files[0];if(!text&&!file)return;
     busy=true;btn.disabled=true;btn.setAttribute("aria-busy","true");f.text.disabled=f.image.disabled=true;
     try {
-      const image=file?await compress(file):undefined;
+      const chosen=file?await adjust(file,"original"):null;
+      if(file&&(!chosen||!f.isConnected))return;
+      const image=chosen?await compress(chosen):undefined;
       if(g!==generation)return;
       draftKey??=crypto.randomUUID();
       await api("chat-send",{asCustomer,channel,uid:target(),key:draftKey,text,image});

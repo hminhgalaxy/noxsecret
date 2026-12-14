@@ -1,3 +1,4 @@
+import {adjust} from "./adjust.js";
 import {editLinks,contact} from "./contacts.js";
 
 import {recovery,leaveRecovery,checkLink,finishReset,retryLink,sent,passwordFields} from "./recovery.js";
@@ -78,7 +79,7 @@ const labels = {
   post: "Bài viết",
   removePost: "Xóa bài viết",
   content: "Nội dung",
-  upload: "Tải ảnh",
+  editPhoto:"Sửa ảnh", upload: "Tải ảnh",
 };
 const accountRoutes=["wallet","profile","orders","dev","payment","promos"];
 const authRoutes=["register","login","reset"];
@@ -161,7 +162,7 @@ function header() {
   $("header").innerHTML = `<div class="wrap bar">
   ${iconBtn("menu","Mở menu","menu","menu-trigger")}${brand()}
   <form class="search" data-op="search">${icon("search")}<input name="q" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản…" value="${e(query)}"></form>
-  <div class="top-actions">${s.settings.music?.length?iconBtn("player","Nhạc nền","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
+  <div class="top-actions">${s.admin||s.editor?iconBtn("dashboard","Quản trị nhanh","layout-grid","instant-panel"):""}${s.settings.music?.length?iconBtn("player","Nhạc nền","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
   ${me?`<a class="balance" href="#wallet">${icon("wallet")}${money(me.balance)}</a><button class="avatar" data-act="go:profile" aria-label="Trang cá nhân">${hub.avatar()}</button>`:s.loading&&restoring?'<i class="spinner" aria-label="Đang tải hồ sơ"></i>':btn("login","Đăng nhập","primary")}</div></div>`;
   $("footer").innerHTML=`<div class="wrap partnership"><small>© ${new Date().getFullYear()} Noxeras × Verox · Bảo lưu mọi quyền.</small></div>`;
 }
@@ -237,6 +238,15 @@ function news(limit) {
 function stockLine(p){
   return `<div class="stock-line${p.stock?"":" out"}"><span>${p.stock?"Còn hàng · "+p.stock:"Hết hàng"}</span><small>${p.sales||0} đơn</small></div>`;
 }
+function related(groups,root){
+  const index=new Map(groups.map(c=>[c.id,c])),seen=new Set();
+  function visit(key){
+    if(seen.has(key)||!index.has(key))return;
+    seen.add(key);
+    for(const child of index.get(key).links||[])visit(child);
+  }
+  visit(root);return seen;
+}
 function shelves(){
   const groups=cats();
   if(!groups.length)return "";
@@ -248,19 +258,24 @@ function shelves(){
     g.sales+=p.sales||0;
   }
   return '<div class="line heading"><h2>'+icon("layout-grid")+'Danh mục</h2><a href="#shop">Tất cả '+icon("chevron-right")+'</a></div><div class="shelf-grid">'+groups.map(c=>{
-    const g=totals.get(c.id);
-    return btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':'<i>'+icon("layers")+'</i>')+
-      '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf");
+    const g={units:0,sales:0};
+    for(const key of related(groups,c.id)){const part=totals.get(key);g.units+=part.units;g.sales+=part.sales}
+    return '<div class="shelf-wrap">'+btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':'<i>'+icon("layers")+'</i>')+
+      '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf")+photoTool(c,"category")+"</div>";
   }).join("")+'</div>';
 }
+function photoTool(row,kind){
+  return s.admin||s.editor&&row.mine?btn((kind==="category"?"catpic:":"itempic:")+row.id,'<span class="sr">Chỉnh ảnh</span>',"edit-shot","camera"):"";
+}
 function card(p) {
-  return `<article class="card"><a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}<div class="line price">${p.status === "sold" ? "Hết hàng" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
+  return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}<div class="line price">${p.status === "sold" ? "Hết hàng" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
+  const included=related(cats(),cat);
   let arr = products().filter(
     (p) =>
-      (home || !cat || p.cat === cat) &&
+      (home || !cat || (f.group?p.cat===cat:included.has(p.cat))) &&
       (home || !cat || !f.group || p.group===f.group) &&
       (!home || p.status === "sale") &&
       (!f.fav || likes.includes(p.id)) &&
@@ -299,6 +314,7 @@ function list() {
     ) +
     (home?"":`<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...cats()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>`) +
     (!home && selectedCat?`<div class="group-area"><div class="line"><strong>${e(selectedCat.name)}</strong>${selectedCat.seller?btn("member:"+selectedCat.seller.code,"Người tạo · "+e(selectedCat.seller.name),"","user"):""}</div>
+      ${selectedCat.links?.length?'<div class="chips">'+selectedCat.links.map(id=>cats().find(c=>c.id===id)).filter(Boolean).map(c=>btn("shelf:"+c.id,e(c.name),"linked-cat","layers")).join("")+'</div>':""}
       ${selectedCat.groups?.length?'<div class="chips">'+["",...selectedCat.groups].map((g,i)=>btn("group:"+i,e(g||"Tất cả"),(f.group||"")===g?"chosen":"")).join("")+'</div>':""}</div>`:"")+
     (!home && query ? btn("clear", e(query), "", "x") : "") +
     (rows.length
@@ -744,7 +760,26 @@ async function click(el) {
     case "publish":return announce(kit());
     case "studio":return studio(kit());
     case "edit-cover":return hub.edit("cover");
-    case "edit-profile": return hub.edit();
+    case "edit-avatar":return hub.edit("avatar");
+    case "edit-profile":return modal("Chỉnh sửa hồ sơ",form("rename",input("name","Tên hiển thị",me.name,"required maxlength=60"),"Lưu tên")+'<div class="stack profile-options">'+btn("edit-avatar","Ảnh đại diện","","camera")+btn("edit-cover","Ảnh bìa","","image")+btn("connections","Giới thiệu và liên kết","","user")+"</div>");
+    case "catpic":
+    case "itempic":{
+      const isCat=a==="catpic",row=isCat?s.categories.find(c=>c.id===v):p;
+      const previous=(isCat?row.image:row.images[0])||"";
+      modal("Chỉnh ảnh",'<div class="stack"><b>'+e(row.name)+'</b>'+(previous?'<img class="shot-preview" alt="" src="'+e(previous)+'">':"")+(previous.startsWith("/media/")?'<button id="reframe">Căn lại ảnh hiện tại</button>':"")+'<input type=file hidden id="replacement" accept="image/jpeg,image/gif,image/webp,image/png"><button class="primary" id="replace-shot">Chọn ảnh từ máy</button></div>');
+      const field=$("#replacement");
+      const save=async file=>{
+        const photo=await adjust(file);
+        if(!photo||!field.isConnected)return;
+        const {url}=await api.api("upload",photo);
+        if(field.isConnected)await change("editPhoto",{kind:isCat?"category":"item",id:v,image:url,previous});
+      };
+      $("#replace-shot").onclick=()=>field.click();
+      field.onchange=()=>{const file=field.files[0];field.value="";if(file)run(()=>save(file),$("#replace-shot"))};
+      const reframe=$("#reframe");
+      if(reframe)reframe.onclick=()=>run(async()=>save(await (await fetch(previous)).blob()),reframe);
+      return;
+    }
     case "notifications":return go("notifications");
     case "notice-toggle":{
       const flag=localStorage.getItem("nx:notices")==="off";
@@ -1099,8 +1134,9 @@ async function submit(f) {
       await change("profile",{name:me.name,social:{...b,private:b.private==="on"}});
       toast("Đã lưu hồ sơ liên hệ.");return;
     }
+    case "rename":await change("profile",{name:b.name});return toast("Đã lưu tên.");
     case "profile":
-      await change(op,{name:b.name,...profileChanges(f)});
+      await change(op,{name:me.name,...profileChanges(f)});
       toast("Đã lưu hồ sơ.");
       break;
     default:
@@ -1138,6 +1174,11 @@ document.addEventListener("contextmenu",ev=>{
   if(ev.target.closest("header,footer,.drawer,.logo,nav,.hero,.cover,.portrait,.chips,.tabs,button,summary,.card>a,.profile-cover"))ev.preventDefault();
 });
 document.addEventListener("pointerdown",ev=>{
+  if(ev.isPrimary&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!document.body.classList.contains("still")){
+    const ring=document.createElement("i");ring.className="touch-ring";
+    ring.style.left=ev.clientX+"px";ring.style.top=ev.clientY+"px";
+    (ev.target.closest("dialog")||document.body).append(ring);setTimeout(()=>ring.remove(),480);
+  }
   const control=ev.target.closest("button:not(:disabled),a[href],summary");
   if(control?.animate&&!document.body.classList.contains("still")){
     control.animate([{scale:"1"},{scale:".964",opacity:.83},{scale:"1"}],{duration:205,easing:"ease-out"});

@@ -89,6 +89,16 @@ async function handle(req, res) {
       check(track,"Bài hát không còn trong danh sách.",404);
       const file=await media(id);
       res.setHeader("Content-Type","audio/mpeg");
+      res.setHeader("Accept-Ranges","bytes");
+      const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||"");
+      if(range){
+        const from=Number(range[1]),to=Math.min(file.length-1,range[2]?Number(range[2]):file.length-1);
+        if(from>to){res.statusCode=416;res.setHeader("Content-Range","bytes */"+file.length);return res.end()}
+        res.statusCode=206;
+        res.setHeader("Content-Range","bytes "+from+"-"+to+"/"+file.length);
+        res.setHeader("Content-Length",to-from+1);
+        return res.end(file.subarray(from,to+1));
+      }
       res.setHeader("Content-Length",file.length);
       return res.end(file);
     }
@@ -323,7 +333,7 @@ async function handle(req, res) {
     const [,current] = await Promise.all([sessions.require(req, res, t), store.get()]);
     const user = authorize(current);
     check(user, "Vui lòng đăng nhập lại.", 401);
-    if (["chat-list","chat-read","chat-send","chat-image"].includes(op)) {
+    if (["chat-list","chat-read","chat-send","chat-image","chat-delete"].includes(op)) {
       limit(ctx.uid + ":" + op, op === "chat-send" ? 18 : 80);
       return json(await support(op,b,ctx,current));
     }

@@ -31,15 +31,19 @@ export function sky(g, w,phase="night") {
   );
   g.fillStyle = gradient;
   g.fillRect(0, 0, w, 400);
-  const x = w * 0.67;
+  const x = Math.max(39,w*(w<690?.22:.56));
   halo(g, x, 82, 180, "#a3e5ff77");
   halo(g, x, 82, 92, "#fbfbff6e");
   dot(g, x, 82, 34, phase==="night"?"#fff6e7":"#ffe48f");
-  if(phase==="night")dot(g,x+13,72,29,"#293459");
+  if(phase==="night"){
+    for(const [dx,dy,r] of [[-13,-10,7],[12,11,9],[-9,18,4],[14,-15,3]])
+      dot(g,x+dx,82+dy,r,"#ddbe8a44");
+  }
   for (let i = 0; i < w * (phase==="day"?0:phase==="night"?.22:.045); i++) {
     let sx = rand() * w,
       sy = rand() * 236,
       r = rand() * 1.6;
+    if(Math.hypot(sx-x,sy-82)<38)continue;
     dot(g, sx, sy, r, "#ffffffa6");
     if (i % 13 === 0) {
       halo(g, sx, sy, 10, "#ffefdc98");

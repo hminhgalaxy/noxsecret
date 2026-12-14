@@ -1,3 +1,4 @@
+import {adjust} from "./adjust.js";
 import {ask,enhance} from "./controls.js";
 let archivedOnly = false, oldLogs = false;
 let section = "deposits",
@@ -36,16 +37,20 @@ document.addEventListener("click", event => {
     preview(box, "", "Ảnh sẽ được gỡ khi lưu.");
   }
 });
-document.addEventListener("change", event => {
+document.addEventListener("change", async event => {
   const input = event.target, box = input.closest(".local-photo");
   if (!box || !input.files?.length) return;
-  const file = input.files[0];
+  let file = input.files[0];
   const status = box.querySelector("[role=status]");
   if (!file.size || file.size > 4000000 || !/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
     input.value = "";
     status.textContent = "Chọn ảnh JPG, PNG, WebP hoặc GIF tối đa 4 MB.";
     return;
   }
+  input.value="";
+  try{file=await adjust(file,box.dataset.photo==="banner"?"banner":"square")}
+  catch(err){status.textContent=err.message;return}
+  if(!file||!box.isConnected)return;
   const draft = {};
   drafts.set(box, draft);
   status.textContent = "Đang đọc ảnh…";
@@ -267,7 +272,7 @@ export function adminPage({
         .map((c) =>
           row(
             e(c.name),
-            e(c.id) + (c.hidden ? " · Ẩn" : "")+" · "+(c.groups?.length||0)+" mảng",
+            e(c.id) + (c.hidden ? " · Ẩn" : "")+" · "+((c.groups?.length||0)+(c.links?.length||0))+" mảng",
             s.admin && !demo ? btn("category:" + c.id, "Sửa") +
               btn("removeCategory:" + c.id, "Xóa") : "",
           ),
@@ -350,10 +355,10 @@ export function adminPage({
       break;
     }
   }
-  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${s.admin?btn("studio","Giao diện & nhạc","","volume-2")+btn("publish","Thông báo","","bell")+btn("go:promos","Mã giảm giá","","ticket"):""}${btn("dashboard","Bảng nhanh","","layout-dashboard")}${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("refresh", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
+  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${s.admin?btn("studio","Giao diện & nhạc","","volume-2")+btn("publish","Thông báo","","bell")+btn("go:promos","Mã giảm giá","","ticket"):""}${btn("dashboard","Bảng nhanh","","layout-dashboard")}${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("refresh", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs manage-bars">${Object.entries(
     tabs,
   )
-    .map(([k, t]) => btn("section:" + k, t, section === k ? "chosen" : ""))
+    .map(([k, t]) => btn("section:" + k, t, section === k ? "chosen" : "",({deposits:"wallet",orders:"shopping-bag",items:"package",categories:"layout-grid",soldByMe:"store",users:"users",posts:"pencil",content:"book-open",settings:"settings",audit:"history"})[k]))
     .join(
       "",
     )}</div><section class="panel stack">${tools}${out || empty()}</section>`;
@@ -366,7 +371,7 @@ function draw({ $, btn, e }) {
         `<img width="65" src="${e(x)}" alt="Ảnh ${i + 1}">`,
         i ? "Ảnh " + (i + 1) : "Ảnh bìa",
         (i ? btn("cover:" + i, "Làm bìa") + btn("up:" + i, "Lên") : "") +
-          btn("removePhoto:" + i, "Xóa"),
+          btn("cropGallery:"+i,"Căn ảnh")+btn("removePhoto:" + i, "Xóa"),
       ),
     )
     .join("");
@@ -391,6 +396,15 @@ export async function adminClick(a, v, el, k) {
   const user = s.users[+v],
     d = s.deposits.find((d) => d.id === v);
   switch (a) {
+    case "cropGallery":{
+      const src=images[+v];
+      if(!src?.startsWith("/media/"))return toast("Hãy chọn lại ảnh từ máy.");
+      const photo=await adjust(await (await fetch(src)).blob());
+      if(photo&&el.isConnected){
+        images[+v]=(await api.api("upload",photo)).url;draw(k);
+      }
+      return;
+    }
     case "manageRoles":
       if(s.admin) modal("Phân quyền Admin",rolePanel(form,input));
       return;
@@ -501,6 +515,7 @@ export async function adminClick(a, v, el, k) {
           ) +
             input("name", "Tên", c.name, "required maxlength=60") +
             `<label>Các mảng<textarea name="groups" rows="3" maxlength="1200" placeholder="Acc, Cày thuê, Trái ác quỷ, Gamepass">${e((c.groups||[]).join(", "))}</textarea></label><small>Ngăn cách bằng dấu phẩy hoặc xuống dòng.</small><button type="button" data-act="group-example">Thêm 4 mảng Blox Fruit</button>`+
+            (s.admin&&s.categories.some(t=>t.id!==v)?'<details class="linked"><summary>Thêm danh mục có sẵn vào mảng</summary>'+s.categories.filter(t=>t.id!==v).map(t=>'<label><input type="checkbox" name="links" value="'+e(t.id)+'" '+(c.links?.includes(t.id)?"checked":"")+'>'+e(t.name)+'</label>').join("")+'</details>':"")+
             photoField("image", "Ảnh danh mục", c.image, e) +
             `<label>Mô tả<textarea name="description" rows="3" maxlength="800">${e(c.description || "")}</textarea></label>` +
             input("rank", "Thứ tự", c.rank || 0, "type=number min=0") +
@@ -569,7 +584,9 @@ export async function adminClick(a, v, el, k) {
           for (const f of ev.target.files) {
             if (images.length >= 10 || f.size > 4000000)
               throw Error("Ảnh vượt giới hạn.");
-            const r = await api.api("upload", f);
+            const candidate=await adjust(f);
+            if(!candidate||!ev.target.isConnected)continue;
+            const r = await api.api("upload",candidate);
             if (!ev.target.isConnected) return;
             images.push(r.url);
             draw(k);
@@ -577,7 +594,7 @@ export async function adminClick(a, v, el, k) {
         } catch (ex) {
           toast(ex.message);
         } finally {
-          busy = false;
+          ev.target.value="";busy = false;
         }
       };
       return;
@@ -677,6 +694,7 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
   )
     return;
   if (op === "category") {
+    if(s.admin)b.links=new FormData(f).getAll("links");
     b.new = !f.elements.namedItem("id").readOnly;
     b.name=b.name.trim().replace(/(^|[^\p{L}\p{N}\p{M}])(\p{L})/gu,(_,gap,ch)=>gap+ch.toLocaleUpperCase("vi-VN"));
     if (!b.name || !/^[a-zA-Z0-9-]{1,40}$/.test(b.id)) throw Error("Kiểm tra tên và mã danh mục.");

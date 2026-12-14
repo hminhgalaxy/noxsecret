@@ -150,11 +150,11 @@ function view(s, context = {}, now = Date.now()) {
   const orderView=({uid:buyer,...o})=>({...o,seller:seller(s.orderCreators?.[o.id]),mine:!!uid&&s.orderCreators?.[o.id]===uid});
   let own = (a) => admin || a.uid === uid;
   return {
-    me,
+    me:me?{...me,name:titleCase(me.name||"Thành viên")}:me,
     admin,
     editor: !!context.editor,
     staff: roster(s),
-    posts: (s.posts || []).filter((p) => admin || !p.hidden),
+    posts: (s.posts || []).filter((p) => admin || !p.hidden).map(p=>({...p,title:titleCase(p.title||"")})),
     settings: {
       ...settings,
       ready: !!receiver,
@@ -162,9 +162,9 @@ function view(s, context = {}, now = Date.now()) {
     },
     categories: s.categories.filter(
       (c) => admin || !c.hidden,
-    ).map(c=>({...c,seller:seller(s.categoryCreators?.["@"+c.id])})),
+    ).map(c=>({...c,name:titleCase(c.name||c.id||"Danh mục"),links:(c.links||[]).filter(id=>s.categories.some(t=>t.id===id&&(admin||!t.hidden))),mine:!!uid&&s.categoryCreators?.["@"+c.id]===uid,seller:seller(s.categoryCreators?.["@"+c.id])})),
     items: s.items.filter(p => admin || publicItem(s,p) || (context.editor && sellerId(p)===uid)).map(p=>({
-      ...p, seller:seller(sellerId(p)),mine:!!uid && sellerId(p)===uid, stock:remaining(s,p), sales:counts.get(p.id)||0
+      ...p,name:titleCase(p.name||p.id||"Sản phẩm"), seller:seller(sellerId(p)),mine:!!uid && sellerId(p)===uid, stock:remaining(s,p), sales:counts.get(p.id)||0
     })),
     deposits: s.deposits
       .filter(own)
@@ -182,7 +182,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   const { uid, admin, seal, open } = ctx,
     user = s.users.find((a) => a.uid === uid);
   check(user, "Vui lòng đăng nhập.", 401);
-  const contentOps = ["item","category","import"];
+  const contentOps = ["item","category","import","editPhoto"];
   const dev = () =>
     check(
       admin || (ctx.editor && contentOps.includes(op)),
@@ -470,6 +470,16 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     case "block":
       target(id).blocked = b.blocked === true;
       break;
+    case "editPhoto": {
+      const cat=b.kind==="category";
+      check(cat||b.kind==="item");
+      const row=(cat?s.categories:s.items).find(t=>t.id===id);
+      check(row && (admin || (cat?s.categoryCreators:s.creators)?.["@"+id]===uid),"Bạn chỉ được chỉnh ảnh do mình đăng.",403);
+      const url=img(b.image);
+      check(url && (cat?row.image||"":row.images[0]||"")===b.previous,"Ảnh đã thay đổi. Hãy tải lại.",409);
+      if(cat)row.image=url;else row.images.splice(0,1,url);
+      break;
+    }
     case "category": {
       check(/^[a-zA-Z0-9-]{1,40}$/.test(id));
       let c = s.categories.find((a) => a.id === id);
@@ -478,8 +488,20 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const groups=b.groups===undefined?c?.groups||[]:[...new Set(str(b.groups,1200).split(/[,\n]/).map(titleCase).filter(Boolean))];
       check(groups.length<=20 && groups.every(x=>x.length<=48),"Tối đa 20 mảng, mỗi tên tối đa 48 ký tự.");
       check(!s.items.some(t=>t.cat===id && t.group && !groups.includes(t.group)),"Chuyển hàng sang mảng khác trước khi bỏ mảng này.");
+      const links=b.links??c?.links??[];
+      check(Array.isArray(links)&&links.length<=50&&(!links.length||admin),"Chỉ DEV được liên kết danh mục.",403);
+      const walk=(key,seen)=>{
+        check(key!==id,"Không thể liên kết danh mục thành vòng.");
+        if(seen.has(key))return;
+        seen.add(key);
+        const child=s.categories.find(t=>t.id===key);
+        check(child,"Danh mục không còn tồn tại.");
+        for(const sub of child.links||[])walk(sub,seen);
+      };
+      const visited=new Set();
+      links.forEach(k=>walk(k,visited));
       let val = {
-        groups,id,
+        links:[...new Set(links)],groups,id,
         name: titleCase(str(b.name, 60, true)),
         image: b.image === undefined ? (c?.image || "") : img(b.image),
         description: str(b.description, 800),
@@ -499,6 +521,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         !s.items.some((a) => a.cat === id),
         "Hãy chuyển hết sản phẩm trước.",
       );
+      for(const c of s.categories)if(c.links)c.links=c.links.filter(x=>x!==id);
       s.categories = s.categories.filter((c) => c.id !== id);
       break;
     case "item":
@@ -558,7 +581,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       if (!prev) id = unique("P", (x) => s.posts.some((y) => y.id === x));
       const data = {
         id,
-        title: str(b.title, 100, true),
+        title: titleCase(str(b.title, 100, true)),
         body: str(b.body, 3000, true),
         hidden: b.hidden === true,
         at: now,

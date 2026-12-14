@@ -43,6 +43,21 @@ function chat(box, request) {
       }).filter(t => t && users.has(t.uid)).sort((a,b) => b.updatedAt-a.updatedAt)};
     }
     const u = target(ctx,b,current), uid = u.uid, bucket=channelKey(uid,channel);
+    if(op==="chat-delete"){
+      check(ctx.admin && !b.asCustomer,"Chỉ DEV được xóa tin nhắn.",403);
+      for(let i=0;i<5;i++){
+        const {data,tag}=await read(uid,channel,true);
+        const m=data.messages.find(x=>x.id===b.id);
+        check(tag && m && m.sender===uid && m.role==="CUSTOMER","Không thể xóa tin này.",403);
+        data.messages=data.messages.filter(x=>x!==m);
+        data.updatedAt=data.messages.at(-1)?.at||0;
+        const path=threadPath(bucket);
+        if(!(await request(path,"PUT",box.seal(data,path),{"if-match":tag})).ok)continue;
+        if(m.image)await request(imagePath(bucket,m.image),"DELETE");
+        return {ok:true};
+      }
+      check(false,"Hãy thử lại.",409);
+    }
     if (op === "chat-read") {
       const {data} = await read(uid,channel);
       return {staff:roster(current),messages:data.messages.slice(-100).map(({sender,...m}) => ({...m, mine:sender===ctx.uid})), name:require("./core.cjs").publicProfile(current,u).name, updatedAt:data.updatedAt};

@@ -87,7 +87,7 @@ export function makeHub({
     ).length;
     return `<div class="my-page"><section class="identity-card">
       <div class="profile-cover" data-cover><button type="button" class="change-cover" data-act="edit-cover">${icon("camera")} Đổi ảnh bìa</button><img src="/assets/noel/img/n.svg" alt=""></div>
-      <div class="identity-info"><button class="photo-action" type="button" data-act="edit-profile" aria-label="Đổi ảnh đại diện">${avatar()}<b>${icon("camera")}</b></button>
+      <div class="identity-info"><button class="photo-action" type="button" data-act="edit-avatar" aria-label="Đổi ảnh đại diện">${avatar()}<b>${icon("camera")}</b></button>
       ${btn("edit-profile", "Chỉnh sửa", "", "pencil")}
       <h2>${e(u.name)} ${role(s)}</h2><p class="bio-text">${e(u.social?.bio)}</p>${btn("connections","Giới thiệu và liên kết","","pencil")}${btn("member:"+u.code,"Xem hồ sơ công khai","","eye")}<p>${e(u.email)}</p><small>ID: ${e(u.code)} · Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
       <div class="profile-stats"><button data-act="go:orders"><strong>${orders}</strong>Đơn đã mua</button><button data-act="tab:deposits"><strong>${s.deposits.filter((d) => d.uid === u.uid && d.status === "approved").length}</strong>Lần nạp</button></div></div>

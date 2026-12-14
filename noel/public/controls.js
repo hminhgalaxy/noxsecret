@@ -61,7 +61,7 @@ let dismiss;
 export function dismissChoices() {
   dismiss?.();
 }
-function sheet(title,onDismiss) {
+export function sheet(title,onDismiss) {
   dismissChoices();
   const panel = document.createElement("dialog");
   panel.className = "nx-sheet";

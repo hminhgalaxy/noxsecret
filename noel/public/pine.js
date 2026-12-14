@@ -55,7 +55,7 @@ export function create(host) {
     gift.updateMatrixWorld();
     gifts.push(gift);
   }
-  let phase="", nextMeteor=performance.now()+4000, start=-1, sx=0, sy=0;
+  let phase="", nextMeteor=performance.now()+4000, start=-1, meteorX=0, meteorY=0;
   function lighting(force=false){
     const h=new Date(Date.now()+7*3600000).getUTCHours();
     const current=h>=19||h<5?"night":h<7||h>=17?"dusk":"day";
@@ -65,9 +65,10 @@ export function create(host) {
   }
   const clock=setInterval(()=>lighting(),60000);
   function resize() {
+    if(!host.clientWidth||!host.clientHeight)return;
     const ratio = Math.min(devicePixelRatio || 1, 2);
     w = (host.clientWidth * 400) / Math.max(1, host.clientHeight);
-    x0 = w * (host.closest(".auth-page") ? 0.5 : w < 690 ? 0.79 : 0.763);
+    x0 = w * (host.closest(".auth-page") ? 0.5 : w < 690 ? Math.min(.76,Math.max(.5,1-98/w)) : 0.763);
     for (const c of [bg, canvas]) {
       c.width = host.clientWidth * ratio;
       c.height = host.clientHeight * ratio;
@@ -94,11 +95,11 @@ export function create(host) {
     if(phase!=="day" && t>0){
       if(t>=nextMeteor){
         start=t;nextMeteor=t+9500+Math.random()*15000;
-        sx=w*(.55+Math.random()*.4);sy=10+Math.random()*65;
+        meteorX=w*(.55+Math.random()*.4);meteorY=10+Math.random()*65;
       }
       const a=(t-start)/1150;
       if(start>=0 && a>=0 && a<1){
-        const x=sx-a*195,y=sy+a*92;
+        const x=meteorX-a*195,y=meteorY+a*92;
         g.save();g.globalAlpha=Math.sin(Math.PI*a);
         const tail=g.createLinearGradient(x,y,x+96,y-45);
         tail.addColorStop(0,"white");tail.addColorStop(1,"transparent");
@@ -111,7 +112,7 @@ export function create(host) {
     g.scale(1, 0.15);
     halo(g, 0, 0, 186, "#363067c9");
     g.restore();
-    tree.scale.setScalar(mobile ? 0.68 : 1);
+    tree.scale.setScalar(Math.min(mobile ? 0.68 : 1, w/290));
     tree.position.y = mobile ? 26 : 0;
     tree.rotation.y = 0.14 * Math.sin(t / 4400) + tilt * 0.62;
     tree.updateMatrixWorld();
@@ -123,10 +124,16 @@ export function create(host) {
     const bark=g.createLinearGradient(cx-16*size,0,cx+16*size,0);
     ["#452237","#b97044","#63302b"].forEach((c,i)=>bark.addColorStop(i/2,c));
     g.fillStyle=bark;g.fillRect(cx-16*size,topY,32*size,base-topY);
+    poly(g,[[cx-15*size,topY],[cx+15*size,topY],[cx+21*size,base],[cx-21*size,base]],bark);
+    for(let i=-2;i<=2;i++){
+      const x=cx+i*6*size;
+      poly(g,[[x,topY],[x+size,topY],[x+i*size,base-3*size]],"#4a211c66");
+    }
+    g.beginPath();g.ellipse(cx,base,26*size,4*size,0,0,tau);g.fillStyle="#eaf6ff";g.fill();
     for (let layer = 0; layer < 7; layer++) {
-      const y = -111 + layer * 33,
+      const y = -102 + layer * 31.5,
         r = 132 - 14.8 * layer,
-        h = layer === 6 ? 62 : 111;
+        h = layer === 6 ? 66 : 88;
       const palette = [
         "#0b414a",
         "#12545a",
@@ -145,8 +152,8 @@ export function create(host) {
         const top = at(0, y + h, 0),
           u = lower(i),
           v = lower(i + 1),
-          m = at(r * 0.88, y + h * 0.12, a),
-          n = at(r * 0.88, y + h * 0.12, b);
+          m = at(r * (i%2?.77:.89), y + (i%2?17:7), a),
+          n = at(r * (i%2?.89:.77), y + (i%2?7:17), b);
         let light =
           1.5 +
           Math.cos(a + tree.rotation.y - 0.45) * 1.3 +
@@ -155,12 +162,12 @@ export function create(host) {
         facets.push({
           d: u[2] + v[2],
           paint() {
-            const shade = palette[Math.min(5, Math.floor(light))];
+            const shade = palette[Math.min(5, Math.max(0,Math.floor(light)))];
             poly(g, [top.slice(0, 2), u.slice(0, 2), v.slice(0, 2)], shade);
             poly(
               g,
               [u.slice(0, 2), m.slice(0, 2), n.slice(0, 2), v.slice(0, 2)],
-              snow[Math.min(3, Math.floor(light * 0.8))],
+              snow[Math.min(3, Math.max(0,Math.floor(light * 0.8)))],
             );
           },
         });
