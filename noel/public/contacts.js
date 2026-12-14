@@ -1,3 +1,4 @@
+import {framing} from "./framing.js";
 export function editLinks(k){
   const u=k.s.me, props=u.social||{};
   k.modal("Giới thiệu và liên kết",k.form("connections",
@@ -15,13 +16,22 @@ export function contact(k,person,order,support){
   const links=[["Facebook","facebook","https://www.facebook.com/"],["TikTok","tiktok","https://www.tiktok.com/@"],["X","x","https://x.com/"]];
   const mine=person.code===s.me.code;
   modal(order?"Liên hệ người bán":"Hồ sơ công khai",`<div class="seller-contact stack">
-    <div class="seller-name"><i>${e(person.name.slice(0,1))}</i><div><b>${e(person.name)}</b><small>${person.channel==="dev"?"DEV":person.channel?"Admin":"Thành viên"}</small></div></div>
+    <div class="member-cover"><img alt="Ảnh bìa" src="/assets/noel/img/n.svg"></div>
+    <div class="seller-name"><i><img alt="Ảnh đại diện" src="/assets/noel/img/n.svg"></i><div><b>${e(person.name)}</b><small>${person.channel==="dev"?"DEV":person.channel?"Admin":"Thành viên"}</small></div></div>
     ${p.bio?'<p class="bio-text">'+e(p.bio)+'</p>':""}
     ${links.map(([title,field,base])=>p[field]?'<a class="social-row" target="_blank" rel="noopener noreferrer" href="'+base+encodeURIComponent(p[field])+'">'+title+' · @'+e(p[field])+icon("arrow-up-right")+'</a>':"").join("")}
     ${message?'<label>Tin nhắn soạn sẵn<textarea data-copyable readonly rows="4">'+e(message)+'</textarea></label>':""}
     ${!mine&&person.channel?'<button type="button" class="primary" id="web-message">'+icon("mail")+'Nhắn riêng trên web</button>':""}
     ${p.zalo?'<a class="zalo-link" rel="noopener noreferrer" target="_blank" href="https://zalo.me/'+encodeURIComponent(p.zalo)+'">Zalo · '+e(p.zalo)+icon("arrow-up-right")+'</a>':"<small>Chưa có số Zalo công khai.</small>"}
     ${p.zalo&&message?'<small role="status">Bấm Zalo để sao chép lời nhắn, sau đó dán và gửi.</small>':""}</div>`);
+  if(person.social)for(const cover of [true,false]){
+    const img=k.$(cover?".seller-contact .member-cover img":".seller-contact .seller-name img");
+    k.api.api("memberPhoto",{code:person.code,cover}).then(data=>{
+      if(!img?.isConnected||!data.image)return;
+      img.onload=()=>{img.classList.add("loaded");framing(img,data.crop)};
+      img.src="data:image/webp;base64,"+data.image;
+    }).catch(()=>{});
+  }
   const send=k.$("#web-message");
   if(send)send.onclick=()=>{close();support.direct(person.channel,message)};
   const zalo=k.$(".zalo-link");

@@ -85,7 +85,7 @@ export function editor(
     avatar: {
       src: u.portraitId
         ? document.querySelector("[data-portrait] img")?.src
-        : u.avatar,
+        : "",
       id: u.portraitId,
       crop: { ...(u.avatarCrop || fresh()) },
     },

@@ -361,6 +361,15 @@ async function handle(req, res) {
         return notices(s,u);
       }));
     }
+    if(op==="memberPhoto"){
+      limit(ctx.uid+":memberPhoto",60);
+      const member=current.users.find(u=>u.code===b.code);
+      if(!member||member.social?.private===true)return json({});
+      const cover=b.cover===true,portraitId=cover?member.coverId:member.portraitId;
+      if(!portraitId)return json({});
+      const data=await readPortrait({uid:member.uid,portraitId},secrets,request);
+      return json({image:data.image,crop:cover?member.coverCrop:member.avatarCrop});
+    }
     if(op==="member"){
       const member=current.users.find(u=>u.code===b.code);
       check(member && b.code,"Không tìm thấy thành viên.",404);

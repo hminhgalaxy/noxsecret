@@ -79,7 +79,7 @@ const labels = {
   post: "Bài viết",
   removePost: "Xóa bài viết",
   content: "Nội dung",
-  stock:"Chỉnh tồn kho",fulfillment:"Cập nhật đơn",editPhoto:"Sửa ảnh", upload: "Tải ảnh",
+  moveItem:"Di chuyển sản phẩm",stock:"Chỉnh tồn kho",fulfillment:"Cập nhật đơn",editPhoto:"Sửa ảnh", upload: "Tải ảnh",
 };
 const accountRoutes=["wallet","profile","orders","dev","payment","promos"];
 const authRoutes=["register","login","reset"];
@@ -218,13 +218,30 @@ function hero() {
   return `<section class="hero winter">${a.banner ? `<img src="${e(a.banner)}" alt="">` : '<div class="scene" aria-hidden="true"></div>'}<div class="hero-content"><div class="kicker">${icon("snowflake")} MÙA GIÁNG SINH ${demo ? '<span class="sample">DEMO</span>' : ""}</div><h1>${title}</h1><p>${desc}</p><div class="row">${btn("go:" + to, t, "primary", i)}${btn(slide ? "go:shop" : "go:wallet", slide ? "Cửa hàng" : "Nạp tiền", "glass", slide ? "store" : "wallet")}</div></div>
  <div class="dots">${slides.map((v, i) => btn("slide:" + i, `<span class="sr">Trang ${i + 1}</span>`, i === slide ? "on" : "")).join("")}</div></section>`;
 }
-const cats = () =>
-  s.categories.filter((c) => !c.hidden).sort((a, b) => a.rank - b.rank);
-const products = () =>
-  s.items.filter(
+function roots(){
+  const children=new Set(s.categories.flatMap(c=>c.links||[]));
+  return s.categories.filter(c=>!c.hidden&&!children.has(c.id)).sort((a,b)=>a.rank-b.rank);
+}
+function cats(){
+  const visible=new Set();
+  for(const root of roots())for(const id of related(s.categories.filter(c=>!c.hidden),root.id))visible.add(id);
+  return s.categories.filter(c=>visible.has(c.id));
+}
+function groupView(c,f){
+  const all=cats(),parent=all.find(t=>t.links?.includes(c.id));
+  const entries=(c.groups||[]).map((name,i)=>({name,image:c.groupImages?.[i],action:"group:"+(i+1),active:f.group===name}));
+  for(const key of c.links||[]){
+    const child=all.find(t=>t.id===key);
+    if(child)entries.push({name:child.name,image:child.image,action:"cat:"+child.id});
+  }
+  return '<section class="group-area"><div class="line">'+(parent?btn("cat:"+parent.id,e(parent.name),"","chevron-left"):"")+'<strong>'+e(c.name)+'</strong></div>'+
+    (entries.length?'<div class="branch-shelf">'+btn("group:0","Tất cả",!f.group?"chosen":"","layout-grid")+
+      entries.map(g=>btn(g.action,(g.image?'<img loading="lazy" alt="" src="'+e(g.image)+'">':icon("layers"))+'<span>'+e(g.name)+'</span>',g.active?"chosen":"")).join("")+'</div>':"")+'</section>';
+}
+const products = () => {const visible=new Set(cats().map(c=>c.id));return s.items.filter(
     (p) =>
-      ["sale", "sold"].includes(p.status) && cats().some((c) => c.id === p.cat),
-  );
+      ["sale", "sold"].includes(p.status) && visible.has(p.cat),
+  );};
 function symbol(p) {
   const n = ["Kitsune", "Dragon", "Shadow", "Leopard"].indexOf(p.fruit);
   return `<div class="sigil color${n}">${icon(["origami", "flame", "ghost", "cat"][n] || "gem")}</div>`;
@@ -236,6 +253,7 @@ function news(limit) {
     : `<section class="stack panel"><h2>${icon("sparkles")} Tin tức</h2>${posts.map((p) => `<details open><summary>${e(p.title)}</summary><small>${date(p.at)}</small><p>${e(p.body)}</p></details>`).join("") || empty("Chưa có bài viết.")}</section>`;
 }
 function stockLine(p){
+  if(!p.stock)return '<div class="stock-line out"><span>Hết hàng</span></div>';
   return `<div class="stock-line${p.stock?"":" out"}"><span>${p.stock?"Còn hàng · "+p.stock:"Hết hàng"}</span><small>${p.sales||0} đơn</small></div>`;
 }
 function related(groups,root){
@@ -248,9 +266,9 @@ function related(groups,root){
   visit(root);return seen;
 }
 function shelves(){
-  const groups=cats();
+  const groups=roots(),all=cats();
   if(!groups.length)return "";
-  const totals=new Map(groups.map(c=>[c.id,{units:0,sales:0}]));
+  const totals=new Map(all.map(c=>[c.id,{units:0,sales:0}]));
   for(const p of s.items){
     const g=totals.get(p.cat);
     if(!g || !["sale","sold"].includes(p.status))continue;
@@ -259,7 +277,7 @@ function shelves(){
   }
   return '<div class="line heading"><h2>'+icon("layout-grid")+'Danh mục</h2><a href="#shop">Tất cả '+icon("chevron-right")+'</a></div><div class="shelf-grid">'+groups.map(c=>{
     const g={units:0,sales:0};
-    for(const key of related(groups,c.id)){const part=totals.get(key);g.units+=part.units;g.sales+=part.sales}
+    for(const key of related(all,c.id)){const part=totals.get(key);g.units+=part.units;g.sales+=part.sales}
     return '<div class="shelf-wrap">'+btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':'<i>'+icon("layers")+'</i>')+
       '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf")+photoTool(c,"category")+"</div>";
   }).join("")+'</div>';
@@ -268,7 +286,7 @@ function photoTool(row,kind){
   return s.admin||s.editor&&row.mine?btn((kind==="category"?"catpic:":"itempic:")+row.id,'<span class="sr">Chỉnh ảnh</span>',"edit-shot","camera"):"";
 }
 function card(p) {
-  return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}<div class="line price">${!p.stock ? "Hết hàng" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
+  return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}${p.stock?'<div class="line price">'+money(p.price)+'<b>'+icon("shopping-cart")+'</b></div>':""}</div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
@@ -283,7 +301,7 @@ function list() {
       (!f.max || p.price <= +f.max) &&
       (!f.level || p.level >= +f.level) &&
       (!f.sea || p.sea == f.sea) &&
-      (!f.status || f.status === p.status) &&
+      (!f.status || f.status === (p.stock?p.status:"sold")) &&
       ["fruit", "race"].every(
         (k) => !f[k] || p[k].toLowerCase().includes(f[k].toLowerCase()),
       ) &&
@@ -312,10 +330,8 @@ function list() {
       home ? "flame" : "store",
       home,
     ) +
-    (home?"":`<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...cats()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>`) +
-    (!home && selectedCat?`<div class="group-area"><div class="line"><strong>${e(selectedCat.name)}</strong>${selectedCat.seller?btn("member:"+selectedCat.seller.code,"Người tạo · "+e(selectedCat.seller.name),"","user"):""}</div>
-      ${selectedCat.links?.length?'<div class="chips">'+selectedCat.links.map(id=>cats().find(c=>c.id===id)).filter(Boolean).map(c=>btn("shelf:"+c.id,e(c.name),"linked-cat","layers")).join("")+'</div>':""}
-      ${selectedCat.groups?.length?'<div class="chips">'+["",...selectedCat.groups].map((g,i)=>btn("group:"+i,e(g||"Tất cả"),(f.group||"")===g?"chosen":"")).join("")+'</div>':""}</div>`:"")+
+    (home?"":`<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...roots()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>`) +
+    (!home&&selectedCat?groupView(selectedCat,f):"")+
     (!home && query ? btn("clear", e(query), "", "x") : "") +
     (rows.length
       ? `<div class="grid">${rows.map(card).join("")}</div>`
@@ -353,7 +369,7 @@ function details(p) {
    .map(([k, v]) => `<span>${k} · <b>${e(v || "—")}</b></span>`)
    .join(
      "",
-   )}</div><p>${e(p.description)}</p><p>Bàn giao và bảo hành · ${e(p.warranty || "Chưa có thông tin.")}</p>${!p.stock || p.status!=="sale" ? "<b>Hết hàng</b>" : btn("buy:" + p.id, "Mua ngay", "primary", "shopping-cart")}</div></section>`;
+   )}</div><p>${e(p.description)}</p><p>Bàn giao và bảo hành · ${e(p.warranty || "Chưa có thông tin.")}</p>${!p.stock || p.status!=="sale" ? "" : btn("buy:" + p.id, "Mua ngay", "primary", "shopping-cart")}</div></section>`;
 }
 function wallet() {
   let active = s.deposits.filter(
@@ -902,7 +918,7 @@ async function click(el) {
               [
                 ["", "Tất cả"],
                 ["sale", "Đang bán"],
-                ["sold", "Đã bán"],
+                ["sold", "Hết hàng"],
               ],
               filters.status,
             ) +

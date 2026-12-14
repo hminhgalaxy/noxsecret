@@ -91,10 +91,22 @@ function profile(
   u.provider = provider;
   return u;
 }
-function publicItem(s, p) {
+function visibleIds(s){
+  const nested=new Set(s.categories.flatMap(c=>c.links||[]));
+  const index=new Map(s.categories.map(c=>[c.id,c])),visible=new Set();
+  function visit(id){
+    const c=index.get(id);
+    if(!c||c.hidden||visible.has(id))return;
+    visible.add(id);
+    for(const sub of c.links||[])visit(sub);
+  }
+  for(const c of s.categories)if(!nested.has(c.id))visit(c.id);
+  return visible;
+}
+function publicItem(s, p, visible=visibleIds(s)) {
   return (
     ["sale", "sold"].includes(p.status) &&
-    s.categories.some((c) => c.id === p.cat && !c.hidden)
+    visible.has(p.cat)
   );
 }
 const titleCase = text => text.trim().normalize("NFC").replace(/\s+/gu," ").replace(/[\p{L}\p{M}\d]+/gu,word=>{
@@ -145,6 +157,7 @@ function view(s, context = {}, now = Date.now()) {
   const { uid, admin = false } = context,
     me = s.users.find((a) => a.uid === uid);
   const { receiver, ...settings } = s.settings;
+  const visible=visibleIds(s);
   const counts = new Map();
   for (const o of s.orders)if(o.status==="paid")counts.set(o.item,(counts.get(o.item)||0)+1);
   const members=new Map(s.users.map(u=>[u.uid,u]));
@@ -164,9 +177,9 @@ function view(s, context = {}, now = Date.now()) {
       ...(admin ? { receiver } : {}),
     },
     categories: s.categories.filter(
-      (c) => admin || !c.hidden,
-    ).map(c=>({...c,name:titleCase(c.name||c.id||"Danh mục"),links:(c.links||[]).filter(id=>s.categories.some(t=>t.id===id&&(admin||!t.hidden))),mine:!!uid&&s.categoryCreators?.["@"+c.id]===uid,seller:seller(s.categoryCreators?.["@"+c.id])})),
-    items: s.items.filter(p => admin || publicItem(s,p) || (context.editor && sellerId(p)===uid)).map(p=>({
+      (c) => admin || visible.has(c.id),
+    ).map(c=>({...c,name:titleCase(c.name||c.id||"Danh mục"),links:(c.links||[]).filter(id=>admin||visible.has(id))})),
+    items: s.items.filter(p => admin || publicItem(s,p,visible) || (context.editor && sellerId(p)===uid)).map(p=>({
       ...Object.fromEntries(Object.entries(p).filter(([k])=>k!=="reserved")),
       ...(admin||context.editor&&sellerId(p)===uid?{capacity:physical(s,p)}:{}),
       name:titleCase(p.name||p.id||"Sản phẩm"), seller:seller(sellerId(p)),mine:!!uid && sellerId(p)===uid, stock:remaining(s,p), sales:counts.get(p.id)||0
@@ -269,7 +282,8 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     check(creating || old,"Không tìm thấy sản phẩm.",404);
     check(old?.status !== "sold" || old.batch, "Hàng đã bán không thể thay đổi.");
     const category=s.categories.find(c=>c.id===x.cat);
-    const section=str(x.group??old?.group,48);
+    const section=str(x.group??(old?.cat===x.cat?old.group:""),48);
+    if(old&&!admin)check(old.cat===x.cat&&(old.group||"")===section,"Chỉ DEV được chuyển hàng.",403);
     check(!section||category?.groups?.includes(section),"Mảng này không còn trong danh mục.");
     check(!category?.groups?.length || section || op==="import" || old,"Hãy chọn một mảng.");
     if(old && s.creators?.["@"+code]!==uid)check(!x.payload && !x.password && !x.username,"Chỉ người đăng được thêm nội dung ẩn.",403);
@@ -494,10 +508,18 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const cat=b.kind==="category";
       check(cat||b.kind==="item");
       const row=(cat?s.categories:s.items).find(t=>t.id===id);
-      check(row && (admin || (cat?s.categoryCreators:s.creators)?.["@"+id]===uid),"Bạn chỉ được chỉnh ảnh do mình đăng.",403);
+      check(row && (admin || (!cat && s.creators?.["@"+id]===uid)),"Bạn chỉ được chỉnh ảnh do mình đăng.",403);
       const url=img(b.image);
       check(url && (cat?row.image||"":row.images[0]||"")===b.previous,"Ảnh đã thay đổi. Hãy tải lại.",409);
-      if(cat)row.image=url;else row.images.splice(0,1,url);
+      if(cat){row.image=url;row.groupVersion=(row.groupVersion||0)+1;}else row.images.splice(0,1,url);
+      break;
+    }
+    case "moveItem": {
+      check(admin && p,"Chỉ DEV được chuyển hàng.",403);
+      const to=s.categories.find(c=>c.id===b.cat);
+      check(to && (!b.group||to.groups?.includes(b.group)),"Mảng không còn tồn tại.");
+      check(p.cat===b.from && (p.group||"")===b.previous,"Sản phẩm đã được di chuyển. Hãy tải lại.",409);
+      p.cat=to.id;p.group=b.group||"";
       break;
     }
     case "category": {
@@ -505,9 +527,24 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       let c = s.categories.find((a) => a.id === id);
       check(admin || !c,"Chỉ DEV được thay đổi danh mục đã đăng.",403);
       check(!s.categories.some(t=>t.id!==id&&t.id.toLowerCase()===id.toLowerCase()),"Mã danh mục đã tồn tại.");
-      const groups=b.groups===undefined?c?.groups||[]:[...new Set(str(b.groups,1200).split(/[,\n]/).map(titleCase).filter(Boolean))];
+      const entries=b.sections;
+      if(entries!==undefined)check(Array.isArray(entries)&&entries.length<=20,"Mỗi danh mục có tối đa 20 mảng.");
+      const groups=entries?entries.map(t=>titleCase(str(t.name,48,true))):b.groups===undefined?c?.groups||[]:[...new Set(str(b.groups,1200).split(/[,\n]/).map(titleCase).filter(Boolean))];
       check(groups.length<=20 && groups.every(x=>x.length<=48),"Tối đa 20 mảng, mỗi tên tối đa 48 ký tự.");
-      check(!s.items.some(t=>t.cat===id && t.group && !groups.includes(t.group)),"Chuyển hàng sang mảng khác trước khi bỏ mảng này.");
+      check(new Set(groups.map(x=>x.toLowerCase())).size===groups.length,"Tên các mảng phải khác nhau.");
+      const renames=new Map();
+      const groupImages=groups.map((g,i)=>{
+        const line=entries?.[i],prev=line?str(line.previous,48):g;
+        const before=c?.groups?.indexOf(prev)??-1;
+        if(line&&prev){
+          check(before>=0&&!renames.has(prev),"Mảng đã thay đổi, hãy tải lại.",409);
+          renames.set(prev,g);
+        }
+        return line?.image!==undefined?img(line.image):c?.groupImages?.[before]||"";
+      });
+      if(entries&&c)check(b.version===(c.groupVersion||0),"Danh mục vừa được cập nhật. Hãy tải lại.",409);
+      const affected=s.items.filter(t=>t.cat===id&&t.group);
+      if(!entries)check(affected.every(t=>groups.includes(t.group)),"Chuyển hàng trước khi xóa mảng.");
       const links=b.links??c?.links??[];
       check(Array.isArray(links)&&links.length<=50&&(!links.length||admin),"Chỉ DEV được liên kết danh mục.",403);
       const walk=(key,seen)=>{
@@ -521,7 +558,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const visited=new Set();
       links.forEach(k=>walk(k,visited));
       let val = {
-        links:[...new Set(links)],groups,id,
+        links:[...new Set(links)],groups,groupImages,id,
         name: titleCase(str(b.name, 60, true)),
         image: b.image === undefined ? (c?.image || "") : img(b.image),
         description: str(b.description, 800),
@@ -532,8 +569,22 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         check(Object.keys(val).every(k=>JSON.stringify(c[k])===JSON.stringify(val[k])),"Mã danh mục đã tồn tại. Chọn mã khác hoặc sửa danh mục cũ.",409);
         break;
       }
+      if(c&&entries)for(const t of affected)t.group=renames.get(t.group)||"";
+      val.groupVersion=(c?.groupVersion||0)+1;
       if (c) Object.assign(c, val);
-      else {s.categories.push(val);(s.categoryCreators??={})["@"+id]=uid;}
+      else s.categories.push(val);
+      break;
+    }
+    case "removeBranch":{
+      const child=s.categories.find(t=>t.id===id);
+      const parents=s.categories.filter(t=>t.links?.includes(id));
+      check(child&&parents.length===1&&parents[0].id===b.parent,"Hãy tách các liên kết khác trước khi xóa.",409);
+      check(!child.links?.length,"Tách các mảng con trước khi xóa.",409);
+      const parent=parents[0];
+      for(const t of s.items)if(t.cat===id){t.cat=parent.id;t.group=""}
+      parent.links=parent.links.filter(k=>k!==id);
+      parent.groupVersion=(parent.groupVersion||0)+1;
+      s.categories=s.categories.filter(t=>t.id!==id);
       break;
     }
     case "removeCategory":
@@ -548,9 +599,9 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       id=saveItem(b, b.new === true);
       break;
     case "removeItem":
-      check(p && p.status !== "sold");
+      check(p,"Sản phẩm không còn tồn tại.");
       s.items = s.items.filter((v) => v !== p);
-      delete s.vault["@" + id];
+      if(!s.orders.some(order=>order.item===id&&!s.deliveries?.[order.id]))delete s.vault["@" + id];
       if(s.extraStock)delete s.extraStock["@"+id];
       break;
     case "import":
@@ -566,7 +617,12 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     case "archive": {
       check(ctx.owner && admin,"Chỉ DEV được dọn lịch sử.",403);
       const archive = s.archive ??= {};
-      if (b.scope === "audit") {
+      if(b.scope==="order"){
+        check(o,"Không tìm thấy đơn.");
+        const bin=new Set(archive.orders||[]);
+        if(b.restore===true)bin.delete(id);else bin.add(id);
+        archive.orders=[...bin];
+      }else if (b.scope === "audit") {
         archive.auditBefore = b.restore === true ? 0 : now;
         id = b.restore === true ? "Khôi phục nhật ký" : "Dọn nhật ký";
       } else {

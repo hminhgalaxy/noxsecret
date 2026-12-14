@@ -1379,3 +1379,20 @@ dialog.photo-lab .sheet-buttons button{flex:auto;padding:9px;font-size:14px}
  header .bar:has(.instant-panel) .logo{max-width:29vw}
  .manage-bars.chips.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.branch-editor{margin-top:12px;background:#fafafa;border:1px solid #e6e6e8;border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0}
+.branch-editor .local-photo{background:#fff;padding:10px}
+.branch-editor .local-photo img{aspect-ratio:1;object-fit:contain;width:100%;height:auto}
+.branch-editor .remove-group{color:#a22835;font-size:12px;min-height:34px;padding:6px 10px}
+.branch-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:12px}
+.branch-shelf button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;white-space:normal;font-size:13px;padding:10px;gap:8px;border:1px solid #e3e4e7;border-radius:15px;background:white;overflow-wrap:anywhere}
+.branch-shelf button.chosen{color:white;background:#181818;border-color:#181818}
+.branch-shelf button img{width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px;background:#f6f6f6}
+.branch-shelf button svg{width:25px;height:25px}
+@media(max-width:490px){.branch-shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.branch-shelf button{font-size:12px;padding:8px 5px}}
+.seller-contact .member-cover{aspect-ratio:16/5;border-radius:16px;background:#0b0b0b;display:grid;place-items:center;overflow:hidden;min-width:0}
+.seller-contact .member-cover img{height:100%;width:100%;min-height:0;object-fit:contain;padding:5%;display:block}
+.seller-contact .member-cover img.loaded{padding:0;object-fit:cover}
+.seller-contact .seller-name i{overflow:hidden;width:66px;height:66px;border:3px solid white;box-shadow:0 1px 6px #1112;margin-top:-26px;position:relative}
+.seller-contact .seller-name img{width:100%;height:100%;object-fit:cover;min-height:0}
+.seller-contact .member-cover,.seller-contact .seller-name i{grid-template: minmax(0,1fr)/minmax(0,1fr)}

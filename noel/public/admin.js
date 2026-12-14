@@ -1,6 +1,48 @@
 import {adjust} from "./adjust.js";
 import {ask,enhance} from "./controls.js";
-let categoryFilter="";
+let binOrders=false,categoryFilter="";
+const parentOf=(s,id)=>s.categories.find(t=>t.links?.includes(id));
+function pathRoot(s,c){
+  const seen=new Set();
+  while(parentOf(s,c.id)&&!seen.has(c.id)){seen.add(c.id);c=parentOf(s,c.id)}
+  return c.id;
+}
+function pathName(s,c){
+  const labels=[c.name],seen=new Set([c.id]);
+  for(let p=parentOf(s,c.id);p&&!seen.has(p.id);p=parentOf(s,p.id)){
+    labels.unshift(p.name);seen.add(p.id);
+  }
+  return labels.join(" › ");
+}
+function destination(s,p,select){
+  const options=s.categories.flatMap(c=>{
+    const path=pathName(s,c);
+    return ["",...(c.groups||[])].filter(g=>g||!c.groups?.length||c.id===p.cat&&p.id&&!p.group).map(g=>[JSON.stringify([c.id,g]),g?path+" › "+g:path]);
+  });
+  if(!s.admin&&p.id)return '<input name="destination" type="hidden" value="'+encodeURIComponent(JSON.stringify([p.cat,p.group||""]))+'"><small>Vị trí do DEV quản lý</small>';
+  return select("destination","Danh mục và mảng",options,JSON.stringify([p.cat,p.group||""]));
+}
+function branches(c,e,toast){
+  const root=document.querySelector("#branches");
+  let seq=0;
+  function number(){
+    [...root.children].forEach((node,i)=>node.querySelector("b").textContent="Mảng "+(i+1));
+  }
+  function add(name="",image=""){
+    if(root.children.length>=20)return toast("Tối đa 20 mảng.");
+    const block=document.createElement("div");
+    block.className="branch-editor";block.dataset.previous=name;
+    block.innerHTML='<div class="line"><b></b><button type="button" class="remove-group">Xóa mảng</button></div><label>Tên mảng<input required maxlength="48" value="'+e(name)+'" placeholder="Nhập tên mảng"></label>'+photoField("branch"+(++seq),"Ảnh mảng",image,e);
+    block.querySelector("button").onclick=async()=>{
+      if(name&&!await ask("Xóa mảng "+name+" khi lưu? Hàng trong mảng sẽ được giữ ở danh mục chính."))return;
+      block.remove();number();
+    };
+    root.append(block);number();
+    if(!name)block.querySelector("input").focus();
+  }
+  (c.groups||[]).forEach((name,i)=>add(name,c.groupImages?.[i]));
+  document.querySelector("#new-branch").onclick=()=>add();
+}
 let archivedOnly = false, oldLogs = false;
 let section = "deposits",
   filter = "",
@@ -166,8 +208,11 @@ export function adminPage({
     tools = "";
   const itemCats=new Map(s.items.map(p=>[p.id,p.cat]));
   if(!s.categories.some(c=>c.id===categoryFilter))categoryFilter="";
-  const matches=o=>!categoryFilter||(o.category||itemCats.get(o.item))===categoryFilter;
-  const byCategory='<div class="chips">'+[{id:"",name:"Tất cả"},...s.categories].map(c=>btn("scopeCat:"+c.id,e(c.name),categoryFilter===c.id?"chosen":"")).join("")+'</div>';
+  const scope=new Set();
+  function include(id){if(scope.has(id))return;scope.add(id);for(const x of s.categories.find(c=>c.id===id)?.links||[])include(x)}
+  include(categoryFilter);
+  const matches=o=>!categoryFilter||scope.has(o.category||itemCats.get(o.item));
+  const byCategory='<div class="chips">'+[{id:"",name:"Tất cả"},...s.categories].map(c=>btn("scopeCat:"+c.id,e(c.id?pathName(s,c):c.name),categoryFilter===c.id?"chosen":"")).join("")+'</div>';
   const progress=o=>btn("fulfillment:"+o.id,e(o.progress||"Cập nhật đơn"),"","pencil");
   switch (section) {
     case "deposits": {
@@ -241,7 +286,7 @@ export function adminPage({
                   ? "Truy cập lúc " + date(u.lastSeen)
                   : "Chưa có hoạt động"),
             (u.uid===s.me.uid ? "" : btn("memberRole:"+i,u.editor?"Thu hồi Admin":"Cấp Admin","","shield-check")) +
-            btn("adjust:" + i, "Điều chỉnh ví") +
+            btn("member:"+u.code,"Hồ sơ")+btn("adjust:" + i, "Điều chỉnh ví") +
               btn("block:" + i, u.blocked ? "Mở mua" : "Khóa mua"),
           ),
         )
@@ -251,7 +296,9 @@ export function adminPage({
       tools=byCategory;out=(s.soldByMe||[]).filter(matches).map(o=>row(e(o.name)+" · "+money(o.price),e(o.id)+" · "+e(o.sku)+" · "+date(o.at)+" · "+status[o.status],o.status==="paid"?progress(o)+btn("delivery:"+o.id,"Xem nội dung"):"")).join("");
       break;
     case "orders":
-      tools=byCategory;out = s.orders.filter(matches)
+      const removedOrders=new Set(s.archive?.orders||[]);
+      tools=byCategory+btn("binOrders",binOrders?"Quay lại đơn hàng":"Thùng rác ("+removedOrders.size+")","","trash-2");
+      out = s.orders.filter(o=>matches(o)&&removedOrders.has(o.id)===binOrders)
         .map((o) =>
           row(
             e(o.name) + " · " + money(o.price),
@@ -264,24 +311,25 @@ export function adminPage({
               status[o.status] +
               " " +
               e(o.reason),
-            o.status === "paid"
+            btn("trashOrder:"+o.id,binOrders?"Khôi phục":"Xóa")+
+            (!binOrders&&o.status === "paid"
               ? progress(o)+(o.mine || o.uid===s.me.uid ? btn("delivery:" + o.id, "Bàn giao"):"") +
                   btn("refund:" + o.id, "Hoàn tiền")
-              : "",
+              : ""),
           ),
         )
         .join("");
       break;
     case "categories":
       tools = btn("category", "Thêm danh mục", "primary", "plus");
-      out = s.categories
+      out = s.categories.filter(c=>!parentOf(s,c.id))
         .map((c) =>
           row(
             e(c.name),
             e(c.id) + (c.hidden ? " · Ẩn" : "")+" · "+((c.groups?.length||0)+(c.links?.length||0))+" mảng",
             btn("manageCat:"+c.id,"Sản phẩm")+btn("catOrders:"+c.id,"Đơn hàng")+(s.admin && !demo ? btn("category:" + c.id, "Sửa") +
               btn("removeCategory:" + c.id, "Xóa") : ""),
-          ),
+          )+s.categories.filter(t=>parentOf(s,t.id)&&pathRoot(s,t)===c.id).map(t=>row("↳ "+e(pathName(s,t)),"Mảng",btn("manageCat:"+t.id,"Sản phẩm")+(s.admin?btn("category:"+t.id,"Sửa mảng")+btn("removeBranch:"+t.id,"Xóa mảng"):""))).join(""),
         )
         .join("");
       break;
@@ -289,15 +337,16 @@ export function adminPage({
       tools = demo
         ? "<small>Kho mẫu chỉ để xem. Dùng bản máy chủ để nhập và quản lý thông tin bàn giao.</small>"
         : `<div class="row">${btn("item", "Thêm acc", "primary", "plus")}${btn("goods","Thêm dịch vụ số")}${btn("csv", "Nhập CSV")}<a href="/assets/noel/template.csv" download>Tải mẫu CSV</a></div>`;
-      tools+=byCategory;out = s.items.filter(p=>!categoryFilter||p.cat===categoryFilter)
+      tools+=byCategory;out = s.items.filter(p=>!categoryFilter||scope.has(p.cat))
         .map((p) =>
           row(
             e(p.name) + " · " + money(p.price),
-            p.id + (p.group?" · "+e(p.group):"")+" · " + status[p.status] + " · " + (p.stock ? "Còn "+p.stock : "Hết hàng") + " · "+p.sales+" đơn",
+            p.id + (p.group?" · "+e(p.group):"")+" · " + (p.stock ? status[p.status]+" · Còn "+p.stock : "Hết hàng") + " · "+p.sales+" đơn",
+            (s.admin?btn("moveItem:"+p.id,"Di chuyển"):"")+
             ((s.admin||p.mine)&&p.capacity?btn("stock:"+p.id,"Tồn kho","","package"):"")+
             (p.mine&&p.capacity?btn("inventory:"+p.id,"Kho riêng","","lock-keyhole"):"")+
             (!(s.admin||p.mine) || (p.status==="sold"&&!p.batch) || demo ? "" :
-              btn("item:"+p.id,p.mine?"Sửa / Nhập kho":"Sửa thông tin")+(!s.admin||p.status==="sold"?"":btn("removeItem:"+p.id,"Xóa"))),
+              btn("item:"+p.id,p.mine?"Sửa / Nhập kho":"Sửa thông tin"))+(!s.admin||demo?"":btn("removeItem:"+p.id,"Xóa")),
           ),
         )
         .join("");
@@ -523,34 +572,57 @@ export async function adminClick(a, v, el, k) {
       );
       return;
     }
-    case "group-example":{
-      const field=$('dialog [name=groups]');
-      if(field)field.value=[...new Set([...field.value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean),"Acc","Cày Thuê","Trái Ác Quỷ","Gamepass"])].join(", ");
+    case "removeBranch":{
+      const parent=parentOf(s,v);
+      if(!s.admin||!parent)return;
+      if(await ask("Xóa mảng này và chuyển các sản phẩm về "+parent.name+"?")){
+        await change("removeBranch",{id:v,parent:parent.id});
+        toast("Đã xóa mảng và giữ lại sản phẩm.");
+      }
+      return;
+    }
+    case "moveItem":{
+      const p=s.items.find(t=>t.id===v);
+      if(!s.admin||!p)return;
+      modal("Di chuyển sản phẩm",form("moveItem",hidden(v,e)+"<b>"+e(p.name)+"</b>"+destination(s,p,select)+
+        '<small>Giữ nguyên người bán, mã hàng, giá và kho riêng.</small>',"Di chuyển"));
+      return;
+    }
+    case "binOrders":binOrders=!binOrders;render();return;
+    case "trashOrder":{
+      if(!s.admin)return;
+      const restore=binOrders;
+      if(await ask(restore?"Khôi phục đơn "+v+"?":"Chuyển đơn "+v+" vào thùng rác? Khách vẫn có thể xem nội dung đã mua.")){
+        await change("archive",{scope:"order",id:v,restore});
+        toast(restore?"Đã khôi phục đơn.":"Đã chuyển vào thùng rác.");
+      }
       return;
     }
     case "category": {
       if(v && !s.admin)return;
       let c = s.categories.find((c) => c.id === v) || {};
       modal(
-        "Danh mục",
+        parentOf(s,v)?"Chỉnh sửa mảng":"Danh mục",
         form(
           a,
           input(
             "id",
-            "Mã danh mục (chữ, số, dấu -)",
+            parentOf(s,v)?"Mã mảng":"Mã danh mục (chữ, số, dấu -)",
             v,
             v ? "readonly" : 'required maxlength=40 autocapitalize=none spellcheck=false pattern="[a-zA-Z0-9\\-]+"',
           ) +
             input("name", "Tên", c.name, "required maxlength=60") +
-            `<label>Các mảng<textarea name="groups" rows="3" maxlength="1200" placeholder="Acc, Cày thuê, Trái ác quỷ, Gamepass">${e((c.groups||[]).join(", "))}</textarea></label><small>Ngăn cách bằng dấu phẩy hoặc xuống dòng.</small><button type="button" data-act="group-example">Thêm 4 mảng Blox Fruit</button>`+
-            (s.admin&&s.categories.some(t=>t.id!==v)?'<details class="linked"><summary>Thêm danh mục có sẵn vào mảng</summary>'+s.categories.filter(t=>t.id!==v).map(t=>'<label><input type="checkbox" name="links" value="'+e(t.id)+'" '+(c.links?.includes(t.id)?"checked":"")+'>'+e(t.name)+'</label>').join("")+'</details>':"")+
-            photoField("image", "Ảnh danh mục", c.image, e) +
+            '<section class="branch-list"><div class="line"><b>Các mảng</b><button type="button" id="new-branch">+ Thêm mảng</button></div><div id="branches"></div></section>'+
+            (s.admin&&s.categories.some(t=>t.id!==v)?'<details class="linked"><summary>Đưa danh mục có sẵn vào mảng</summary><small>Mục được chọn chỉ hiện bên trong danh mục này. Bỏ chọn để tách ra thành danh mục riêng.</small>'+s.categories.filter(t=>t.id!==v&&(c.links?.includes(t.id)||!parentOf(s,t.id))).map(t=>'<label><input type="checkbox" name="links" value="'+e(t.id)+'" '+(c.links?.includes(t.id)?"checked":"")+'>'+e(t.name)+'</label>').join("")+'</details>':"")+
+            photoField("image",parentOf(s,v)?"Ảnh mảng":"Ảnh danh mục",c.image,e) +
             `<label>Mô tả<textarea name="description" rows="3" maxlength="800">${e(c.description || "")}</textarea></label>` +
             input("rank", "Thứ tự", c.rank || 0, "type=number min=0") +
             tick("hidden", "Ẩn", c.hidden),
-          "Lưu danh mục",
+          parentOf(s,v)?"Lưu mảng":"Lưu danh mục",
         ),
       );
+      branches(c,e,toast);
+      $("#branches").dataset.version=c.groupVersion||0;
       return;
     }
     case "goods":
@@ -560,12 +632,8 @@ export async function adminClick(a, v, el, k) {
       const digital=a==="goods"||!!p.digital;
       if(!s.categories.length){toast("Tạo danh mục trước khi đăng sản phẩm.");return;}
       images = [...(p.images || [])];
-      const groupsFor=(cat,active="")=>{
-        const options=s.categories.find(c=>c.id===cat)?.groups||[];
-        return options.length?select("group","Mảng",options.map(x=>[x,x]),active):"";
-      };
       const canAdd=!v||p.mine;
-      const place=p.cat||s.categories[0].id;
+      const place=p.cat||categoryFilter||s.categories[0].id;
       const secret=canAdd?`<label>Nội dung ẩn<textarea name="payload" autocomplete="off" spellcheck="false" maxlength="64000" rows="3" placeholder="Chỉ người tạo và người mua phần này xem được"></textarea></label>
         <details class="more-sale"><summary>Nhập nhiều phần hoặc tệp TXT</summary><small>Mỗi phần dành cho một người mua. Ngăn cách bằng một dòng chỉ có --- hoặc chọn mỗi tệp cho một phần. Tối đa 100 phần/lần.</small><input type="file" multiple accept=".txt,text/plain" id="stock-files"></details>`:"";
       modal(v?"Chỉnh sửa sản phẩm":digital?"Đăng dịch vụ số":"Đăng tài khoản",
@@ -574,7 +642,7 @@ export async function adminClick(a, v, el, k) {
         ${input("name","Tiêu đề",p.name,'required maxlength=110 placeholder="Ví dụ: Acc Mochi V2"')}
         <label>Nội dung<textarea name="description" rows="3" maxlength="3000" placeholder="Mô tả công khai">${e(p.description||"")}</textarea></label>
         ${secret}
-        <div class="pair">${select("cat","Danh mục",s.categories.map(c=>[c.id,c.name]),place)}<div id="sale-group">${groupsFor(place,p.group)}</div></div>
+        ${destination(s,{...p,cat:place},select)}
         <div class="pair">${input("price","Giá (đ)",p.price,"type=number min=1 required inputmode=numeric")}${select("status","Trạng thái",[["sale","Đang bán"],["hidden","Ẩn"]],p.status==="hidden"?"hidden":"sale")}</div>
         <label>Ảnh sản phẩm<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
         <div id="gallery" class="stack"></div>
@@ -583,12 +651,6 @@ export async function adminClick(a, v, el, k) {
         ${input("warranty","Hướng dẫn và bảo hành",p.warranty)}
         ${digital?"":'<div class="pair">'+Object.entries({level:"Cấp độ",sea:"Vùng biển",race:"Tộc",fruit:"Trái",gear:"Vật phẩm",mastery:"Thông thạo",beli:"Beli",fragments:"Mảnh"}).map(([key,title])=>input(key,title,p[key],["level","sea"].includes(key)?"type=number min=1":"")).join("")+'</div>'}
         </details></div>`,v?"Lưu thay đổi":"Đăng bán"),true);
-      const picker=$('dialog [name=cat]');
-      picker.onchange=()=>{
-        const group=$("#sale-group");
-        group.innerHTML=groupsFor(picker.value);
-        enhance(group);
-      };
       draw(k);
       if(canAdd) $("#stock-files").onchange=async ev=>{
         const picker=ev.target,field=picker.form.elements.namedItem("payload");
@@ -709,6 +771,14 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
     if(!await ask((b.grant?"Cấp quyền Admin cho ":"Thu hồi quyền Admin của ")+b.email.trim()+"?"))return;
   }
   if (op === "block") b.blocked = b.toggle === "true";
+  if(op==="moveItem"||op==="item"){
+    [b.cat,b.group]=JSON.parse(b.destination.startsWith("%")?decodeURIComponent(b.destination):b.destination);
+    delete b.destination;
+    if(op==="moveItem"){
+      const row=s.items.find(t=>t.id===b.id);
+      b.from=row.cat;b.previous=row.group||"";
+    }
+  }
   if (op === "item") {
     b.digital=b.digital==="yes";b.images = images;
     b.new = !b.id;
@@ -736,6 +806,14 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
       submit.textContent = "Đang chuẩn bị…";
       if (!await savePhotos(f,b,api) || !f.isConnected) return;
       submit.textContent = "Đang lưu…";
+      if(op==="category"){
+        b.version=Number(f.querySelector("#branches").dataset.version);
+        b.sections=[...f.querySelectorAll(".branch-editor")].map(node=>{
+          const key=node.querySelector(".local-photo").dataset.photo;
+          const image=b[key];delete b[key];
+          return {previous:node.dataset.previous,name:node.querySelector("input").value.trim(),image};
+        });
+      }
       await change(op,b);
     } catch (error) {
       if (op!=="category" || !error.uncertain || !f.isConnected) throw error;

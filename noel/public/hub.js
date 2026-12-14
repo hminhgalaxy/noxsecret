@@ -38,14 +38,14 @@ export function makeHub({
         ? portraitKey === u.portraitId
           ? portraitCache
           : ""
-        : u.avatar;
+        : "";
     return (
       '<span class="portrait" data-portrait>' +
       (src
         ? '<img referrerpolicy="no-referrer" src="' + e(src) + '" alt="">'
         : u.portraitId && !portraitCache
           ? '<i class="spinner"></i>'
-          : e(u.name.slice(0, 1).toUpperCase())) +
+          : '<img src="/assets/noel/img/n.svg" alt="N">') +
       "</span>"
     );
   }
