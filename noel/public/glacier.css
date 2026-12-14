@@ -326,42 +326,6 @@ footer .wrap.partnership {
   border-color: #dce5ef;
   box-shadow: 0 6px 21px #15366806;
 }
-body:not(.still)
-  :is(
-    .hero,
-    .card,
-    .panel,
-    .stock-empty,
-    .account-group,
-    .identity-card
-  )::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-  top: -1px;
-  left: 2%;
-  width: 96%;
-  height: 15px;
-  background:
-    radial-gradient(ellipse 31px 10px at 6% 0, #fff 96%, transparent 100%),
-    radial-gradient(ellipse 23px 8px at 16% 0, #fff 95%, transparent 100%),
-    radial-gradient(ellipse 25px 8px at 48% 0, #fff 94%, transparent 100%),
-    radial-gradient(ellipse 47px 12px at 81% 0, #fff 96%, transparent 100%),
-    radial-gradient(ellipse 20px 7px at 94% 0, #fff 95%, transparent 100%),
-    radial-gradient(ellipse 51% 5px at 50% 0, #fff 96%, transparent 100%);
-  background-size: 254px 15px;
-  background-repeat: repeat-x;
-  filter: drop-shadow(0 2px 1px #98badd61);
-  transform-origin: top;
-  animation: drift-in 0.85s ease-out both;
-}
-body:not(.still) .hero::after {
-  left: 0;
-  width: 100%;
-  height: 21px;
-  background-size: 309px 21px;
-}
 @keyframes drift-in {
   from {
     opacity: 0;
@@ -802,56 +766,6 @@ footer .partnership small {
 footer .wrap.partnership {
   padding: 25px 60px 36px;
 }
-body:not(.still)
-  :is(
-    .hero,
-    .card,
-    .panel,
-    .stock-empty,
-    .account-group,
-    .identity-card
-  )::after {
-  top: -2px;
-  left: 0;
-  width: 100%;
-  height: 21px;
-  transform-origin: top;
-  pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    #fff 3%,
-    #f9fdff 25%,
-    #e1f0fc 51%,
-    #aecce8 80%,
-    #88aacb
-  );
-  mask:
-    radial-gradient(ellipse 44px 14px at 12% 0, #000 97%, transparent),
-    radial-gradient(ellipse 32px 10px at 30% 0, #000 96%, transparent),
-    radial-gradient(ellipse 54px 16px at 49% 0, #000 96%, transparent),
-    radial-gradient(ellipse 38px 9px at 70% 0, #000 96%, transparent),
-    radial-gradient(ellipse 48px 13px at 88% 0, #000 96%, transparent),
-    linear-gradient(#000 28%, transparent 30%);
-  mask-size: 272px 100%;
-  mask-repeat: repeat-x;
-  border-radius: 21px 21px 0 0;
-  filter: none;
-}
-body:not(.still)
-  :is(.hero, .card, .panel, .stock-empty, .account-group, .identity-card) {
-  box-shadow:
-    inset 0 11px 12px -9px #46689070,
-    0 5px 20px #18324f0a;
-}
-body:not(.still)
-  :is(.stock-empty, .panel, .account-group, .identity-card):not(
-    .auth-page
-  )::after {
-  top: -6px;
-  border-radius: 65% 47% 0 0/6px 7px 0 0;
-  left: 1%;
-  width: 98%;
-}
 .profile-cover img.user-cover {
   inset: 0;
   width: 100%;
@@ -915,13 +829,152 @@ body:not(.still)
 .wordmark {
   position: relative;
 }
-body:not(.still) .hero.winter::after {
-  top: -1px;
-  mask-size: 310px 100%;
-  height: 26px;
+
+/* Each bed has a separate contour, lighting and settling time. */
+.frost-bank {
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+  top: -6px;
+  left: 1%;
+  width: 98%;
+  height: 20px;
+  border-radius: 26px 22px 0 0 / 12px 12px 0 0;
+  filter: drop-shadow(0 2px 1.4px #34567e38);
+  overflow: hidden;
 }
-body:not(.still) .hero.winter {
-  box-shadow:
-    inset 0 14px 10px -8px #15284888,
-    0 9px 22px #172a4a14;
+:is(.card, .auth-page, .identity-card, .account-group, .hero) > .frost-bank {
+  left: 0;
+  width: 100%;
+  top: -1px;
+}
+.hero > .frost-bank {
+  height: 28px;
+  filter: drop-shadow(0 3px 3px #04143355);
+}
+.still .frost-bank {
+  display: none;
+}
+.frost-bank > i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform-origin: top;
+  animation: drift-in 0.55s ease-out both;
+  background: linear-gradient(#f1faff 16%, #cee2f4 52%, #8daece 94%);
+  mask:
+    radial-gradient(ellipse 21% 79% at 9% 0, #000 96%, transparent),
+    radial-gradient(ellipse 20% 95% at 31% 0, #000 96%, transparent),
+    radial-gradient(ellipse 18% 62% at 58% 0, #000 96%, transparent),
+    radial-gradient(ellipse 18% 86% at 79% 0, #000 96%, transparent),
+    radial-gradient(ellipse 21% 79% at 109% 0, #000 96%, transparent),
+    radial-gradient(ellipse 18% 86% at -21% 0, #000 96%, transparent),
+    linear-gradient(#000 35%, transparent 38%);
+  mask-size: var(--span, 306px) 100%;
+  mask-position: var(--shift, 0px) top;
+  mask-repeat: repeat-x;
+}
+.frost-bank > i:nth-child(2) {
+  --span: 217px;
+  --shift: -74px;
+  height: 81%;
+  animation-delay: 0.11s;
+  background: linear-gradient(#fff 14%, #eaf6ff 49%, #b4d1eb 98%);
+}
+.frost-bank > i:last-child {
+  --span: 161px;
+  --shift: -15px;
+  height: 56%;
+  animation-delay: 0.24s;
+  background: linear-gradient(#fff 30%, #f9fdff 70%, #deeffb);
+}
+.hero > .frost-bank > i:first-child {
+  --span: 399px;
+  --shift: -30px;
+}
+.hero > .frost-bank > i:nth-child(2) {
+  --span: 271px;
+}
+.card:nth-child(even) > .frost-bank > i:first-child {
+  --shift: -97px;
+}
+@media (max-width: 650px) {
+  .hero > .frost-bank {
+    height: 24px;
+  }
+  .frost-bank {
+    height: 17px;
+  }
+}
+/* Keep form controls, order information and reading surfaces selectable. */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+:is(
+  input,
+  textarea,
+  select,
+  [contenteditable="true"],
+  pre,
+  code,
+  article:not(.card),
+  main p:not(.hero p),
+  details p,
+  details small,
+  .delivered,
+  .support-text,
+  .support-image,
+  .record,
+  .code,
+  .deposit-info,
+  .pay-shell,
+  .promo-card,
+  .coupon-saved,
+  .identity-info h2,
+  .identity-info p,
+  .identity-info small,
+  .split.panel .stack,
+  .notice-row span,
+  #toast,
+  [data-copyable]
+) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+:is(
+  button,
+  a,
+  summary,
+  .hero,
+  .hero p,
+  .logo,
+  .chips,
+  .tabs,
+  nav,
+  footer,
+  header,
+  .drawer,
+  .portrait,
+  .cover,
+  .wordmark
+) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+img:not(.matrix, .support-image, .big),
+.logo,
+.card > a {
+  -webkit-user-drag: none;
+}
+#vietqr,
+#vietqr *,
+.download,
+a[download],
+img.big,
+.support-picture img {
+  -webkit-touch-callout: default;
 }

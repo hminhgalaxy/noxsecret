@@ -536,6 +536,10 @@ function render() {
     .forEach((a) =>
       a.setAttribute("href", url(a.getAttribute("href").slice(1))),
     );
+  for(const box of document.querySelectorAll("main :is(.hero,.panel,.card,.stock-empty,.account-group,.identity-card)")){
+    if(!box.querySelector(":scope > .frost-bank"))
+      box.insertAdjacentHTML("beforeend",'<span class="frost-bank" aria-hidden="true"><i></i><i></i><i></i></span>');
+  }
   for (const image of document.querySelectorAll(".cover img")) {
     if (!image.complete) {const cover=image.closest(".cover");cover.dataset.loading="true";const ready=()=>delete cover.dataset.loading;image.addEventListener("load",ready,{once:true});image.addEventListener("error",ready,{once:true});}
   }
@@ -933,7 +937,7 @@ async function click(el) {
       const r = await change("delivery", { id: v });
       modal(
         "Bàn giao · " + e(v),
-        r.content?`<pre class="delivered">${e(r.content)}</pre>${btn("receipt:"+v,"Tải nội dung (.txt)")}`:`<div class="stack">${btn("receipt:"+v,"Tải biên nhận (.txt)")}<div class="line">${e(r.username)} ${copy(r.username)}</div><div class="row"><input type="password" id="secret" aria-label="Mật khẩu" readonly value="${e(r.password)}">${btn("show", "Hiện")}${copy(r.password)}</div></div>`,
+        r.content?`<pre class="delivered">${e(r.content)}</pre>${btn("receipt:"+v,"Tải nội dung (.txt)")}`:`<div class="stack">${btn("receipt:"+v,"Tải biên nhận (.txt)")}<div class="line" data-copyable>${e(r.username)} ${copy(r.username)}</div><div class="row"><input type="password" id="secret" aria-label="Mật khẩu" readonly value="${e(r.password)}">${btn("show", "Hiện")}${copy(r.password)}</div></div>`,
       );
       break;
     }
@@ -1037,6 +1041,11 @@ document.addEventListener("visibilitychange", () => {
 setInterval(() => {
   if (!demo && me && !document.hidden) api.api("ping").catch(() => {});
 }, 45000);
+document.addEventListener("contextmenu",ev=>{
+  if(ev.pointerType!=="touch" && !matchMedia("(hover:none) and (pointer:coarse)").matches)return;
+  if(ev.target.closest("input,textarea,select,[contenteditable=true],audio,video,#vietqr,[download],.support-picture,.big,.support-text,.notice-row span,[data-copyable]"))return;
+  if(ev.target.closest("header,footer,.drawer,.logo,nav,.hero,.cover,.portrait,.chips,.tabs,button,summary,.card>a,.profile-cover"))ev.preventDefault();
+});
 document.addEventListener("pointerdown",ev=>{
   const control=ev.target.closest("button:not(:disabled),a[href],summary");
   if(control?.animate&&!document.body.classList.contains("still")){
