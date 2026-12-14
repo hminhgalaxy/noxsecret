@@ -1,4 +1,5 @@
-import {workspace} from "./resume.js";
+import {editLinks,contact} from "./contacts.js";
+
 import {recovery,leaveRecovery,checkLink,finishReset,retryLink,sent,passwordFields} from "./recovery.js";
 import {enhance,guardFiles,picking,releaseFiles,dismissChoices} from "./controls.js";
 import { startup } from "./startup.js";
@@ -49,7 +50,7 @@ const status = {
   approved: "Đã cộng ví",
   rejected: "Từ chối",
   sale: "Đang bán",
-  sold: "Đã bán",
+  sold: "Hết hàng",
   paid: "Đã mua",
   refunded: "Đã hoàn",
   draft: "Bản nháp",
@@ -59,7 +60,7 @@ const labels = {
   promo:"Quản lý mã",savePromo:"Lưu mã ưu đãi",
   deposit: "Nạp tiền",
   review: "Yêu cầu kiểm tra",
-  buy: "Mua tài khoản",
+  buy: "Mua hàng",
   adjust: "Điều chỉnh",
   refund: "Hoàn tiền",
   login: "Đăng nhập",
@@ -100,20 +101,21 @@ let s,
   mode = "login";
 let paymentTimer, paymentGeneration=0;
 const hub=makeHub({get:()=>s,api:api.api,modal,close,go,btn,e,icon,money,date,form,input,toast,err,labels});
-const work=workspace({kit,hub,dialog,place:()=>({filters,cat,pg,query,tab,slide}),
-  apply:v=>{
-    filters=v?.filters||{};cat=v?.cat||"";pg=v?.pg||1;query=v?.query||"";
-    tab=["orders","deposits","ledger","audit"].includes(v?.tab)?v.tab:"orders";slide=[0,1,2].includes(v?.slide)?v.slide:0;
-  }});
+// Remove only the retired local editor cache, never sessions or shop data.
+try {
+  for (const key of Object.keys(localStorage)) if(key.startsWith("nx:work:"))localStorage.removeItem(key);
+  indexedDB.deleteDatabase("nx-workspace");
+}catch{}
 const support=createSupport({api:api.api,state:()=>s,login:()=>login("login"),icon,e});
 const empty = (t) => `<p class="empty">${t || "Chưa có dữ liệu."}</p>`;
 function toast(t) {
   let box = $("#toast");
+  box.setAttribute("role","status");
   (dialog.open ? dialog : document.body).append(box);
-  box.textContent = t;
+  box.textContent = api.friendly(t);
   box.classList.add("show");
   clearTimeout(timer);
-  timer = setTimeout(() => box.classList.remove("show"), 4000);
+  timer = setTimeout(() => box.classList.remove("show"), 3100);
 }
 guardFiles(dialog);
 let modalPath="";
@@ -232,14 +234,34 @@ function news(limit) {
     ? ""
     : `<section class="stack panel"><h2>${icon("sparkles")} Tin tức</h2>${posts.map((p) => `<details open><summary>${e(p.title)}</summary><small>${date(p.at)}</small><p>${e(p.body)}</p></details>`).join("") || empty("Chưa có bài viết.")}</section>`;
 }
+function stockLine(p){
+  return `<div class="stock-line${p.stock?"":" out"}"><span>${p.stock?"Còn hàng · "+p.stock:"Hết hàng"}</span><small>${p.sales||0} đơn</small></div>`;
+}
+function shelves(){
+  const groups=cats();
+  if(!groups.length)return "";
+  const totals=new Map(groups.map(c=>[c.id,{units:0,sales:0}]));
+  for(const p of s.items){
+    const g=totals.get(p.cat);
+    if(!g || !["sale","sold"].includes(p.status))continue;
+    if(p.status==="sale")g.units+=p.stock||0;
+    g.sales+=p.sales||0;
+  }
+  return '<div class="line heading"><h2>'+icon("layout-grid")+'Danh mục</h2><a href="#shop">Tất cả '+icon("chevron-right")+'</a></div><div class="shelf-grid">'+groups.map(c=>{
+    const g=totals.get(c.id);
+    return btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':'<i>'+icon("layers")+'</i>')+
+      '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf");
+  }).join("")+'</div>';
+}
 function card(p) {
-  return `<article class="card"><a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.digital?icon("package")+" Vật phẩm số":icon("layers")+" Lv. "+p.level+" · Sea "+p.sea}</div><div class="line price">${p.status === "sold" ? "Đã bán" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
+  return `<article class="card"><a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}<div class="line price">${p.status === "sold" ? "Hết hàng" : money(p.price)}<b>${icon("shopping-cart")}</b></div></div></a>${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
   let arr = products().filter(
     (p) =>
       (home || !cat || p.cat === cat) &&
+      (home || !cat || !f.group || p.group===f.group) &&
       (!home || p.status === "sale") &&
       (!f.fav || likes.includes(p.id)) &&
       (!f.min || p.price >= +f.min) &&
@@ -262,6 +284,7 @@ function list() {
         ? b.price - a.price
         : b.created - a.created,
   );
+  const selectedCat=cats().find(c=>c.id===cat);
   const featured = arr.filter((p) => p.featured),
     rows = home
       ? (featured.length && !f.sort ? featured : arr).slice(0, 4)
@@ -270,26 +293,21 @@ function list() {
     `<div class="line heading"><h2>${icon(i)}${label}</h2>${link ? '<a href="#shop">Xem tất cả ' + icon("chevron-right") + "</a>" : ""}</div>`;
   return (
     heading(
-      home ? "Tài khoản nổi bật" : "Cửa hàng",
+      home ? (featured.length?"Nổi bật":"Mới lên kệ") : "Cửa hàng",
       home ? "flame" : "store",
       home,
     ) +
     (home?"":`<div class="controls"><div class="chips">${[{ id: "", name: "Tất cả" }, ...cats()].map((v, i) => btn("cat:" + v.id, (v.image ? `<img src="${e(v.image)}" alt="">` : "") + e(v.name), cat === v.id ? "chosen" : "", v.image ? "" : ["layout-grid", "crown", "swords", "gem", "tag"][i] || "layers")).join("")}</div>${btn("filter", "Bộ lọc" + (Object.values(f).some(Boolean) ? " •" : ""), "", "sliders-horizontal")}</div>`) +
+    (!home && selectedCat?`<div class="group-area"><div class="line"><strong>${e(selectedCat.name)}</strong>${selectedCat.seller?btn("member:"+selectedCat.seller.code,"Người tạo · "+e(selectedCat.seller.name),"","user"):""}</div>
+      ${selectedCat.groups?.length?'<div class="chips">'+["",...selectedCat.groups].map((g,i)=>btn("group:"+i,e(g||"Tất cả"),(f.group||"")===g?"chosen":"")).join("")+'</div>':""}</div>`:"")+
     (!home && query ? btn("clear", e(query), "", "x") : "") +
     (rows.length
       ? `<div class="grid">${rows.map(card).join("")}</div>`
-      : home || !products().length ? '<div class="stock-empty">'+icon("package")+'<div><b>Chưa có tài khoản đang bán</b><p>Nhắn cho shop nếu bạn đang tìm một tài khoản cụ thể.</p></div>'+btn("chat","Liên hệ shop","","headphones")+'</div>' : empty("Chưa có tài khoản phù hợp. " + btn("clear", "Đặt lại bộ lọc"))) +
+      : home || !products().length ? '<div class="stock-empty">'+icon("package")+'<div><b>Chưa có hàng đang bán</b><p>Nhắn cho shop nếu bạn cần hỗ trợ.</p></div>'+btn("chat","Liên hệ shop","","headphones")+'</div>' : empty("Chưa có sản phẩm phù hợp. " + btn("clear", "Đặt lại bộ lọc"))) +
     (!home && arr.length > 12
       ? `<div class="row pages">${Array.from({ length: Math.ceil(arr.length / 12) }, (_, i) => btn("page:" + i, i + 1, i + 1 === pg ? "chosen" : "")).join("")}</div>`
       : "") +
-    (home && arr.length > 4
-      ? heading("Tài khoản mới", "sparkles", true) +
-        `<div class="grid">${arr
-          .filter((p) => !rows.includes(p))
-          .slice(0, 4)
-          .map(card)
-          .join("")}</div>`
-      : "")
+    (home && arr.length > rows.length ? '<div class="all-stock">'+btn("go:shop","Xem tất cả sản phẩm","","chevron-right")+'</div>' : "")
   );
 }
 function help() {
@@ -304,7 +322,7 @@ function help() {
 function details(p) {
   if (!p) return empty("Không tìm thấy sản phẩm.");
   return `<a href="#shop">Cửa hàng / #${p.id}</a><section class="split panel"><div>${p.images.length ? `<img class="big" src="${e(p.images[0])}" alt="${e(p.name)}">` : '<div class="no-photo">' + symbol(p) + "<p>Chưa có ảnh sản phẩm</p></div>"}<div class="row">${p.images.map((x, i) => btn("photo:" + i, `<img src="${e(x)}" alt="Ảnh ${i + 1}">`, "thumb")).join("")}</div></div>
- <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong><div class="pair">${Object.entries(p.digital?{"Loại":"Vật phẩm số"}:
+ <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
    {
      Level: p.level,
      Sea: p.sea,
@@ -319,7 +337,7 @@ function details(p) {
    .map(([k, v]) => `<span>${k} · <b>${e(v || "—")}</b></span>`)
    .join(
      "",
-   )}</div><p>${e(p.description)}</p><p>Bàn giao và bảo hành · ${e(p.warranty || "Chưa có thông tin.")}</p>${p.status === "sold" ? "<b>Đã bán</b>" : btn("buy:" + p.id, "Mua ngay", "primary", "shopping-cart")}</div></section>`;
+   )}</div><p>${e(p.description)}</p><p>Bàn giao và bảo hành · ${e(p.warranty || "Chưa có thông tin.")}</p>${p.status === "sold" ? "<b>Hết hàng</b>" : btn("buy:" + p.id, "Mua ngay", "primary", "shopping-cart")}</div></section>`;
 }
 function wallet() {
   let active = s.deposits.filter(
@@ -411,8 +429,11 @@ function depositDetail(d) {
     setTimeout(poll, 6000);
   }
 }
+let orderKind="all";
 function history() {
   let data = s[tab].filter((x) => x.uid === me.uid);
+  const total=data.length;
+  if(tab==="orders" && orderKind!=="all")data=data.filter(o=>orderKind==="digital"?o.digital:!o.digital);
   return (
     `<h2>Lịch sử của bạn</h2><div class="chips tabs">${Object.entries({
       orders: "Đơn mua",
@@ -422,11 +443,12 @@ function history() {
     })
       .map(([k, t]) => btn("tab:" + k, t, k === tab ? "chosen" : ""))
       .join("")}</div><section class="panel stack">` +
+    (tab==="orders"?'<div class="line"><strong>'+total+' đơn hàng</strong><div class="chips">'+[["all","Tất cả"],["account","Tài khoản"],["digital","Dịch vụ số"]].map(([key,title])=>btn("order-kind:"+key,title,key===orderKind?"chosen":"")).join("")+'</div></div>':"") +
     (data
       .map((x) => {
         if (tab === "deposits") return depositRow(x);
         if (tab === "orders")
-          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason ? api.friendly(x.reason) : "")}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Xem nội dung", "primary") : ""}</div>`;
+          return `<div class="line record order-row"><span><b>${e(x.name)}</b> · ${money(x.price)}${x.discount?'<small>'+e(x.coupon)+' · Đã giảm '+money(x.discount)+'</small>':""}<small data-copyable>Đơn ${e(x.id)}${x.sku?" · Mã hàng "+e(x.sku):""}</small><small>${date(x.at)} · ${status[x.status]} ${e(x.reason?api.friendly(x.reason):"")}</small></span>${x.status==="paid"?'<div class="row">'+btn("delivery:"+x.id,"Xem nội dung","primary")+btn("download:"+x.id,"Tải TXT","","download")+btn("letter:"+x.id,"Liên hệ","","mail")+'</div>':""}</div>`;
         return `<div class="record"><span>${e(labels[x.type || x.op] || x.op)} · ${e(x.ref || x.id)}<small>${date(x.at)} ${e(x.note && !/payos|firebase/i.test(x.note) ? x.note : "")} ${x.result === "error" ? "Không thành công" : ""}</small></span>${tab === "ledger" ? `<span>${money(x.delta)}<small>${money(x.before)} → ${money(x.after)}</small></span>` : ""}</div>`;
       })
       .join("") || empty()) +
@@ -484,7 +506,7 @@ function render() {
   else
     switch (page) {
       case "home":
-        body = hero() + (s.loading?waitBlock:list()+news(2));
+        body = hero() + (s.loading?waitBlock:shelves()+list()+news(2));
         break;
       case "preferences":
         body=settingsPage(kit(),!document.body.classList.contains("still"));
@@ -674,7 +696,7 @@ async function change(op, b = {}) {
   }
   close();
   render();
-  work.save();
+
   return result;
 }
 function login(m) {
@@ -694,7 +716,7 @@ async function authorize(b) {
     set(data);
     close();
     go(afterLogin || "home",true);
-    await work.start().catch(()=>{});
+
     afterLogin = "";
     toast("Đăng nhập thành công.");
   } else if(mode==="reset"){
@@ -704,6 +726,14 @@ async function authorize(b) {
     go("login");
     toast("Hãy kiểm tra email để tiếp tục.");
   }
+}
+function downloadOrder(order,content){
+  const lines=["Noxeras · "+order.id,order.sku||"",date(order.at),order.name+" · "+money(order.price),"",content||""];
+  const file=new Blob(["\uFEFF",lines.join("\r\n")],{type:"text/plain;charset=utf-8"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(file);link.download=order.id+".txt";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
 }
 async function click(el) {
   const epoch=navigation;
@@ -771,7 +801,15 @@ async function click(el) {
     case "photo":
       $(".big").src = el.querySelector("img").src;
       break;
+    case "shelf":
+      clear();cat=v;go("shop");return;
+    case "group":{
+      const value=cats().find(c=>c.id===cat)?.groups?.[Number(v)-1];
+      if(value)filters.group=value;else delete filters.group;
+      pg=1;render();return;
+    }
     case "cat":
+      delete filters.group;
       cat = v;
       pg = 1;
       render();
@@ -868,6 +906,17 @@ async function click(el) {
       break;
     case "menu":return drawer();
     case "retry":location.reload();return;
+    case "connections":return editLinks(kit());
+    case "member":
+    case "letter": {
+      if(!me)return login("login");
+      const order=a==="letter"?s.orders.find(o=>o.id===v&&o.uid===me.uid):null;
+      const code=order?order.seller?.code:v;
+      if(!code){close();support.show();return;}
+      const person=await api.api("member",{code});
+      if(epoch===navigation)contact(kit(),person,order,support);
+      return;
+    }
     case "chat":
       close();support.show();break;
     case "switch":
@@ -902,20 +951,21 @@ async function click(el) {
       break;
     case "logout":
       await api.api("logout");
-      work.stop();
+      
       location.replace("/noel");
       break;
     case "amount":
       $("[name=amount]").value=v;
       updateAmount();
       break;
+    case "order-kind":orderKind=v;render();return;
     case "tab":
       tab = v;
       go("orders");
       break;
     case "review":
       await change("review", { id: v });
-      toast("Đã gửi yêu cầu. Ví chỉ được cộng sau khi đối soát.");
+      toast("Đã gửi yêu cầu. Ví chỉ được cộng sau khi xác nhận.");
       break;
     case "sync":
       if (!demo && me) {
@@ -951,24 +1001,31 @@ async function click(el) {
     case "confirm": {
       const request=confirmData($("#checkout"),v);
       const r=await change("buy",request);
-      tab="orders";
+      orderKind="all";tab="orders";
       go("orders",true);
       toast("Đã tạo đơn "+r.id);
       break;
     }
+    case "inventory":{
+      const [id,n]=v.split(".");
+      const {result:r}=await api.api("inventory",{id,index:Number(n||0)});
+      if(epoch!==navigation||document.hidden)return;
+      modal("Kho riêng · "+(r.index+1)+"/"+r.count,'<pre class="delivered">'+e(r.content||[r.username,r.password].join("\n"))+'</pre><div class="row">'+(r.index?btn("inventory:"+id+"."+(r.index-1),"Trước"):"")+(r.index+1<r.count?btn("inventory:"+id+"."+(r.index+1),"Tiếp"):"")+'</div>');
+      return;
+    }
+    case "download":
     case "delivery": {
-      const r = await change("delivery", { id: v });
+      const o=s.orders.find(x=>x.id===v)||(s.soldByMe||[]).find(x=>x.id===v);
+      if(!o || (o.uid!==me.uid&&!o.mine))return;
+      const {result:r}=await api.api("delivery",{id:v});
+      if(epoch!==navigation||document.hidden)return;
+      if(a==="download")return downloadOrder(o,r.content);
+      const info='<small data-copyable>'+e(o.name)+' · '+date(o.at)+(o.sku?' · '+e(o.sku):'')+'</small>';
       modal(
         "Bàn giao · " + e(v),
-        r.content?`<pre class="delivered">${e(r.content)}</pre>${btn("receipt:"+v,"Tải nội dung (.txt)")}`:`<div class="stack">${btn("receipt:"+v,"Tải biên nhận (.txt)")}<div class="line" data-copyable>${e(r.username)} ${copy(r.username)}</div><div class="row"><input type="password" id="secret" aria-label="Mật khẩu" readonly value="${e(r.password)}">${btn("show", "Hiện")}${copy(r.password)}</div></div>`,
+        info+(r.content?`<div class="stack"><b>Nội dung bàn giao</b><pre class="delivered">${e(r.content)}</pre>${r.note?'<b>Yêu cầu khi mua</b><pre class="delivered">'+e(r.note)+'</pre>':""}${btn("download:"+v,"Tải nội dung (.txt)","","download")}</div>`:`<div class="stack">${btn("download:"+v,"Tải biên nhận (.txt)")}<div class="line" data-copyable>${e(r.username)} ${copy(r.username)}</div><div class="row"><input type="password" id="secret" aria-label="Mật khẩu" readonly value="${e(r.password)}">${btn("show", "Hiện")}${copy(r.password)}</div></div>`),
       );
       break;
-    }
-    case "receipt":{
-      const o=s.orders.find(x=>x.id===v&&x.uid===me.uid);
-      if(!o)return;
-      const file=new Blob(["Noxeras · "+o.id+"\\n"+date(o.at)+"\\n"+o.name+" · "+money(o.price)+"\\n\\n"+($(".delivered")?.textContent||"")],{type:"text/plain;charset=utf-8"});
-      const link=document.createElement("a");link.href=URL.createObjectURL(file);link.download=o.id+".txt";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);return;
     }
     case "show": {
       let x = $("#secret");
@@ -994,7 +1051,7 @@ async function submit(f) {
       go("shop");
       break;
     case "filter":
-      filters = b;
+      filters = {...b,...(filters.group?{group:filters.group}:{})};
       pg = 1;
       go("shop");
       break;
@@ -1012,12 +1069,12 @@ async function submit(f) {
     case "password":
       if(b.password!==b.confirm)throw Error("Hai mật khẩu chưa khớp.");
       if(op==="finish-reset")return finishReset(api,b,()=>{
-        if(me && !localStorage.getItem("nx-signed")){work.stop();location.replace("/noel/login");return;}
+        if(me && !localStorage.getItem("nx-signed")){location.replace("/noel/login");return;}
         render();
       });
       if(b.old===b.password)throw Error("Chọn mật khẩu khác mật khẩu hiện tại.");
       await api.password(b);
-      work.stop();
+      
       close();
       location.replace("/noel");
       break;
@@ -1037,6 +1094,10 @@ async function submit(f) {
       amountDraft="";
       go("payment/" + r.id);
       break;
+    }
+    case "connections":{
+      await change("profile",{name:me.name,social:{...b,private:b.private==="on"}});
+      toast("Đã lưu hồ sơ liên hệ.");return;
     }
     case "profile":
       await change(op,{name:b.name,...profileChanges(f)});
@@ -1060,7 +1121,7 @@ async function run(fn, el) {
   }
 }
 window.addEventListener("storage", (e) => {
-  if (e.key === "nx-signed" && !e.newValue) {work.stop();location.reload();}
+  if (e.key === "nx-signed" && !e.newValue) {location.reload();}
 });
 window.addEventListener("pagehide", () => {
   if ($("#secret")||$(".delivered")) close();
@@ -1143,7 +1204,7 @@ try {
       if(field&&typed!=null){field.value=typed;if(focus)field.focus();}
     }
   }
-  if(me)await work.start().catch(()=>{});
+
 } catch (ex) {
   $("main").innerHTML = empty(
     'Cửa hàng tạm thời chưa sẵn sàng. Vui lòng chưa chuyển tiền. <a href="/noel">Thử lại</a> · <a href="/">Về trang chính</a>',

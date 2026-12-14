@@ -23,15 +23,15 @@ export function decorate(k, page) {
     Number(localStorage.getItem("nx:pause:" + n.id)) > Date.now()
   )
     return;
-  shown = n.id;
-  k.modal(
-    "Thông báo",
-    `<p class="delivered">${k.e(n.text)}</p><div class="row">${k.btn("close", "Đóng")}<button id="pause-news" class="primary">Đóng trong 2 giờ</button></div>`,
-  );
-  k.$("#pause-news").onclick = () => {
-    localStorage.setItem("nx:pause:" + n.id, String(Date.now() + 7200000));
-    k.close();
-  };
+  if(k.$("main").querySelector(".shop-bulletin"))return;
+  const box=document.createElement("details");
+  box.className="shop-bulletin";
+  box.innerHTML='<summary>'+k.icon("bell")+'<span>'+k.e(n.text.slice(0,100))+'</span>'+k.icon("chevron-down")+'</summary><p data-copyable>'+k.e(n.text)+'</p><div class="row"><button type="button">Đóng</button><button type="button">Ẩn 2 giờ</button></div>';
+  box.querySelectorAll("button").forEach((button,i)=>button.onclick=()=>{
+    if(i)localStorage.setItem("nx:pause:"+n.id,String(Date.now()+7200000));
+    shown=n.id;box.remove();
+  });
+  k.$("main").prepend(box);
 }
 export function announce(k) {
   if (!k.s.admin) return;

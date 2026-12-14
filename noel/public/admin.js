@@ -1,4 +1,4 @@
-import {ask} from "./controls.js";
+import {ask,enhance} from "./controls.js";
 let archivedOnly = false, oldLogs = false;
 let section = "deposits",
   filter = "",
@@ -65,7 +65,7 @@ document.addEventListener("change", event => {
         const bytes = new Uint8Array(raw.length);
         for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
         draft.file = new Blob([bytes],{type:file.type});
-        if (drafts.get(box) === draft) preview(box,data,file.name); box.dispatchEvent(new Event("draftchange",{bubbles:true}));
+        if (drafts.get(box) === draft) preview(box,data,file.name);
         resolve();
       } catch { failed(); }
     };
@@ -111,8 +111,8 @@ const row = (name, sub, actions = "") =>
 const hidden = (id, e) => `<input type="hidden" name="id" value="${e(id)}">`;
 function rolePanel(form,input) {
   return form("role",
-    "<small>Thành viên cần đăng nhập shop và xác minh email. Admin quản lý hàng, nội dung và chat, không quản lý tiền.</small>" +
-    input("email","Gmail, mã NX hoặc UID", "", "required autocomplete=off autocapitalize=none spellcheck=false") +
+    "<small>Thành viên cần đăng nhập shop và xác minh email. Admin chỉ được tạo danh mục, thêm hàng và hỗ trợ khách.</small>" +
+    input("email","Gmail hoặc ID thành viên", "", "required autocomplete=off autocapitalize=none spellcheck=false") +
     '<label>Thao tác<select name="role"><option value="give">Cấp quyền Admin</option><option value="remove">Thu hồi quyền Admin</option></select></label>',
     "Xác nhận phân quyền");
 }
@@ -136,6 +136,7 @@ export function adminPage({
     orders: "Đơn mua",
     items: "Sản phẩm",
     categories: "Danh mục",
+    soldByMe:"Đơn bán",
     users: "Người dùng",
     posts: "Bài viết",
     content: "Nội dung",
@@ -143,7 +144,7 @@ export function adminPage({
     audit: "Nhật ký",
   };
   if (!s.admin) {
-    for (const id of ["deposits", "orders", "users", "settings", "audit"])
+    for (const id of ["deposits", "orders", "users", "settings", "audit", "content", "posts"])
       delete tabs[id];
     if (!Object.hasOwn(tabs, section)) section = "items";
   }
@@ -235,12 +236,15 @@ export function adminPage({
         )
         .join("");
       break;
+    case "soldByMe":
+      out=(s.soldByMe||[]).map(o=>row(e(o.name)+" · "+money(o.price),e(o.id)+" · "+e(o.sku)+" · "+date(o.at)+" · "+status[o.status],o.status==="paid"?btn("delivery:"+o.id,"Xem nội dung"):"")).join("");
+      break;
     case "orders":
       out = s.orders
         .map((o) =>
           row(
             e(o.name) + " · " + money(o.price),
-            o.id +
+            o.id + (o.sku?" · "+o.sku:"") +
               " · " +
               name(o.uid) +
               " · " +
@@ -250,7 +254,7 @@ export function adminPage({
               " " +
               e(o.reason),
             o.status === "paid"
-              ? btn("delivery:" + o.id, "Bàn giao") +
+              ? (o.mine || o.uid===s.me.uid ? btn("delivery:" + o.id, "Bàn giao"):"") +
                   btn("refund:" + o.id, "Hoàn tiền")
               : "",
           ),
@@ -263,9 +267,9 @@ export function adminPage({
         .map((c) =>
           row(
             e(c.name),
-            c.id + (c.hidden ? " · Ẩn" : ""),
-            btn("category:" + c.id, "Sửa") +
-              btn("removeCategory:" + c.id, "Xóa"),
+            e(c.id) + (c.hidden ? " · Ẩn" : "")+" · "+(c.groups?.length||0)+" mảng",
+            s.admin && !demo ? btn("category:" + c.id, "Sửa") +
+              btn("removeCategory:" + c.id, "Xóa") : "",
           ),
         )
         .join("");
@@ -273,15 +277,15 @@ export function adminPage({
     case "items":
       tools = demo
         ? "<small>Kho mẫu chỉ để xem. Dùng bản máy chủ để nhập và quản lý thông tin bàn giao.</small>"
-        : `<div class="row">${btn("item", "Thêm acc", "primary", "plus")}${btn("goods","Thêm vật phẩm")}${btn("csv", "Nhập CSV")}<a href="/assets/noel/template.csv" download>Tải mẫu CSV</a></div>`;
+        : `<div class="row">${btn("item", "Thêm acc", "primary", "plus")}${btn("goods","Thêm dịch vụ số")}${btn("csv", "Nhập CSV")}<a href="/assets/noel/template.csv" download>Tải mẫu CSV</a></div>`;
       out = s.items
         .map((p) =>
           row(
             e(p.name) + " · " + money(p.price),
-            p.id + " · " + status[p.status],
-            p.status === "sold" || demo
-              ? ""
-              : btn("item:" + p.id, "Sửa") + btn("removeItem:" + p.id, "Xóa"),
+            p.id + (p.group?" · "+e(p.group):"")+" · " + status[p.status] + " · " + (p.stock ? "Còn "+p.stock : "Hết hàng") + " · "+p.sales+" đơn",
+            (p.mine&&p.stock?btn("inventory:"+p.id,"Kho riêng","","lock-keyhole"):"")+
+            (!s.admin || (p.status==="sold"&&!p.batch) || demo ? "" :
+              btn("item:"+p.id,p.mine?"Sửa / Nhập kho":"Sửa thông tin")+(p.status==="sold"?"":btn("removeItem:"+p.id,"Xóa"))),
           ),
         )
         .join("");
@@ -310,12 +314,12 @@ export function adminPage({
             s.settings.max,
             "type=number required min=2000",
           ) +
-          "<small>VietQR dùng chung · " +
+          "<small>Tài khoản nhận tiền · " +
           e(s.settings.receiver?.owner) +
           " · " +
           e(s.settings.receiver?.account) +
           "</small>",
-        "Lưu cấu hình",
+        "Lưu cài đặt",
       );
       break;
     case "content": {
@@ -341,7 +345,7 @@ export function adminPage({
             )
             .join("") +
           "",
-        "Lưu cấu hình",
+        "Lưu cài đặt",
       );
       break;
     }
@@ -355,7 +359,7 @@ export function adminPage({
     )}</div><section class="panel stack">${tools}${out || empty()}</section>`;
 }
 function draw({ $, btn, e }) {
-  queueMicrotask(()=>document.querySelector("#gallery")?.dispatchEvent(new Event("draftchange",{bubbles:true})));
+
   $("#gallery").innerHTML = images
     .map((x, i) =>
       row(
@@ -415,6 +419,7 @@ export async function adminClick(a, v, el, k) {
       }
       return;
     case "post": {
+      if(!s.admin)return;
       const post = s.posts.find((p) => p.id === v) || {};
       modal(
         "Bài viết",
@@ -476,7 +481,13 @@ export async function adminClick(a, v, el, k) {
       );
       return;
     }
+    case "group-example":{
+      const field=$('dialog [name=groups]');
+      if(field)field.value=[...new Set([...field.value.split(/[,\n]/).map(x=>x.trim()).filter(Boolean),"Acc","Cày Thuê","Trái Ác Quỷ","Gamepass"])].join(", ");
+      return;
+    }
     case "category": {
+      if(v && !s.admin)return;
       let c = s.categories.find((c) => c.id === v) || {};
       modal(
         "Danh mục",
@@ -484,11 +495,12 @@ export async function adminClick(a, v, el, k) {
           a,
           input(
             "id",
-            "Mã danh mục (chữ thường, số, dấu -)",
+            "Mã danh mục (chữ, số, dấu -)",
             v,
-            v ? "readonly" : 'required maxlength=40 autocapitalize=none spellcheck=false pattern="[a-z0-9\\-]+"',
+            v ? "readonly" : 'required maxlength=40 autocapitalize=none spellcheck=false pattern="[a-zA-Z0-9\\-]+"',
           ) +
             input("name", "Tên", c.name, "required maxlength=60") +
+            `<label>Các mảng<textarea name="groups" rows="3" maxlength="1200" placeholder="Acc, Cày thuê, Trái ác quỷ, Gamepass">${e((c.groups||[]).join(", "))}</textarea></label><small>Ngăn cách bằng dấu phẩy hoặc xuống dòng.</small><button type="button" data-act="group-example">Thêm 4 mảng Blox Fruit</button>`+
             photoField("image", "Ảnh danh mục", c.image, e) +
             `<label>Mô tả<textarea name="description" rows="3" maxlength="800">${e(c.description || "")}</textarea></label>` +
             input("rank", "Thứ tự", c.rank || 0, "type=number min=0") +
@@ -500,59 +512,57 @@ export async function adminClick(a, v, el, k) {
     }
     case "goods":
     case "item": {
+      if(v && !s.admin)return;
       const p = s.items.find((p) => p.id === v) || {};
       const digital=a==="goods"||!!p.digital;
       if(!s.categories.length){toast("Tạo danh mục trước khi đăng sản phẩm.");return;}
       images = [...(p.images || [])];
-      modal(
-        digital?"Vật phẩm số":"Tài khoản game",
-        form(
-          "item",
-          `<div class="pair">${input("id", "Mã hàng", v, v ? "readonly" : "required")}${input("name", "Tiêu đề", p.name, "required")}${select(
-            "cat",
-            "Danh mục",
-            s.categories.map((c) => [c.id, c.name]),
-            p.cat,
-          )}${select(
-            "status",
-            "Trạng thái",
-            [
-              ["draft", "Nháp"],
-              ["sale", "Đang bán"],
-              ["hidden", "Ẩn"],
-            ],
-            p.status,
-          )}${Object.entries(digital?{price:"Giá VND",description:"Mô tả",warranty:"Hướng dẫn sử dụng"}:{
-            price: "Giá VND",
-            level: "Level",
-            sea: "Sea (1–3)",
-            race: "Tộc",
-            fruit: "Trái",
-            gear: "Vật phẩm",
-            mastery: "Mastery",
-            beli: "Beli",
-            fragments: "Fragments",
-            description: "Mô tả",
-            warranty: "Bàn giao và bảo hành",
-          })
-            .map(([x, t]) =>
-              input(
-                x,
-                t,
-                p[x],
-                ["price", "level", "sea"].includes(x)
-                  ? "type=number min=1 required"
-                  : "",
-              ),
-            )
-            .join(
-              "",
-            )}${tick("featured", "Nổi bật", p.featured)}</div><label>Tải ảnh (tối đa 10 ảnh, mỗi ảnh 4 MB)<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label><div id="gallery" class="stack"></div><h3>Thông tin bàn giao</h3>${digital?'<input type=hidden name=digital value=yes><label>Nội dung riêng cho người mua<textarea name=payload maxlength=16000 placeholder="Để trống nếu giữ nội dung cũ"></textarea></label>':`<small>Để trống cả hai ô khi giữ nguyên thông tin cũ.</small>${input("username", "Tên đăng nhập", "", "autocomplete=off")}${input("password", "Mật khẩu", "", "type=password autocomplete=new-password")}`}`,
-          digital?"Lưu vật phẩm":"Lưu tài khoản",
-        ),
-        true,
-      );
+      const groupsFor=(cat,active="")=>{
+        const options=s.categories.find(c=>c.id===cat)?.groups||[];
+        return options.length?select("group","Mảng",options.map(x=>[x,x]),active):"";
+      };
+      const canAdd=!v||p.mine;
+      const place=p.cat||s.categories[0].id;
+      const secret=canAdd?`<label>Nội dung ẩn<textarea name="payload" autocomplete="off" spellcheck="false" maxlength="64000" rows="3" placeholder="Chỉ người tạo và người mua phần này xem được"></textarea></label>
+        <details class="more-sale"><summary>Nhập nhiều phần hoặc tệp TXT</summary><small>Mỗi phần dành cho một người mua. Ngăn cách bằng một dòng chỉ có --- hoặc chọn mỗi tệp cho một phần. Tối đa 100 phần/lần.</small><input type="file" multiple accept=".txt,text/plain" id="stock-files"></details>`:"";
+      modal(v?"Chỉnh sửa sản phẩm":digital?"Đăng dịch vụ số":"Đăng tài khoản",
+        form("item",`<div class="sell-stack">
+        ${hidden(v||"",e)}${digital?'<input type="hidden" name="digital" value="yes">':""}
+        ${input("name","Tiêu đề",p.name,'required maxlength=110 placeholder="Ví dụ: Acc Mochi V2"')}
+        <label>Nội dung<textarea name="description" rows="3" maxlength="3000" placeholder="Mô tả công khai">${e(p.description||"")}</textarea></label>
+        ${secret}
+        <div class="pair">${select("cat","Danh mục",s.categories.map(c=>[c.id,c.name]),place)}<div id="sale-group">${groupsFor(place,p.group)}</div></div>
+        <div class="pair">${input("price","Giá (đ)",p.price,"type=number min=1 required inputmode=numeric")}${select("status","Trạng thái",[["sale","Đang bán"],["hidden","Ẩn"]],p.status==="hidden"?"hidden":"sale")}</div>
+        <label>Ảnh sản phẩm<input type=file id="upload" multiple accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <div id="gallery" class="stack"></div>
+        <details class="more-sale"><summary>Thông tin thêm</summary>
+        ${s.admin?tick("featured","Nổi bật",p.featured):""}
+        ${input("warranty","Hướng dẫn và bảo hành",p.warranty)}
+        ${digital?"":'<div class="pair">'+Object.entries({level:"Cấp độ",sea:"Vùng biển",race:"Tộc",fruit:"Trái",gear:"Vật phẩm",mastery:"Thông thạo",beli:"Beli",fragments:"Mảnh"}).map(([key,title])=>input(key,title,p[key],["level","sea"].includes(key)?"type=number min=1":"")).join("")+'</div>'}
+        </details></div>`,v?"Lưu thay đổi":"Đăng bán"),true);
+      const picker=$('dialog [name=cat]');
+      picker.onchange=()=>{
+        const group=$("#sale-group");
+        group.innerHTML=groupsFor(picker.value);
+        enhance(group);
+      };
       draw(k);
+      if(canAdd) $("#stock-files").onchange=async ev=>{
+        const picker=ev.target,field=picker.form.elements.namedItem("payload");
+        if(!picker.files.length)return;
+        busy=true;field.readOnly=true;
+        try {
+          const files=[...picker.files];
+          if(files.length>100 || files.some(f=>f.size>64000 || !/\.txt$/i.test(f.name)))throw Error("Chọn tối đa 100 tệp TXT nhỏ.");
+          const blocks=await Promise.all(files.map(f=>f.text()));
+          if(blocks.some(x=>!x.trim() || x.length>16000 || /^---[ \t]*\r?$/m.test(x)))throw Error("Kiểm tra tệp rỗng, quá dài hoặc có dòng ---.");
+          const text=[field.value,...blocks].filter(x=>x.trim()).join("\n---\n");
+          if(text.length>64000)throw Error("Tổng nội dung quá 64.000 ký tự.");
+          field.value=text;
+          toast("Đã thêm "+blocks.length+" phần vào bản nhập.");
+        }catch(error){toast(error.message)}
+        finally{picker.value="";busy=false;field.readOnly=false;}
+      };
       $("#upload").onchange = async (ev) => {
         busy = true;
         try {
@@ -607,8 +617,7 @@ export async function adminClick(a, v, el, k) {
         )
           return toast("CSV sai định dạng hoặc vượt 100 dòng.");
         if (parsed.data.some(x => x.images?.trim())) return toast("Để trống cột ảnh và thêm ảnh từ máy sau khi nhập.");
-        let seen = new Set(s.items.map((p) => p.id)),
-          bad = false;
+        let bad = false;
         const data = parsed.data.map((x) => ({
           ...x,
           price: +x.price,
@@ -619,8 +628,6 @@ export async function adminClick(a, v, el, k) {
         $("#preview").innerHTML = data
           .map((x, i) => {
             let ok =
-              /^[a-z0-9-]+$/i.test(x.id || "") &&
-              !seen.has(x.id) &&
               s.categories.some((c) => c.id === x.cat) &&
               x.name &&
               [x.price, x.level, x.sea].every(
@@ -629,13 +636,13 @@ export async function adminClick(a, v, el, k) {
               x.sea <= 3 &&
               ["sale", "draft", "hidden"].includes(x.status) &&
               (x.status !== "sale" || (x.username && x.password));
-            seen.add(x.id);
+
             if (!ok) bad = true;
             return row(
               "Dòng " + (i + 2),
               ok
                 ? e(x.name) + " · " + money(x.price)
-                : "Không hợp lệ hoặc trùng mã",
+                : "Thông tin chưa hợp lệ",
             );
           })
           .join("");
@@ -658,7 +665,7 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
   if (op === "block") b.blocked = b.toggle === "true";
   if (op === "item") {
     b.digital=b.digital==="yes";b.images = images;
-    b.new = !f.elements.namedItem("id").readOnly;
+    b.new = !b.id;
   }
   if (op === "import") {
     if (!rows.length) throw Error("Kiểm tra lại tệp.");
@@ -671,8 +678,8 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
     return;
   if (op === "category") {
     b.new = !f.elements.namedItem("id").readOnly;
-    b.name=b.name.trim();
-    if (!b.name || !/^[a-z0-9-]{1,40}$/.test(b.id)) throw Error("Kiểm tra tên và mã danh mục.");
+    b.name=b.name.trim().replace(/(^|[^\p{L}\p{N}\p{M}])(\p{L})/gu,(_,gap,ch)=>gap+ch.toLocaleUpperCase("vi-VN"));
+    if (!b.name || !/^[a-zA-Z0-9-]{1,40}$/.test(b.id)) throw Error("Kiểm tra tên và mã danh mục.");
     if (b.new && s.categories.some(c=>c.id===b.id)) throw Error("Mã danh mục đã tồn tại. Hãy sửa danh mục cũ hoặc chọn mã khác.");
   }
   if (["category","content"].includes(op)) {
@@ -692,7 +699,7 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
         (c.description||"")!==b.description.trim() || (b.image!==undefined && c.image!==b.image)) throw error;
       set(state); close(); render();
     } finally { submit.textContent = text; }
-    toast(op==="category"?"Đã lưu danh mục.":"Đã lưu cấu hình.");
+    toast(op==="category"?"Đã lưu danh mục.":"Đã lưu cài đặt.");
     return;
   }
   const result = await change(op, b);
@@ -701,34 +708,3 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
 }
 
 
-export function adminPlace(value) {
-  if (value && ["categories","users","items","posts","content","settings","orders","deposits","audit"].includes(value.section)) {
-    section=value.section;
-    filter=["pending","approved","review","rejected"].includes(value.filter)?value.filter:"";
-  }
-  return {section,filter};
-}
-export function inventoryDraft(form) {
-  const files={};
-  for(const box of form.querySelectorAll(".local-photo")){
-    const d=drafts.get(box);
-    if(d && (d.file || d.url!==undefined)) files[box.dataset.photo]={file:d.file,url:d.url};
-  }
-  return {files,images:form.dataset.op==="item"?[...images]:[]};
-}
-export function restoreInventory(form, draft, kit) {
-  if(form.dataset.op==="item" && Array.isArray(draft.images)){
-    images=draft.images.filter(x=>typeof x==="string" && (/^\/media\/[a-f0-9-]{36}\.webp$/.test(x)||images.includes(x))).slice(0,10);
-    draw(kit);
-  }
-  for(const box of form.querySelectorAll(".local-photo")){
-    const d=draft.files?.[box.dataset.photo];
-    if(!d)continue;
-    if(!d.file && d.url===""){ drafts.set(box,d);preview(box,"","Ảnh sẽ được gỡ khi lưu.");continue; }
-    if(!(d.file instanceof Blob))continue;
-    drafts.set(box,d);
-    const reader=new FileReader();
-    reader.onload=()=>{if(drafts.get(box)===d)preview(box,reader.result,"Ảnh trong bản nháp");};
-    reader.readAsDataURL(d.file);
-  }
-}

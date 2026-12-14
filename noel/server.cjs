@@ -351,11 +351,16 @@ async function handle(req, res) {
         return notices(s,u);
       }));
     }
+    if(op==="member"){
+      const member=current.users.find(u=>u.code===b.code);
+      check(member && b.code,"Không tìm thấy thành viên.",404);
+      return json(require("./core.cjs").publicProfile(current,member));
+    }
     if (op === "profile") {
       limit(ctx.uid+":profile-edit",8);
       check(typeof b.name==="string" && b.name.trim().length && b.name.length<=60,"Kiểm tra tên hiển thị.");
       const photo=b.photo,cover=b.cover,removeCover=b.removeCover;
-      b={name:b.name,removePortrait:b.removePortrait===true,avatarCrop:b.avatarCrop,coverCrop:b.coverCrop};
+      b={name:b.name,social:b.social,removePortrait:b.removePortrait===true,avatarCrop:b.avatarCrop,coverCrop:b.coverCrop};
       for(const c of [b.avatarCrop,b.coverCrop])if(c!==undefined)
         check(c&&Number.isFinite(c.x)&&c.x>=0&&c.x<=100&&Number.isFinite(c.y)&&c.y>=0&&c.y<=100&&Number.isFinite(c.z)&&c.z>=1&&c.z<=4,"Khung ảnh không hợp lệ.");
       if(cover)b.coverId=await portrait(cover,ctx.uid,secrets,request,true,true);else if(removeCover===true)b.coverId="";
@@ -482,7 +487,7 @@ async function handle(req, res) {
       );
       return json({ url });
     }
-    if (["item", "import", "buy", "delivery"].includes(op))
+    if (["item", "import", "buy", "delivery","inventory"].includes(op))
       check(secrets, "Chưa cấu hình khóa kho hàng.", 503);
     const data = await store.run((s) => {
       let profile = authorize(s);

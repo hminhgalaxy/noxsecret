@@ -89,7 +89,7 @@ export function makeHub({
       <div class="profile-cover" data-cover><button type="button" class="change-cover" data-act="edit-cover">${icon("camera")} Đổi ảnh bìa</button><img src="/assets/noel/img/n.svg" alt=""></div>
       <div class="identity-info"><button class="photo-action" type="button" data-act="edit-profile" aria-label="Đổi ảnh đại diện">${avatar()}<b>${icon("camera")}</b></button>
       ${btn("edit-profile", "Chỉnh sửa", "", "pencil")}
-      <h2>${e(u.name)} ${role(s)}</h2><p>${e(u.email)}</p><small>ID: ${e(u.code)} · Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
+      <h2>${e(u.name)} ${role(s)}</h2><p class="bio-text">${e(u.social?.bio)}</p>${btn("connections","Giới thiệu và liên kết","","pencil")}${btn("member:"+u.code,"Xem hồ sơ công khai","","eye")}<p>${e(u.email)}</p><small>ID: ${e(u.code)} · Tham gia ${new Date(u.joined).toLocaleDateString("vi-VN")}</small>
       <div class="profile-stats"><button data-act="go:orders"><strong>${orders}</strong>Đơn đã mua</button><button data-act="tab:deposits"><strong>${s.deposits.filter((d) => d.uid === u.uid && d.status === "approved").length}</strong>Lần nạp</button></div></div>
       </section><section class="profile-right"><div class="purse"><div><small>Số dư ví</small><strong>${money(u.balance)}</strong></div>${btn("go:wallet", "Nạp tiền", "", "plus")}</div>
       <div class="account-group">${link("go:orders", "Đơn mua và giao dịch", "shopping-bag")}${link("go:preferences","Cài đặt","settings-2")}${link("notifications", "Thông báo", "bell")}${link("fav", "Đã yêu thích", "heart")}${link("chat", "Hỗ trợ trực tuyến", "headphones")}</div>
@@ -264,7 +264,7 @@ export function makeHub({
                 ["Doanh thu", money(data.revenue)],
               );
             host.innerHTML =
-              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("manageRoles","Phân quyền Admin","","shield-check")+btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("category","Tạo danh mục","","layers")}${btn("goods","Đăng vật phẩm","","package")}${s.admin?btn("publish","Thông báo","","bell")+btn("studio","Giao diện & nhạc","","volume-2"):""}${btn("item", "Đăng acc", "", "plus")}${btn("post", "Viết bài", "", "pencil")}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
+              `<div class="live-time">${icon("activity")} Cập nhật lúc ${new Date(data.at).toLocaleTimeString("vi-VN")}</div><div class="dash-grid">${stats.map(([k, v]) => "<div><small>" + k + "</small><strong>" + e(v) + "</strong></div>").join("")}</div><div class="dash-actions">${s.admin?btn("manageRoles","Phân quyền Admin","","shield-check")+btn("go:promos","Mã giảm giá","","ticket"):""}${btn("go:dev", "Quản lý", "primary", "settings")}${btn("category","Tạo danh mục","","layers")}${btn("goods","Đăng dịch vụ","","package")}${s.admin?btn("publish","Thông báo","","bell")+btn("studio","Giao diện & nhạc","","volume-2"):""}${btn("item", "Đăng acc", "", "plus")}${s.admin?btn("post", "Viết bài", "", "pencil"):""}${btn("chat", "Hộp thư", "", "headphones")}</div>` +
               data.recent
                 .map(
                   (x) =>

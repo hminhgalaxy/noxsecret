@@ -55,6 +55,15 @@ export function create(host) {
     gift.updateMatrixWorld();
     gifts.push(gift);
   }
+  let phase="", nextMeteor=performance.now()+4000, start=-1, sx=0, sy=0;
+  function lighting(force=false){
+    const h=new Date(Date.now()+7*3600000).getUTCHours();
+    const current=h>=19||h<5?"night":h<7||h>=17?"dusk":"day";
+    if(force||phase!==current){
+      phase=current;sky(bg.getContext("2d"),w,phase);
+    }
+  }
+  const clock=setInterval(()=>lighting(),60000);
   function resize() {
     const ratio = Math.min(devicePixelRatio || 1, 2);
     w = (host.clientWidth * 400) / Math.max(1, host.clientHeight);
@@ -64,7 +73,7 @@ export function create(host) {
       c.height = host.clientHeight * ratio;
       c.getContext("2d").scale(c.width / w, c.height / 400);
     }
-    sky(bg.getContext("2d"), w);
+    lighting(true);
     dirty = true;
     draw(0);
   }
@@ -82,6 +91,20 @@ export function create(host) {
     dirty = false;
     tilt += (target - tilt) * 0.08;
     g.clearRect(0, 0, w, 400);
+    if(phase!=="day" && t>0){
+      if(t>=nextMeteor){
+        start=t;nextMeteor=t+9500+Math.random()*15000;
+        sx=w*(.55+Math.random()*.4);sy=10+Math.random()*65;
+      }
+      const a=(t-start)/1150;
+      if(start>=0 && a>=0 && a<1){
+        const x=sx-a*195,y=sy+a*92;
+        g.save();g.globalAlpha=Math.sin(Math.PI*a);
+        const tail=g.createLinearGradient(x,y,x+96,y-45);
+        tail.addColorStop(0,"white");tail.addColorStop(1,"transparent");
+        poly(g,[[x,y],[x+96,y-45],[x,y+2]],tail);halo(g,x,y,12,"#dffaffbb");dot(g,x,y,1.7,"white");g.restore();
+      }
+    }
     const mobile = w < 690 && !host.closest(".auth-page");
     g.save();
     g.translate(x0, mobile ? 284 : 360);
@@ -248,7 +271,7 @@ export function create(host) {
   return {
     draw,
     dispose() {
-      obs.disconnect();
+      clearInterval(clock);obs.disconnect();
       host.parentNode?.removeEventListener("pointermove", pointer);
       box.dispose();
       gifts.forEach((g) => g.children.forEach((m) => m.material.dispose()));

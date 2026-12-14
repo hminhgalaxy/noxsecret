@@ -55,7 +55,8 @@ export function friendly(message) {
   return String(message || "Không thể thực hiện thao tác.")
     .replace(/Failed to fetch|NetworkError when attempting to fetch resource/gi, "Không kết nối được với máy chủ. Kiểm tra mạng rồi thử lại.")
     .replace(/\s*\[(?:PAYOS|NX)_[A-Z_0-9]+\]/g, "")
-    .replace(/payOS|Firebase/gi, "hệ thống")
+    .replace(/payOS|Firebase|Vercel/gi, "hệ thống")
+    .replace(/VietQR/gi,"QR").replace(/đối soát/gi,"xác nhận").replace(/cấu hình/gi,"cài đặt").replace(/máy chủ/gi,"hệ thống")
     .replace(/CAPTCHA|Turnstile/gi, "xác minh bảo mật")
     .replace(/INVENTORY_KEY|ADMIN_UID|API[_ ]KEY/gi, "cấu hình bảo mật");
 }

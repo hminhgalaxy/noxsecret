@@ -27,7 +27,7 @@ export function settingsPage({ s, e, btn, input, icon }, snowOn) {
   }
   ${s.admin ? btn("go:promos", "Quản lý mã giảm giá", "", "badge-percent") : ""}</section>
   <section class="panel prefs-switches">${switcher("snow", "Tuyết và chuyển động", "snowflake", snowOn)}${switcher("notice-toggle", "Hiện số thông báo chưa đọc", "bell", localStorage.getItem("nx:notices") !== "off")}</section>
-  <section class="panel prefs-links">${u ? btn("edit-profile", "Chỉnh sửa hồ sơ", "", "user") + (u.provider?.includes("password") ? btn("password", "Đổi mật khẩu", "", "lock-keyhole") : "") : ""}${btn("go:notifications", "Trung tâm thông báo", "", "bell")}${btn("go:help", "Hướng dẫn và hỗ trợ", "", "circle-help")}</section></div>`;
+  <section class="panel prefs-links">${u?btn("connections","Liên kết và quyền riêng tư","","user"):""}${u ? btn("edit-profile", "Chỉnh sửa hồ sơ", "", "user") + (u.provider?.includes("password") ? btn("password", "Đổi mật khẩu", "", "lock-keyhole") : "") : ""}${btn("go:notifications", "Trung tâm thông báo", "", "bell")}${btn("go:help", "Hướng dẫn và hỗ trợ", "", "circle-help")}</section></div>`;
 }
 export function promotionList({ s, e, btn, icon, money, copy }) {
   if (!s.admin) return "<p>Chỉ DEV được quản lý mã.</p>";
@@ -176,6 +176,7 @@ export async function startPurchase(k, product) {
     "Xác nhận mua",
     `<div id="checkout" class="stack"><b>${k.e(product.name)}</b>
     ${product.warranty ? "<small>" + k.e(product.warranty) + "</small>" : ""}
+    ${product.digital?'<label class="private-request">Yêu cầu cho đơn này (không bắt buộc)<textarea rows="3" maxlength="1800" autocomplete="off" spellcheck="false" placeholder="Ví dụ: tên nhân vật, máy chủ hoặc yêu cầu riêng"></textarea><small>Chỉ bạn và người đăng xem được. Không nhập mật khẩu, mã OTP hay thông tin thẻ.</small></label>':""}
     <form data-op="applyPromo" class="promo-form">${k.input("code", "Mã giảm giá", k.s.me.savedPromo || "", codeField)}<button type="submit">Áp dụng</button></form>
     ${networkNote}
     <div class="coupon-status"><small role="status"></small>${k.btn("clear-coupon", "Gỡ mã", "clear-coupon")}</div>
@@ -236,6 +237,7 @@ export function confirmData(host, id) {
     throw Error("Hãy áp dụng hoặc gỡ mã giảm giá.");
   return {
     id,
+    ...(product.digital?{note:host.querySelector(".private-request textarea").value.trim()}:{}),
     expected: product.price,
     total: offer?.total ?? product.price,
     code: offer?.code || "",

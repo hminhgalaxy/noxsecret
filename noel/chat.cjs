@@ -7,12 +7,13 @@ const threadPath = uid => "support/" + hash(uid);
 const imagePath = (uid, id) => "support-media/" + hash(uid) + "/" + id;
 const staff = ctx => !!(ctx.admin || ctx.editor);
 function chat(box, request) {
-  async function read(uid, cas = false) {
-    const path = threadPath(uid);
+  const channelKey=(uid,channel)=>channel ? JSON.stringify([uid,channel]) : uid;
+  async function read(uid,channel,cas = false) {
+    const path = threadPath(channelKey(uid,channel));
     const r = await request(path, "GET", undefined, cas ? {"X-Firebase-ETag":"true"} : {});
     const raw = await r.json();
-    const data = raw ? box.open(raw, path) : {uid, messages: [], updatedAt: 0};
-    check(data.uid === uid, "Không tìm thấy cuộc trò chuyện.", 404);
+    const data = raw ? box.open(raw, path) : {uid,channel,messages: [], updatedAt: 0};
+    check(data.uid === uid && (data.channel||"")===channel, "Không tìm thấy cuộc trò chuyện.", 404);
     return {data, tag: r.headers.get("etag")};
   }
   function target(ctx, b, current) {
@@ -25,26 +26,32 @@ function chat(box, request) {
   }
   async function handle(op, b, ctx, current) {
     check(box, "Hỗ trợ tạm thời chưa sẵn sàng.", 503);
+    if(b.asCustomer===true && staff(ctx))ctx={...ctx,admin:false,editor:false};
+    const ownChannel = ctx.admin ? "dev" : hash("support:"+ctx.uid).slice(0,24);
+    const channel = b.channel || "";
+    check(typeof channel==="string" && (!channel || roster(current).some(person=>person.id===channel)),"Người hỗ trợ không còn khả dụng.",404);
+    check(!staff(ctx)||!channel||channel===ownChannel,"Không có quyền xem cuộc trò chuyện này.",403);
     if (op === "chat-list") {
       check(staff(ctx), "Không có quyền xem danh sách.", 403);
       const raw = await (await request("support")).json();
       const users = new Map(current.users.map(u => [u.uid,u]));
       return {staff:roster(current),threads: Object.entries(raw || {}).map(([key, value]) => {
         const t = box.open(value, "support/" + key), last = t.messages.at(-1);
-        return {uid:t.uid, name:users.get(t.uid)?.name || "Khách hàng", updatedAt:t.updatedAt,
+        if(t.channel && t.channel!==ownChannel)return null;
+        return {uid:t.uid,channel:t.channel||"", name:require("./core.cjs").publicProfile(current,users.get(t.uid))?.name || "Khách hàng", updatedAt:t.updatedAt,
           preview:last?.text?.slice(0,120) || (last?.image ? "Ảnh đính kèm" : ""), waiting:last?.role === "CUSTOMER"};
-      }).filter(t => users.has(t.uid)).sort((a,b) => b.updatedAt-a.updatedAt)};
+      }).filter(t => t && users.has(t.uid)).sort((a,b) => b.updatedAt-a.updatedAt)};
     }
-    const u = target(ctx,b,current), uid = u.uid;
+    const u = target(ctx,b,current), uid = u.uid, bucket=channelKey(uid,channel);
     if (op === "chat-read") {
-      const {data} = await read(uid);
-      return {staff:roster(current),messages:data.messages.slice(-100).map(({sender,...m}) => ({...m, mine:sender===ctx.uid})), name:u.name, updatedAt:data.updatedAt};
+      const {data} = await read(uid,channel);
+      return {staff:roster(current),messages:data.messages.slice(-100).map(({sender,...m}) => ({...m, mine:sender===ctx.uid})), name:require("./core.cjs").publicProfile(current,u).name, updatedAt:data.updatedAt};
     }
     if (op === "chat-image") {
       check(typeof b.id === "string" && /^[a-f0-9-]{36}$/.test(b.id), "Ảnh không hợp lệ.");
-      const {data} = await read(uid);
+      const {data} = await read(uid,channel);
       check(data.messages.some(m => m.image === b.id), "Không tìm thấy ảnh.", 404);
-      const path = imagePath(uid,b.id), raw = await (await request(path)).json();
+      const path = imagePath(bucket,b.id), raw = await (await request(path)).json();
       check(raw,"Không tìm thấy ảnh.",404);
       return {image:box.open(raw,path)};
     }
@@ -68,18 +75,18 @@ function chat(box, request) {
     }
     let saved = false;
     for (let attempt=0;attempt<7;attempt++) {
-      const {data,tag} = await read(uid,true);
+      const {data,tag} = await read(uid,channel,true);
       if (data.messages.some(m => m.id === id && m.sender === ctx.uid)) return {ok:true};
       check(data.messages.length < 1000,"Hộp thoại đã đầy. Vui lòng liên hệ hỗ trợ.");
       check(tag,"Không thể lưu cuộc trò chuyện. Thử lại.",503);
       if (attachment && !saved) {
-        const p = imagePath(uid,imageId);
+        const p = imagePath(bucket,imageId);
         await request(p,"PUT",box.seal("data:image/webp;base64,"+attachment.toString("base64"),p));
         saved = true;
       }
-      data.messages.push({id,sender:ctx.uid,name:actor?.name || "Noxeras",role:ctx.admin?"DEV":ctx.editor?"ADMIN":"CUSTOMER",text,image:imageId,at:Date.now()});
+      data.messages.push({id,sender:ctx.uid,name:require("./core.cjs").publicProfile(current,actor)?.name || "Noxeras",role:ctx.admin?"DEV":ctx.editor?"ADMIN":"CUSTOMER",text,image:imageId,at:Date.now()});
       data.updatedAt = Date.now();
-      const r = await request(threadPath(uid),"PUT",box.seal(data,threadPath(uid)),{"if-match":tag});
+      const r = await request(threadPath(bucket),"PUT",box.seal(data,threadPath(bucket)),{"if-match":tag});
       if (r.ok) return {ok:true};
     }
     check(false,"Hệ thống đang bận, thử lại sau.",503);

@@ -153,7 +153,7 @@ export function editor(
       await test.decode();
       if (!root.isConnected) return;
       items[which] = { src, file: src, crop: fresh(), changed: true };
-      root.dispatchEvent(new Event("draftchange",{bubbles:true}));
+
       render();
     } catch (ex) {
       if (root.isConnected)
@@ -236,25 +236,3 @@ export function editor(
     }
 }
 
-export function profileDraft(form) {
-  const editor=editors.get(form);
-  if (!editor) return;
-  const data={mode:form.querySelector('[data-kind][aria-pressed=true]')?.dataset.kind};
-  for(const [key,it] of Object.entries(editor.items)) {
-    if(it.changed)data[key]={file:it.file,crop:{...it.crop},remove:!!it.remove};
-  }
-  return data;
-}
-export function restoreProfile(form,data){
-  const editor=editors.get(form);
-  if(!editor || !data)return;
-  for(const key of ["avatar","cover"]){
-    const it=data[key];
-    if(!it)continue;
-    if(it.file && !/^data:image\/(gif|webp|jpeg|png);base64,/.test(it.file))continue;
-    const old=editor.items[key];
-    if(it.remove||it.file)editor.items[key]={...it,changed:true,src:it.file};
-    else Object.assign(old,{changed:true,crop:it.crop});
-  }
-  form.querySelector(data.mode==="cover"?'[data-kind=cover]':'[data-kind=avatar]').click();
-}

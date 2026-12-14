@@ -79,7 +79,7 @@ function profile(
   if (!u) {
     u = {
       uid,
-      name: name || email.split("@")[0],
+      name: titleCase(name || email.split("@")[0]),
       joined: joined || now,
       avatar: avatar || "",
       balance: 0,
@@ -97,37 +97,84 @@ function publicItem(s, p) {
     s.categories.some((c) => c.id === p.cat && !c.hidden)
   );
 }
+const titleCase = text => text.trim().normalize("NFC").replace(/\s+/gu," ").replace(/[\p{L}\p{M}\d]+/gu,word=>{
+  if (/^(?:vip|id|vpn|robux|pvp|npc|pve|xp|fps|afk|btc)$/i.test(word) && !/^robux$/i.test(word))return word.toUpperCase();
+  if (/^gamepass$/i.test(word))return "Gamepass";
+  if (/^v\d+$/i.test(word))return word.toUpperCase();
+  return word.charAt(0).toLocaleUpperCase("vi-VN")+word.slice(1);
+});
+function staffID(s,u){
+  if(!u)return "";
+  if(u.uid===(process.env.ADMIN_UID?.trim()||s.ownerUid) && u.email?.toLowerCase()==="hminhgalaxy@gmail.com")return "dev";
+  if(u.editor && u.adminEmail===u.email)return require("node:crypto").createHash("sha256").update("support:"+u.uid).digest("hex").slice(0,24);
+  return "";
+}
+function publicProfile(s,u){
+  if(!u)return null;
+  const channel=staffID(s,u),hidden=u.social?.private===true;
+  return {code:u.code,channel,name:hidden?(channel==="dev"?"Noxeras DEV":channel?"Quản trị viên "+u.code.slice(-4):"Thành viên"):titleCase(u.name || "Thành viên"),
+    ...(hidden?{}:{social:u.social||{}})};
+}
 function roster(s) {
-  return [{name:"Noxeras DEV",role:"DEV"}, ...s.users.filter(u=>u.editor===true && u.adminEmail===u.email).map(u=>({name:u.name,role:"ADMIN"}))];
+  const people=s.users.filter(u=>staffID(s,u)).map(u=>{
+    const {channel:id,name,code}=publicProfile(s,u);
+    return {id,name,code,role:id==="dev"?"DEV":"ADMIN"};
+  });
+  if(!people.some(x=>x.id==="dev"))people.unshift({id:"dev",name:"Noxeras DEV",role:"DEV"});
+  return people.sort((a,b)=>Number(b.id==="dev")-Number(a.id==="dev"));
+}
+function socialData(value){
+  const data={private:value.private===true,bio:str(value.bio,350)};
+  const phone=str(value.zalo,30).replace(/[\s.-]/g,"").replace(/^\+?84/,"0");
+  check(!phone||/^0[35789]\d{8}$/.test(phone),"Kiểm tra lại số Zalo.");
+  data.zalo=phone;
+  for(const name of ["facebook","tiktok","x"]){
+    const handle=str(value[name],160).replace(new RegExp("^https?://(?:www[.])?"+name+"[.]com/","i"),"").replace(/^@/,"").replace(/\/$/,"");
+    check(!handle||/^[A-Za-z0-9_.-]{1,64}$/.test(handle)&&!/^\.+$/.test(handle),"Hãy nhập đúng tên tài khoản "+name+".");
+    data[name]=handle;
+  }
+  return data;
+}
+function remaining(s,p) {
+  return p.status!=="sold" && s.vault["@"+p.id] ? 1+(s.extraStock?.["@"+p.id]?.length||0):0;
 }
 function view(s, context = {}, now = Date.now()) {
   const { uid, admin = false } = context,
     me = s.users.find((a) => a.uid === uid);
   const { receiver, ...settings } = s.settings;
+  const counts = new Map();
+  for (const o of s.orders)if(o.status==="paid")counts.set(o.item,(counts.get(o.item)||0)+1);
+  const members=new Map(s.users.map(u=>[u.uid,u]));
+  const seller=id=>publicProfile(s,members.get(id));
+  const sellerId=p=>s.creators?.["@"+p.id];
+  const orderView=({uid:buyer,...o})=>({...o,seller:seller(s.orderCreators?.[o.id]),mine:!!uid&&s.orderCreators?.[o.id]===uid});
   let own = (a) => admin || a.uid === uid;
   return {
     me,
     admin,
     editor: !!context.editor,
     staff: roster(s),
-    posts: (s.posts || []).filter((p) => admin || context.editor || !p.hidden),
+    posts: (s.posts || []).filter((p) => admin || !p.hidden),
     settings: {
       ...settings,
       ready: !!receiver,
       ...(admin ? { receiver } : {}),
     },
     categories: s.categories.filter(
-      (c) => admin || context.editor || !c.hidden,
-    ),
-    items: s.items.filter((p) => admin || context.editor || publicItem(s, p)),
+      (c) => admin || !c.hidden,
+    ).map(c=>({...c,seller:seller(s.categoryCreators?.["@"+c.id])})),
+    items: s.items.filter(p => admin || publicItem(s,p) || (context.editor && sellerId(p)===uid)).map(p=>({
+      ...p, seller:seller(sellerId(p)),mine:!!uid && sellerId(p)===uid, stock:remaining(s,p), sales:counts.get(p.id)||0
+    })),
     deposits: s.deposits
       .filter(own)
       .map((d) => ({ ...d, late: now > d.expires })),
-    orders: s.orders.filter(own),
+    orders: s.orders.filter(own).map(o=>({...orderView(o),uid:o.uid})),
+    soldByMe: uid?s.orders.filter(o=>s.orderCreators?.[o.id]===uid).map(orderView):[],
     ledger: s.ledger.filter(own),
     audit: s.audit.filter(own),
     ...(admin && context.owner ? {archive:s.archive || {}} : {}),
-    users: admin ? s.users : [],
+    users: admin ? s.users.map(({social,...u})=>u) : [],
     ...(admin && context.owner ? {promos:s.promos||[]} : {}),
   };
 }
@@ -135,16 +182,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   const { uid, admin, seal, open } = ctx,
     user = s.users.find((a) => a.uid === uid);
   check(user, "Vui lòng đăng nhập.", 401);
-  const contentOps = [
-    "item",
-    "category",
-    "removeCategory",
-    "removeItem",
-    "import",
-    "content",
-    "post",
-    "removePost",
-  ];
+  const contentOps = ["item","category","import"];
   const dev = () =>
     check(
       admin || (ctx.editor && contentOps.includes(op)),
@@ -160,6 +198,7 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       "review",
       "buy",
       "delivery",
+      "inventory",
       "logout",
     ].includes(op)
   )
@@ -214,38 +253,60 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     o = s.orders.find((a) => a.id === id),
     p = s.items.find((a) => a.id === id);
   function saveItem(x, insert) {
-    let code = str(x.id, 32, true);
+    const creating=insert||!x.id;
+    check(admin || creating,"Admin chỉ được thêm hàng mới.",403);
+    let code = creating ? unique("SP",k=>s.items.some(item=>item.id===k)||s.orders.some(o=>o.item===k)) : str(x.id,32,true);
     check(
       /^[A-Za-z0-9-]+$/.test(code),
       "Mã hàng chỉ gồm chữ, số và dấu gạch ngang.",
     );
     const old = s.items.find((a) => a.id === code);
-    check(!insert || !old, "Mã hàng bị trùng.");
-    check(old?.status !== "sold", "Hàng đã bán không thể thay đổi.");
+    check(creating || old,"Không tìm thấy sản phẩm.",404);
+    check(old?.status !== "sold" || (old.digital && old.batch), "Hàng đã bán không thể thay đổi.");
+    const category=s.categories.find(c=>c.id===x.cat);
+    const section=str(x.group??old?.group,48);
+    check(!section||category?.groups?.includes(section),"Mảng này không còn trong danh mục.");
+    check(!category?.groups?.length || section || op==="import" || old,"Hãy chọn một mảng.");
+    if(old && s.creators?.["@"+code]!==uid)check(!x.payload && !x.password && !x.username,"Chỉ người đăng được thêm nội dung ẩn.",403);
     const v = {
+      group:section || (op==="import"?category?.groups?.[0]||"":""),
       ...fields(x, "race fruit mastery beli fragments gear"),
       ...fields(x, "description warranty", 3000),
       id: code,
-      name: str(x.name, 110, true),
+      name: titleCase(str(x.name, 110, true)),
       cat: str(x.cat),
       price: integer(x.price, 1),
       digital:x.digital===true,
-      level: x.digital===true?1:integer(x.level, 1, 99999),
-      sea: x.digital===true?1:integer(x.sea, 1, 3),
+      level: x.digital===true?1:integer(x.level||old?.level||1, 1, 99999),
+      sea: x.digital===true?1:integer(x.sea||old?.sea||1, 1, 3),
       status: str(x.status),
-      featured: x.featured === true,
+      featured: admin && x.featured === true,
       created: old?.created || now,
     };
     check(
-      s.categories.some((c) => c.id === v.cat) &&
+      s.categories.some((c) => c.id === v.cat && (admin || !c.hidden)) &&
         ["sale", "draft", "hidden"].includes(v.status),
       "Kiểm tra danh mục và trạng thái.",
     );
     check(Array.isArray(x.images) && x.images.length <= 10);
     v.images = x.images.map(path => img(path, old?.images)).filter(Boolean);
     if(old && Boolean(old.digital)!==v.digital)check(false,"Tạo sản phẩm mới khi đổi loại.");
-    if(v.digital){
-      if(x.payload?.trim())s.vault["@"+code]=seal({content:str(x.payload,16000,true)},code);
+    if(v.digital || old?.batch || x.payload?.trim()){
+      v.batch=true;
+      const payload=str(x.payload,64000);
+      if(payload){
+        const units=payload.split(/^---[ \t]*\r?$/m).map(t=>t.trim());
+        check(units.length<=100 && units.every(t=>t && t.length<=16000),"Mỗi phần giao cần có nội dung, tối đa 16.000 ký tự và 100 phần/lần.");
+        check(remaining(s,{...v,status:"sale"})+units.length<=500,"Kho tối đa 500 phần cho một sản phẩm.");
+        const bucket="@"+code;
+        s.extraStock??={};
+        const queue=s.extraStock[bucket]??=[];
+        for(const content of units){
+          const sealed=seal({content},code);
+          if(!s.vault[bucket])s.vault[bucket]=sealed;
+          else queue.push(sealed);
+        }
+      }
     }else if (x.username || x.password) {
       check(
         typeof x.password === "string" &&
@@ -263,10 +324,13 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       "Thiếu thông tin bàn giao.",
     );
     if (old) Object.assign(old, v);
-    else s.items.unshift(v);
+    else {s.items.unshift(v);(s.creators??={})["@"+code]=uid;}
+    return code;
   }
   switch (op) {
     case "login":
+      if(ctx.owner && ctx.admin)s.ownerUid=uid;
+      break;
     case "logout":
       break;
     case "promo":
@@ -285,7 +349,8 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
         else if(key==="coverCrop"?b.coverId!==undefined:b.removePortrait||b.portraitId)delete user[key];
       }
       if(b.coverId!==undefined)user.coverId=b.coverId;
-      user.name = str(b.name, 60, true);
+      user.name = titleCase(str(b.name, 60, true));
+      if(b.social) user.social=socialData(b.social);
       if (b.portraitId || b.removePortrait) {
         if(b.portraitId)check(/^[a-f0-9-]{36}$/.test(b.portraitId));
         user.avatar="";
@@ -343,15 +408,26 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       check((!offer && b.total===undefined) ||
         (b.total===total && (!offer || b.revision===offer.revision)),
         "Ưu đãi đã thay đổi. Hãy áp dụng lại mã trước khi mua.",409);
+      const sku=unique("MH",v=>s.orders.some(o=>o.sku===v),12);
+      const note=p.digital ? str(b.note,1800) : "";
+      const delivery=(p.digital||p.batch) ? seal({...open(s.vault["@"+id],id),note},order) : null;
       post(user, -total, "buy", order);
       if(offer){
         discounts.redeem(s,ctx,offer.code,now);
         if(user.savedPromo===offer.code)delete user.savedPromo;
       }
-      p.status = "sold";
+      if(delivery){
+        (s.deliveries??={})[order]=delivery;
+        const next=s.extraStock?.["@"+id]?.shift();
+        if(next)s.vault["@"+id]=next;
+        else delete s.vault["@"+id];
+        p.batch=true;
+      }
+      if(!delivery || !s.vault["@"+id])p.status="sold";
+      if(s.creators?.["@"+id])(s.orderCreators??={})[order]=s.creators["@"+id];
       s.orders.unshift({
         uid,
-        id: order,
+        id: order, sku,
         item: p.id, digital:!!p.digital,
         name: p.name,
         price: total,
@@ -363,13 +439,21 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       id = order;
       break;
     }
+    case "inventory": {
+      check(p && s.creators?.["@"+id]===uid,"Chỉ người đăng được xem kho riêng.",403);
+      const pending=[s.vault["@"+id],...(s.extraStock?.["@"+id]||[])].filter(Boolean);
+      const index=integer(b.index??0,0,Math.max(0,pending.length-1));
+      check(p.status!=="sold"&&pending.length,"Hết hàng. Xem phần đã bán trong Đơn bán.");
+      result={...open(pending[index],id),count:pending.length,index};
+      break;
+    }
     case "delivery":
       check(
-        o && (o.uid === uid || admin) && o.status === "paid",
+        o && (o.uid === uid || s.orderCreators?.[o.id]===uid) && o.status === "paid",
         "Không có quyền xem bàn giao.",
         403,
       );
-      result = open(s.vault["@" + o.item], o.item);
+      result = s.deliveries?.[o.id] ? open(s.deliveries[o.id],o.id) : open(s.vault["@"+o.item],o.item);
       break;
     case "refund":
       check(o && o.status === "paid", "Đơn này không thể hoàn lại.");
@@ -387,22 +471,27 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       target(id).blocked = b.blocked === true;
       break;
     case "category": {
-      check(/^[a-z0-9-]{1,40}$/.test(id));
+      check(/^[a-zA-Z0-9-]{1,40}$/.test(id));
       let c = s.categories.find((a) => a.id === id);
+      check(admin || !c,"Chỉ DEV được thay đổi danh mục đã đăng.",403);
+      check(!s.categories.some(t=>t.id!==id&&t.id.toLowerCase()===id.toLowerCase()),"Mã danh mục đã tồn tại.");
+      const groups=b.groups===undefined?c?.groups||[]:[...new Set(str(b.groups,1200).split(/[,\n]/).map(titleCase).filter(Boolean))];
+      check(groups.length<=20 && groups.every(x=>x.length<=48),"Tối đa 20 mảng, mỗi tên tối đa 48 ký tự.");
+      check(!s.items.some(t=>t.cat===id && t.group && !groups.includes(t.group)),"Chuyển hàng sang mảng khác trước khi bỏ mảng này.");
       let val = {
-        id,
-        name: str(b.name, 60, true),
+        groups,id,
+        name: titleCase(str(b.name, 60, true)),
         image: b.image === undefined ? (c?.image || "") : img(b.image),
         description: str(b.description, 800),
         rank: integer(b.rank),
         hidden: b.hidden === true,
       };
       if (c && b.new === true) {
-        check(Object.keys(val).every(k=>c[k]===val[k]),"Mã danh mục đã tồn tại. Chọn mã khác hoặc sửa danh mục cũ.",409);
+        check(Object.keys(val).every(k=>JSON.stringify(c[k])===JSON.stringify(val[k])),"Mã danh mục đã tồn tại. Chọn mã khác hoặc sửa danh mục cũ.",409);
         break;
       }
       if (c) Object.assign(c, val);
-      else s.categories.push(val);
+      else {s.categories.push(val);(s.categoryCreators??={})["@"+id]=uid;}
       break;
     }
     case "removeCategory":
@@ -413,12 +502,13 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       s.categories = s.categories.filter((c) => c.id !== id);
       break;
     case "item":
-      saveItem(b, b.new === true);
+      id=saveItem(b, b.new === true);
       break;
     case "removeItem":
       check(p && p.status !== "sold");
       s.items = s.items.filter((v) => v !== p);
       delete s.vault["@" + id];
+      if(s.extraStock)delete s.extraStock["@"+id];
       break;
     case "import":
       check(Array.isArray(b.rows) && b.rows.length > 0 && b.rows.length <= 100);
@@ -518,5 +608,5 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   return result;
 }
 
-module.exports = { Fault, check, bank, initial, profile, view, action, roster, quote };
+module.exports = { publicProfile, Fault, check, bank, initial, profile, view, action, roster, quote };
 

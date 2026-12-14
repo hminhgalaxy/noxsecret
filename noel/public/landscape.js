@@ -18,14 +18,15 @@ export function halo(g, x, y, r, c) {
   grad.addColorStop(1, "transparent");
   dot(g, x, y, r, grad);
 }
-export function sky(g, w) {
+export function sky(g, w,phase="night") {
   let seed = 72;
   function rand() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
   const gradient = g.createLinearGradient(0, 0, 0, 400);
-  ["#121432", "#383777", "#7762b6", "#edb7df", "#998fe3"].forEach((v, i) =>
+  const palette=phase==="day"?["#317bc6","#6fb4e9","#a7d9f5","#fff7ea","#dfeafa"]:phase==="dusk"?["#353863","#966a95","#f79782","#ffd5a9","#dbc6ee"]:["#080d21","#1a244d","#45417a","#9186bb","#857db7"];
+  palette.forEach((v, i) =>
     gradient.addColorStop(i / 4, v),
   );
   g.fillStyle = gradient;
@@ -33,8 +34,9 @@ export function sky(g, w) {
   const x = w * 0.67;
   halo(g, x, 82, 180, "#a3e5ff77");
   halo(g, x, 82, 92, "#fbfbff6e");
-  dot(g, x, 82, 34, "#fff6e7");
-  for (let i = 0; i < w * 0.22; i++) {
+  dot(g, x, 82, 34, phase==="night"?"#fff6e7":"#ffe48f");
+  if(phase==="night")dot(g,x+13,72,29,"#293459");
+  for (let i = 0; i < w * (phase==="day"?0:phase==="night"?.22:.045); i++) {
     let sx = rand() * w,
       sy = rand() * 236,
       r = rand() * 1.6;
@@ -56,22 +58,6 @@ export function sky(g, w) {
         "#fffcec",
       );
     }
-  }
-  for (let i = 0; i < 3; i++) {
-    const px = w * (0.48 + 0.205 * i),
-      y = 55 + i * 17;
-    const tail = g.createLinearGradient(px, y, px + 90, y - 35);
-    tail.addColorStop(0, "#ffffffaa");
-    tail.addColorStop(1, "transparent");
-    poly(
-      g,
-      [
-        [px, y],
-        [px + 90, y - 35],
-        [px, y + 1.7],
-      ],
-      tail,
-    );
   }
   function pine(x, y, h, col, ice) {
     g.fillStyle = col;
@@ -228,3 +214,4 @@ export function sky(g, w) {
   hill(364, 0.4, "#abbff4");
   hill(389, 1.9, "#daeaff");
 }
+
