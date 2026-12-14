@@ -1,7 +1,8 @@
 const { owner, ownerEmail } = require("./access.cjs");
 const { receiver, image, webhook, create, paymentStatus } = require("./payos.cjs");
-const { cloud, sessions, media } = require("./cloud.cjs");
+const { cloud, sessions, media, request } = require("./cloud.cjs");
 
+const { chat } = require("./chat.cjs");
 const { createServer } = require("node:http");
 const { readFile } = require("node:fs/promises");
 const { extname } = require("node:path");
@@ -21,6 +22,7 @@ if (require.main === module && !secrets)
     "Thiếu INVENTORY_KEY. Hãy cấu hình khóa riêng trước khi khởi động.",
   );
 const store = cloud(secrets, receiver);
+const support = chat(secrets, request);
 const rates = new Map();
 setInterval(() => {
   for (const m of [rates])
@@ -298,6 +300,10 @@ async function handle(req, res) {
     const current = await store.get();
     const user = authorize(current);
     check(user, "Vui lòng đăng nhập lại.", 401);
+    if (["chat-list","chat-read","chat-send","chat-image"].includes(op)) {
+      limit(ctx.uid + ":" + op, op === "chat-send" ? 18 : 80);
+      return json(await support(op,b,ctx,current));
+    }
     if (op === "role") {
       check(isOwner, "Chỉ DEV được cấp quyền.", 403);
       const email = String(b.email || "")
@@ -433,4 +439,5 @@ if (require.main === module)
   );
 
 module.exports = { handle };
+
 

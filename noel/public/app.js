@@ -1,3 +1,4 @@
+import { createSupport } from "./support.js";
 import { routes, current, url, sitemap, accountPage } from "./routes.js";
 import { drawQR, paymentPage } from "./payment.js";
 import { winter, toggleSnow, controlLabel } from "./snow.js";
@@ -91,6 +92,7 @@ let s,
   selected,
   mode = "login";
 let paymentTimer, paymentGeneration=0;
+const support=createSupport({api:api.api,state:()=>s,login:()=>login("login"),icon,e});
 const empty = (t) => `<p class="empty">${t || "Chưa có dữ liệu."}</p>`;
 function toast(t) {
   let box = $("#toast");
@@ -119,6 +121,7 @@ dialog.oncancel = (ev) => {
 function set(data) {
   s = data;
   me = s.me;
+  support.update();
   likes = JSON.parse(
     localStorage.getItem("fav-" + (me?.uid || "guest")) || "[]",
   );
@@ -255,7 +258,7 @@ function help() {
   return `<section class="panel stack"><h2>${icon("book-open")} Hướng dẫn & hỗ trợ</h2>
  <details open><summary>Mua tài khoản như thế nào?</summary><p>${e(s.settings.guide || "Đăng nhập, chọn tài khoản còn bán và kiểm tra điều kiện bàn giao. Xác nhận mua bằng số dư ví, sau đó mở Đơn mua để nhận tài khoản.")}</p></details>
  <details><summary>Nạp tiền vào ví</summary><p>Chọn số tiền và tạo lệnh. Kiểm tra người nhận, số tiền và toàn bộ nội dung chuyển khoản trước khi xác nhận ở ứng dụng ngân hàng. Mỗi lệnh chỉ dùng một lần.</p></details>
- <details><summary>Đã chuyển tiền nhưng chưa thấy số dư?</summary><p>Mở lịch sử nạp, chọn lệnh và yêu cầu kiểm tra. Ví cập nhật sau khi máy chủ xác nhận giao dịch payOS. Giữ biên lai và mã lệnh, tránh chuyển lại.</p></details>
+ <details><summary>Đã chuyển tiền nhưng chưa thấy số dư?</summary><p>Mở lịch sử nạp, chọn lệnh và yêu cầu kiểm tra. Ví cập nhật sau khi máy chủ xác nhận giao dịch. Giữ biên lai và mã lệnh, tránh chuyển lại.</p></details>
  <details><summary>Chính sách và bảo hành</summary><p>${e(s.settings.policy || "Chính sách chung chưa được cập nhật. Xem điều kiện trên từng sản phẩm trước khi mua.")}</p></details>
  <div>Liên hệ · ${e(s.settings.contact || "Chưa cập nhật")}</div></section>`;
 }
@@ -284,7 +287,7 @@ function wallet() {
     (d) => d.uid === me.uid && ["pending", "review"].includes(d.status),
   );
   return `<h2>${icon("wallet")} Nạp tiền</h2><div class="split"><section class="panel stack"><div class="line">Số dư hiện tại <strong class="price">${money(me.balance)}</strong></div><div class="line">Mã nạp của bạn <b class="code">${me.code}</b></div>
- <small>Chạm một mức tiền để tạo VietQR ngay. Mỗi lệnh có nội dung riêng do payOS cấp. Giữ nguyên nội dung khi quét.</small>
+ <small>Chạm một mức tiền để tạo VietQR ngay. Mỗi lệnh có nội dung riêng. Giữ nguyên nội dung khi quét.</small>
  ${form(
    "deposit",
    input(
@@ -329,7 +332,7 @@ function depositDetail(d) {
  <div class="line">Số tiền ${money(d.amount)} ${copy(d.amount)}</div>
  <div>Nội dung chuyển khoản<div class="line"><b class="code">${e(d.description || d.id)}</b>${copy(d.description || d.id)}</div></div>
  ${qr ? "<small>Kiểm tra tên, số tiền và nội dung sau khi quét. Nếu khác, hãy dừng và liên hệ shop.</small>" : ""}
- <small>Tạo lúc ${date(d.at)} · Hạn ${date(d.expires)}${d.resolved ? "<br>Xử lý lúc " + date(d.resolved) : ""}</small>${e(d.reason)}
+ <small>Tạo lúc ${date(d.at)} · Hạn ${date(d.expires)}${d.resolved ? "<br>Xử lý lúc " + date(d.resolved) : ""}</small>${e(d.reason ? api.friendly(d.reason) : "")}
  ${active && d.late ? "<p>Lệnh đã hết hạn. Không tiếp tục chuyển tiền.</p>" : ""}
  ${d.status === "pending" && d.uid === me.uid ? btn("review:" + d.id, "Tôi đã chuyển khoản · Yêu cầu kiểm tra", "primary") : ""}${btn("refresh:" + d.id, "Cập nhật trạng thái", "", "refresh-cw")}</div>`,
   );
@@ -372,7 +375,7 @@ function history() {
       .map((x) => {
         if (tab === "deposits") return depositRow(x);
         if (tab === "orders")
-          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason)}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Nhận acc", "primary") : ""}</div>`;
+          return `<div class="line record"><span>${e(x.name)} · ${money(x.price)}<small>${x.id} · ${date(x.at)} · ${status[x.status]} ${e(x.reason ? api.friendly(x.reason) : "")}</small></span>${x.status === "paid" ? btn("delivery:" + x.id, "Nhận acc", "primary") : ""}</div>`;
         return `<div class="record"><span>${e(labels[x.type || x.op] || x.op)} · ${e(x.ref || x.id)}<small>${date(x.at)} ${e(x.note || "")} ${x.result === "error" ? "Không thành công" : ""}</small></span>${tab === "ledger" ? `<span>${money(x.delta)}<small>${money(x.before)} → ${money(x.after)}</small></span>` : ""}</div>`;
       })
       .join("") || empty()) +
@@ -380,12 +383,15 @@ function history() {
   );
 }
 function profile() {
-  return `<section class="panel stack narrow"><h2>Cá nhân</h2><b>${e(me.email)}</b><small>UID · ${e(me.uid)}<br>${e(me.provider)} · Tham gia ${date(me.joined)}</small><div class="line">${money(me.balance)} ${btn("go:wallet", "Nạp tiền", "primary")}</div>
+  return `<section class="panel stack narrow"><h2>Cá nhân</h2><b>${e(me.email)} ${s.admin ? '<span class="role role-dev">DEV</span>' : s.editor ? '<span class="role role-admin">ADMIN</span>' : ""}</b><small>Tham gia ${date(me.joined)}</small><div class="line">${money(me.balance)} ${btn("go:wallet", "Nạp tiền", "primary")}</div>
  ${form("profile", input("name", "Tên hiển thị", me.name, "required maxlength=60") + input("avatar", "URL ảnh đại diện", me.avatar, "type=url"), "Lưu hồ sơ")}
  ${me.provider.includes("password") ? btn("password", "Đổi mật khẩu") : ""}${accountLinks()}</section>`;
 }
 function accountLinks() {
   return (
+    btn("go:wallet", "Nạp tiền & số dư", "", "wallet") +
+    btn("chat", "Chat hỗ trợ", "", "headphones") +
+    btn("go:news", "Tin tức", "", "book-open") +
     btn("fav", "Đã yêu thích", "", "heart") +
     btn("go:orders", "Lịch sử và đơn mua", "", "history") +
     (s.admin || s.editor ? btn("go:dev", "Quản trị", "", "settings") : "") +
@@ -492,6 +498,10 @@ function render() {
     .forEach((a) =>
       a.setAttribute("href", url(a.getAttribute("href").slice(1))),
     );
+  for (const image of document.querySelectorAll(".cover img")) {
+    if (!image.complete) {const cover=image.closest(".cover");cover.dataset.loading="true";const ready=()=>delete cover.dataset.loading;image.addEventListener("load",ready,{once:true});image.addEventListener("error",ready,{once:true});}
+  }
+  support.update();
   winter();
   if (page === "payment" && me && !s.offline) watchPayment(generation,s.deposits.find(d=>d.id===selected && d.uid===me.uid));
   if (["login", "register", "reset"].includes(page) && !s.offline && !demo && !me)
@@ -506,7 +516,7 @@ function watchPayment(generation,d) {
     if (generation!==paymentGeneration || page!=="payment" || selected!==d.id) return;
     if (document.hidden || pending) { paymentTimer=setTimeout(tick,2000);return; }
     const label=$("#pay-poll-message");
-    if (label) label.textContent="Đang kiểm tra với payOS…";
+    if (label) {label.classList.add("checking");label.textContent="Đang kiểm tra thanh toán…";}
     try {
       const data=await api.api("payment-status",{id:d.id});
       if(generation!==paymentGeneration) return;
@@ -515,12 +525,12 @@ function watchPayment(generation,d) {
       set(data);
       if(changed){render();return;}
       retry=0;
-      if(label) label.textContent="Đã kiểm tra lúc "+new Date().toLocaleTimeString("vi-VN")+" · Tự động làm mới";
+      if(label) {label.classList.remove("checking");label.textContent="Đã kiểm tra lúc "+new Date().toLocaleTimeString("vi-VN")+" · Tự động làm mới";}
     }catch(ex){
       if(generation!==paymentGeneration)return;
       if(ex.expired){err(ex);return;}
       retry++;
-      if(label) label.textContent="Chờ kết nối payOS, hệ thống sẽ thử lại. Không chuyển thêm tiền.";
+      if(label) {label.classList.remove("checking");label.textContent="Đang chờ kết nối, hệ thống sẽ thử lại. Không chuyển thêm tiền.";}
     }
     if(generation===paymentGeneration) paymentTimer=setTimeout(tick, retry ? 12000 : d.late ? 15000 : 4000);
   };
@@ -558,7 +568,7 @@ function err(ex) {
     location.reload();
     return;
   }
-  toast(ex.message || "Không thể thực hiện thao tác.");
+  toast(api.friendly(ex.message || "Không thể thực hiện thao tác."));
 }
 async function change(op, b = {}) {
   let { result, state } = await api.api(op, { key: crypto.randomUUID(), ...b });
@@ -602,7 +612,11 @@ async function click(el) {
     case "slide":
       slide = +v;
       $(".hero").outerHTML = hero();
-      winter();
+      for (const image of document.querySelectorAll(".cover img")) {
+    if (!image.complete) {const cover=image.closest(".cover");cover.dataset.loading="true";const ready=()=>delete cover.dataset.loading;image.addEventListener("load",ready,{once:true});image.addEventListener("error",ready,{once:true});}
+  }
+  support.update();
+  winter();
       break;
     case "copy":
       await navigator.clipboard.writeText(el.dataset.value);
@@ -708,10 +722,12 @@ async function click(el) {
       break;
     case "menu":
       modal(
-        e(me.name),
+        e(me.name) + (s.admin ? ' <span class="role role-dev">DEV</span>' : s.editor ? ' <span class="role role-admin">ADMIN</span>' : ""),
         `<div class="stack">${btn("go:profile", "Trang cá nhân", "", "user")}${accountLinks()}</div>`,
       );
       break;
+    case "chat":
+      close();support.show();break;
     case "switch":
       modal(
         "Chọn tài khoản demo",
@@ -792,7 +808,7 @@ async function click(el) {
       set(data);
       render();
       const d=s.deposits.find(x=>x.id===v);
-      toast(d?.status==="approved"?"Thanh toán đã được cộng vào ví.":"Đã đối soát với payOS, chưa xác nhận thành công. Không chuyển thêm tiền.");
+      toast(d?.status==="approved"?"Thanh toán đã được cộng vào ví.":"Chưa xác nhận thanh toán thành công. Không chuyển thêm tiền.");
       break;
     }
     case "buy":
@@ -940,4 +956,5 @@ try {
   );
   err(ex);
 }
+
 

@@ -96,7 +96,7 @@ export function adminPage({
         ? "<small>Chế độ xem thử. Việc cấp quyền bằng Gmail chỉ có trên máy chủ.</small>"
         : form(
             "role",
-            "<h3>Quản lý Admin</h3><small>Chỉ cấp quyền quản lý danh mục, kho và nội dung cho thành viên đã xác minh Gmail.</small>" +
+            "<h3>Quản lý Admin</h3><small>Cấp quyền quản lý kho, nội dung và trả lời chat cho thành viên đã xác minh Gmail và từng đăng nhập.</small>" +
               input("email", "Gmail thành viên", "", "type=email required") +
               '<label>Thao tác<select name="role"><option value="give">Cấp quyền Admin</option><option value="remove">Thu hồi quyền Admin</option></select></label>',
             "Xác nhận phân quyền",
@@ -241,7 +241,7 @@ export function adminPage({
       break;
     }
   }
-  return `<div class="line"><h2>Quản trị ${demo ? "· Demo" : ""}</h2>${btn("reload", "Cập nhật", "", "refresh-cw")}</div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
+  return `<div class="line"><h2>Quản trị <span class="role ${s.admin ? "role-dev" : "role-admin"}">${s.admin ? "DEV" : "ADMIN"}</span> ${demo ? "· Demo" : ""}</h2><div class="row">${btn("chat","Hộp thư hỗ trợ","primary","headphones")}${btn("reload", "Cập nhật", "", "refresh-cw")}</div></div>${s.admin ? `<div class="panel row">Doanh thu ${money(amount)} · ${s.orders.length} đơn · ${count("sale")} đang bán · ${count("sold")} đã bán · ${pending} lệnh chờ</div>` : ""}<div class="chips tabs">${Object.entries(
     tabs,
   )
     .map(([k, t]) => btn("section:" + k, t, section === k ? "chosen" : ""))
@@ -566,3 +566,4 @@ export async function adminSubmit(op, b, f, { change, toast }) {
   rows = [];
   toast(result.review ? "Lệnh cần kiểm tra. Chưa cộng tiền." : "Đã cập nhật.");
 }
+

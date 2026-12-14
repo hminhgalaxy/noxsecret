@@ -93,6 +93,9 @@ function publicItem(s, p) {
     s.categories.some((c) => c.id === p.cat && !c.hidden)
   );
 }
+function roster(s) {
+  return [{name:"Noxeras DEV",role:"DEV"}, ...s.users.filter(u=>u.editor===true && u.adminEmail===u.email).map(u=>({name:u.name,role:"ADMIN"}))];
+}
 function view(s, context = {}, now = Date.now()) {
   const { uid, admin = false } = context,
     me = s.users.find((a) => a.uid === uid);
@@ -102,6 +105,7 @@ function view(s, context = {}, now = Date.now()) {
     me,
     admin,
     editor: !!context.editor,
+    staff: roster(s),
     posts: (s.posts || []).filter((p) => admin || context.editor || !p.hidden),
     settings: {
       ...settings,
@@ -480,4 +484,5 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   return result;
 }
 
-module.exports = { Fault, check, bank, initial, profile, view, action };
+module.exports = { Fault, check, bank, initial, profile, view, action, roster };
+

@@ -38,7 +38,16 @@ async function connect() {
   });
   return auth;
 }
-export async function api(op, b = {}) {
+export function friendly(message) {
+  return String(message || "Không thể thực hiện thao tác.").replace(/\s*\[(?:PAYOS|NX)_[A-Z_0-9]+\]/g,"").replace(/payOS|Firebase/gi,"hệ thống").replace(/CAPTCHA|Turnstile/gi,"xác minh bảo mật").replace(/INVENTORY_KEY|ADMIN_UID|API[_ ]KEY/gi,"cấu hình bảo mật");
+}
+let requests=0;
+export async function api(op,b={}) {
+  const visible=!["ping","chat-read","chat-list","payment-status"].includes(op);
+  if(visible){requests++;document.body.classList.add("network-busy");}
+  try{return await request(op,b);}finally{if(visible&&!--requests)document.body.classList.remove("network-busy");}
+}
+async function request(op, b = {}) {
   const upload = op === "upload",
     h = {};
   if (!upload) h["Content-Type"] = "application/json";
@@ -54,7 +63,7 @@ export async function api(op, b = {}) {
   const data = await r.json().catch(() => {throw Error("Dịch vụ tạm thời không khả dụng.")});
   if (!r.ok) {
     if (r.status === 401) localStorage.removeItem("nx-signed");
-    throw Object.assign(Error(data.error), {
+    throw Object.assign(Error(friendly(data.error)), {
       expired: r.status === 401 && op !== "login",
     });
   }
@@ -86,7 +95,7 @@ export async function widget(mode, onGoogle, onError) {
     sitekey: TURNSTILE_SITEKEY,
     action: mode,
     size: "flexible",
-    theme: "dark",
+    theme: "light",
   });
   if (mode === "login") {
     await script("https://accounts.google.com/gsi/client");
@@ -107,7 +116,7 @@ export async function widget(mode, onGoogle, onError) {
 export async function authenticate(mode, b) {
   try {
     const token = window.turnstile?.getResponse(cap);
-    if (!token) throw Error("Vui lòng hoàn thành CAPTCHA.");
+    if (!token) throw Error("Vui lòng hoàn thành xác minh bảo mật.");
     if (mode === "reset") {
       await api("reset", { email: b.email, token });
       return;
@@ -160,3 +169,4 @@ export async function password(b) {
     throw Error("Không đổi được mật khẩu. Hãy kiểm tra mật khẩu hiện tại.");
   }
 }
+

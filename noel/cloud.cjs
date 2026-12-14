@@ -126,4 +126,5 @@ async function media(id, buffer) {
   }
 }
 
-module.exports = { cloud, sessions, media };
+module.exports = { cloud, sessions, media, request };
+

@@ -26,6 +26,16 @@
       "permanent": true
     },
     {
+      "source": "/",
+      "destination": "/noel",
+      "permanent": false
+    },
+    {
+      "source": "/noxeras",
+      "destination": "/noel",
+      "permanent": false
+    },
+    {
       "source": "/index.html",
       "destination": "/",
       "permanent": true

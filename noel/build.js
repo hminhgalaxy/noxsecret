@@ -108,7 +108,9 @@ for (let f of [
   "routes",
   "snow",
   "payment",
+  "support",
 ])
   if (!["config", "core"].includes(f) || f === (demo ? "core" : "config"))
     execFileSync(process.execPath, ["--check", out + "/" + f + ".js"]);
 console.log("Đã tạo " + out);
+

@@ -33,7 +33,7 @@ function loop(ms) {
     f.y = (f.y + dt * (12 + f.r * 12)) % h;
     g.beginPath();
     g.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    g.fillStyle = "rgba(221,240,255," + (0.16 + 0.16 * f.r) + ")";
+    g.fillStyle = "rgba(132,132,132," + (0.16 + 0.16 * f.r) + ")";
     g.fill();
   }
   scene?.draw(ms);
@@ -68,3 +68,4 @@ export async function winter() {
     scene.draw(0);
   }
 }
+
