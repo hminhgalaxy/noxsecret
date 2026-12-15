@@ -1,10 +1,17 @@
 const marks={
- zalo:'<rect width="32" height="32" rx="8" fill="#0068ff"/><path fill="white" d="M5 4h22q3 0 3 5v11c-1 6-9 9-16 7l-8 2 1-4C1 21 1 9 5 4Z"/><text x="16" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="bold" letter-spacing="-.6" fill="#0068ff">Zalo</text>',
+ zalo:`<rect width="32" height="32" rx="8" fill="#0068ff"/>
+ <path fill="#fff" d="M9.5 1H24a7 7 0 0 1 7 7v12.9c-3.2 4.2-8 6.2-13 6.2-2.6 0-4.8-.4-6.9-1.2-1.9 1.1-4.3 1.8-6.7 1.6 1.5-1 2.3-2.4 2.5-3.9C4 20.9 2.6 17.4 2.6 13.5 2.6 8.6 5.2 4 9.5 1Z"/>
+ <g fill="#0068ff" fill-rule="evenodd">
+  <path d="M5.2 10.2h7v1.6l-4.6 6.1h4.7v1.8H5v-1.6l4.6-6.2H5.2Z"/>
+  <path d="M17.5 13v-.6h1.9v7.3h-1.9v-.6c-.5.5-1.2.8-2 .8-2 0-3.4-1.7-3.4-3.9s1.4-3.8 3.4-3.8c.8 0 1.5.3 2 .8Zm-1.7 1c-1.1 0-1.8.9-1.8 2s.7 2.1 1.8 2.1 1.8-1 1.8-2.1-.7-2-1.8-2Z"/>
+  <rect x="20.2" y="10" width="1.9" height="9.7" rx=".5"/>
+  <path d="M26.4 12.2a3.6 3.85 0 1 0 0 7.7 3.6 3.85 0 1 0 0-7.7Zm0 1.8a1.75 2.05 0 1 0 0 4.1 1.75 2.05 0 1 0 0-4.1Z"/>
+ </g>`,
  facebook:'<circle cx="16" cy="16" r="16" fill="#0866ff"/><path fill="#fff" d="M18.6 32V19h4.3l.7-5h-5v-3c0-1.5.5-2.5 2.7-2.5H24V4.2c-.9-.1-2.3-.3-4-.3-4.2 0-6.8 2.5-6.8 7V14H9v5h4.2v13Z"/>',
  tiktok:'<rect width="32" height="32" rx="8" fill="#080808"/>'+["#25f4ee","#fe2c55","white"].map((color,i)=>'<path fill="'+color+'" transform="translate('+[-1,1,0][i]+' '+[-.7,.8,0][i]+')" d="M17 5h4a6 6 0 0 0 6 6v4a10 10 0 0 1-6-2v7a7.5 7.5 0 1 1-8.5-7.4v4.2A3.4 3.4 0 1 0 17 20Z"/>').join(""),
  x:'<rect width="32" height="32" rx="8" fill="#080808"/><path fill="#fff" fill-rule="evenodd" d="M5 6h6.9l5.5 7.4L24 6h2.6l-8 9 8.5 11h-7l-5.8-7.7L7.5 26H5l8.1-9.2Zm3.7 1.8 12.4 16.4h2.4L11 7.8Z"/>'
 };
-const mark=key=>'<svg class="network-logo" aria-hidden="true" viewBox="0 0 32 32">'+marks[key]+'</svg>';
+const mark=key=>'<svg class="network-logo" data-network="'+key+'" aria-hidden="true" viewBox="0 0 32 32">'+marks[key]+'</svg>';
 function field(k,key,label,value,attrs){
   return '<label class="social-field"><span>'+mark(key)+label+'</span><input name="'+key+'" value="'+k.e(value)+'" '+attrs+'></label>';
 }

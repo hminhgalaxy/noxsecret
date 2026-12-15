@@ -1561,3 +1561,29 @@ header .bar button.instant-panel.editing{background:#151619;color:white;border-r
 @keyframes nxSpark{0%,100%{transform:scale(.65) rotate(-18deg);opacity:.5}48%{transform:scale(1.15) rotate(18deg);opacity:1}}
 @keyframes nxSquares{0%,24%,100%{transform:none}12%{transform:scale(.65);opacity:.55}}
 @keyframes nxWrite{0%,35%,100%{transform:none}10%,24%{transform:translate(2px,-3px) rotate(12deg)}17%{transform:translate(-1px,0)}}
+
+/* Social links: animate the artwork, not the touch area. */
+:is(.social-field,.seller-contact) .network-logo[data-network=zalo]{
+  width:30px;height:30px;flex:0 0 30px;overflow:visible;transform-origin:center
+}
+.seller-contact .zalo-link{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(110deg,#edf5ff,#f5f9ff);color:#064da6!important}
+.seller-contact .zalo-link:focus-visible{outline:2px solid #0068ff;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) .seller-contact :is(.social-row,.zalo-link),
+  body:not(.still) .social-field>span{animation:nxContactIn .34s cubic-bezier(.2,.7,.25,1) backwards}
+  body:not(.still) .seller-contact .social-row:nth-of-type(2){animation-delay:45ms}
+  body:not(.still) .seller-contact .social-row:nth-of-type(3){animation-delay:90ms}
+  body:not(.still) .seller-contact .zalo-link{animation-delay:120ms}
+  body:not(.still) .network-logo[data-network=zalo]{animation:nxZaloLift 5s ease-in-out infinite}
+  body:not(.still) .seller-contact .zalo-link:before{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(110deg,transparent 38%,#fff 50%,transparent 62%);
+    animation:nxZaloLight 5s ease-in-out infinite
+  }
+  body:not(.still) .seller-contact a svg:last-child{transition:transform .22s ease}
+  body:not(.still) .seller-contact a:is(:hover,:focus-visible,:active) svg:last-child{transform:translate(2px,-2px)}
+  body:not(.still) .seller-contact a:active .network-logo{animation:nxPop .4s ease-out}
+}
+@keyframes nxContactIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes nxZaloLift{0%,72%,100%{transform:none}82%{transform:translateY(-2px) rotate(-5deg)}91%{transform:rotate(3deg)}}
+@keyframes nxZaloLight{0%,72%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
