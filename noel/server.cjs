@@ -1,3 +1,5 @@
+const policy=require("./media-policy.cjs");
+const finder=require("./media-search.cjs");
 const {createHmac} = require("node:crypto");
 const {isIP} = require("node:net");
 const { portrait, readPortrait, summary, notices } = require("./account.cjs");
@@ -67,7 +69,7 @@ async function handle(req, res) {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; script-src 'self' https://www.gstatic.com https://accounts.google.com https://challenges.cloudflare.com https://apis.google.com; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-src https://accounts.google.com https://challenges.cloudflare.com https://*.firebaseapp.com; connect-src 'self' https://*.googleapis.com https://accounts.google.com https://challenges.cloudflare.com https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' https://www.gstatic.com https://accounts.google.com https://challenges.cloudflare.com https://apis.google.com; img-src 'self' data: blob: https:; media-src 'self' blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com; frame-src https://accounts.google.com https://challenges.cloudflare.com https://*.firebaseapp.com; connect-src 'self' https://*.googleapis.com https://accounts.google.com https://challenges.cloudflare.com https://*.firebaseapp.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   );
   function json(data, status = 200) {
     res.writeHead(status, {
@@ -333,6 +335,14 @@ async function handle(req, res) {
     const [,current] = await Promise.all([sessions.require(req, res, t), store.get()]);
     const user = authorize(current);
     check(user, "Vui lòng đăng nhập lại.", 401);
+    // Keep previous orders and payment reconciliation accessible while suspended.
+    const readable=["state","logout","delivery","payment-status","qr","portrait","ping","notifications","chat-read","chat-list","chat-image"];
+    if(!readable.includes(op))policy.active(user);
+    ctx.checkMedia=bytes=>policy.moderate(bytes,store,ctx.uid);
+    if(op==="image-search"||op==="image-select"){
+      limit(ctx.uid+":"+op,op==="image-search"?6:12);
+      return json(await (op==="image-search"?finder.search:finder.select)(b,store,ctx.uid));
+    }
     if (["chat-list","chat-read","chat-send","chat-image","chat-delete"].includes(op)) {
       limit(ctx.uid + ":" + op, op === "chat-send" ? 18 : 80);
       return json(await support(op,b,ctx,current));
@@ -382,8 +392,8 @@ async function handle(req, res) {
       b={name:b.name,social:b.social,removePortrait:b.removePortrait===true,avatarCrop:b.avatarCrop,coverCrop:b.coverCrop};
       for(const c of [b.avatarCrop,b.coverCrop])if(c!==undefined)
         check(c&&Number.isFinite(c.x)&&c.x>=0&&c.x<=100&&Number.isFinite(c.y)&&c.y>=0&&c.y<=100&&Number.isFinite(c.z)&&c.z>=1&&c.z<=4,"Khung ảnh không hợp lệ.");
-      if(cover)b.coverId=await portrait(cover,ctx.uid,secrets,request,true,true);else if(removeCover===true)b.coverId="";
-      if(photo)b.portraitId=await portrait(photo,ctx.uid,secrets,request,false,true);
+      if(cover)b.coverId=await portrait(cover,ctx.uid,secrets,request,true,true,ctx.checkMedia);else if(removeCover===true)b.coverId="";
+      if(photo)b.portraitId=await portrait(photo,ctx.uid,secrets,request,false,true,ctx.checkMedia);
     }
     if (op === "role") {
       check(isOwner, "Chỉ DEV được cấp quyền.", 403);
@@ -489,6 +499,7 @@ async function handle(req, res) {
         if (error instanceof Fault) throw error;
         throw new Fault("Không thể xử lý ảnh. Thử ảnh nhỏ hơn hoặc GIF ít khung hình hơn.");
       }
+      await ctx.checkMedia(buffer);
       // Replaying an interrupted upload writes the same media object.
       const id = createHmac("sha256",env.INVENTORY_KEY).update("nx:media:v1:"+ctx.uid+":")
         .update(buffer).digest("hex").slice(0,36);
@@ -510,6 +521,7 @@ async function handle(req, res) {
       check(secrets, "Chưa cấu hình khóa kho hàng.", 503);
     const data = await store.run((s) => {
       let profile = authorize(s);
+      if(!readable.includes(op))policy.active(profile);
       if (op === "logout") profile.lastLogout = Date.now();
       return {
         result: action(s, ctx, op, b),
@@ -519,6 +531,7 @@ async function handle(req, res) {
     if (op === "logout") await sessions.end(req, res);
     json(data);
   } catch (e) {
+    if(e.mediaWarning)return json({error:e.message,code:"NX_MEDIA_POLICY"},403);
     if (ctx && /^[a-zA-Z]{1,24}$/.test(op))
       try {
         await store.run((s) =>

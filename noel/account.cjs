@@ -3,7 +3,7 @@ const { randomUUID, createHash } = require("node:crypto");
 const sharp = require("sharp");
 const portraitPath = (uid, id) =>
   "portraits/" + createHash("sha256").update(uid).digest("hex") + "/" + id;
-async function portrait(input, uid, box, request, cover=false,keepFrame=false) {
+async function portrait(input, uid, box, request, cover=false,keepFrame=false,checkMedia) {
   check(
     typeof input === "string" &&
       input.length <= 2100000 &&
@@ -27,6 +27,7 @@ async function portrait(input, uid, box, request, cover=false,keepFrame=false) {
     check(false, "Hãy chọn ảnh JPG, PNG, WebP hoặc GIF nhỏ hơn.");
   }
   check(bytes.length <= 1800000, "Ảnh quá lớn.");
+  if(checkMedia)await checkMedia(bytes);
   const id = randomUUID(),
     path = portraitPath(uid, id);
   const r = await request(

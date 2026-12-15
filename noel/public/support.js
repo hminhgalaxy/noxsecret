@@ -132,6 +132,7 @@ export function createSupport({api, state, login, icon, e}) {
     const text=f.text.value.trim(),file=f.image.files[0];if(!text&&!file)return;
     busy=true;btn.disabled=true;btn.setAttribute("aria-busy","true");f.text.disabled=f.image.disabled=true;
     try {
+      if(file&&!await ask("Ảnh sẽ được gửi tới Google Vision để kiểm tra nội dung trước khi gửi. Không gửi mật khẩu hoặc giấy tờ cá nhân. Tiếp tục?"))return;
       const chosen=file?await adjust(file,"original"):null;
       if(file&&(!chosen||!f.isConnected))return;
       const image=chosen?await compress(chosen):undefined;

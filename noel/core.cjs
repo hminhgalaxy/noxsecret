@@ -497,6 +497,13 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       integer(b.amount, -s.settings.max, s.settings.max);
       post(target(id), b.amount, "adjust", b.key, reason());
       break;
+    case "clearMediaPolicy":{
+      check(admin&&ctx.owner,"Chỉ DEV có quyền gỡ khóa.",403);
+      const account=target(id);
+      check(account.mediaPolicy?.strikes===b.previous,"Lịch sử vi phạm vừa thay đổi.",409);
+      delete account.mediaPolicy;
+      break;
+    }
     case "block":
       target(id).blocked = b.blocked === true;
       break;

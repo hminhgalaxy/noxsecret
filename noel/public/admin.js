@@ -345,7 +345,8 @@ export function adminPage({
                   : "Chưa có hoạt động"),
             (u.uid===s.me.uid ? "" : btn("memberRole:"+i,u.editor?"Thu hồi Admin":"Cấp Admin","","shield-check")) +
             btn("member:"+u.code,"Hồ sơ")+btn("adjust:" + i, "Điều chỉnh ví") +
-              btn("block:" + i, u.blocked ? "Mở mua" : "Khóa mua"),
+              btn("block:" + i, u.blocked ? "Mở mua" : "Khóa mua")+
+              (u.mediaPolicy?.strikes?btn("clearMediaPolicy:"+i,"Gỡ cảnh cáo · "+u.mediaPolicy.strikes+" lần"):""),
           ),
         )
         .join("");
@@ -690,6 +691,10 @@ export async function adminClick(a, v, el, k) {
     case "status":
       filter = v;
       render();
+      return;
+    case "clearMediaPolicy":
+      if(s.admin&&user?.mediaPolicy&&await ask("Gỡ khóa và đặt lại số lần vi phạm hình ảnh của "+user.name+"?"))
+        await change("clearMediaPolicy",{id:user.uid,previous:user.mediaPolicy.strikes});
       return;
     case "refund":
     case "adjust":

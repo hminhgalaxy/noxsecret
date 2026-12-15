@@ -1,3 +1,4 @@
+import {bindMedia} from "./media-picker.js";
 import {adjust} from "./adjust.js";
 import {editLinks,contact} from "./contacts.js";
 
@@ -136,6 +137,7 @@ function toast(t) {
   timer = setTimeout(() => box.classList.remove("show"), 3100);
 }
 guardFiles(dialog);
+bindMedia(dialog,api.api,icon);
 let modalPath="";
 function close() {
   dismissChoices();

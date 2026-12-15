@@ -1587,3 +1587,21 @@ header .bar button.instant-panel.editing{background:#151619;color:white;border-r
 @keyframes nxContactIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes nxZaloLift{0%,72%,100%{transform:none}82%{transform:translateY(-2px) rotate(-5deg)}91%{transform:rotate(3deg)}}
 @keyframes nxZaloLight{0%,72%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+.find-media,.media-tabs,.media-browser form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.find-media{margin:9px 0}
+.find-media button,.media-tabs button{padding:9px 12px;flex:1;font-size:13px;white-space:nowrap}
+.find-media small,.media-browser small{flex-basis:100%;font-size:12px;line-height:1.55;color:#626672}
+dialog.media-browser{width:min(530px,95vw);padding:18px;overflow-y:auto}
+.media-tabs{margin:14px 0 10px}
+.media-tabs button[aria-pressed=true]{color:white;background:#16171a}
+.media-browser form input{min-width:0;flex:1}
+.media-browser form{margin-bottom:10px}
+.media-browser p{font-size:13px;margin:12px 0}
+.media-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.media-results button{display:grid;min-width:0;gap:6px;padding:5px;background:white;overflow:hidden}
+.media-results img{width:100%;aspect-ratio:1;border-radius:10px;object-fit:contain;background:#f4f5f7}
+.media-results span{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-browser[aria-busy=true] .media-results{pointer-events:none;opacity:.6}
+.media-alert .primary{width:100%}
+@media(max-width:420px){.media-results{grid-template-columns:repeat(2,minmax(0,1fr))}.local-photo .find-media button{padding:8px}}

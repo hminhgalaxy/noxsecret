@@ -67,10 +67,10 @@ export function editor(
       "profile",
       `
     <div class="frame-space"><div class="frame-view" tabindex="0" aria-label="Kéo để căn ảnh hoặc dùng các phím mũi tên"><img draggable="false" alt="Xem trước"></div></div>
-    <div class="frame-tools"><button type="button" class="pick">${icon("camera")} Chọn ảnh từ máy</button><input hidden type="file" accept="image/jpeg,image/webp,image/png,image/gif"><button type="button" class="erase">Gỡ ảnh</button></div>
+    <div class="frame-tools"><button type="button" class="pick">${icon("camera")} ${start==="cover"?"Chọn ảnh hoặc video":"Chọn ảnh từ máy"}</button><input hidden type="file" accept="image/jpeg,image/webp,image/png,image/gif${start==="cover"?",video/mp4,video/webm,video/quicktime":""}"><button type="button" class="erase">Gỡ ảnh</button></div>
     <div class="frame-tuning"><div class="line"><small>Kéo để căn · Chụm để thu phóng</small><button type="button" class="reset-frame">Tự căn giữa</button></div>
     <div class="frame-tools"><input type="range" aria-label="Thu phóng" min="1" max="4" step=".01"><output></output></div></div>
-    <small>JPG, PNG tối đa 8 MB · GIF, WebP tối đa 1,5 MB</small>`,
+    <small>JPG, PNG tối đa 8 MB · GIF, WebP tối đa 1,5 MB${start==="cover"?" · Video tối đa 40 MB, lấy 5 giây đầu, lặp không tiếng.":""}</small>`,
       "Xác nhận và lưu ảnh",
     ),
   );
@@ -137,7 +137,8 @@ export function editor(
     state.busy = save.disabled = pick.disabled = true;
     pick.setAttribute("aria-busy", "true");
     try {
-      const src = await prepare(photo);
+      const media=which==="cover"&&photo.type.startsWith("video/")?await (await import("./video-cover.js")).asCover(photo,()=>root.isConnected):photo;
+      const src = await prepare(media);
       const test = new Image();
       test.src = src;
       await test.decode();
