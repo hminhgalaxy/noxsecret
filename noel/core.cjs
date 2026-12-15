@@ -271,6 +271,24 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
   let d = s.deposits.find((a) => a.id === id),
     o = s.orders.find((a) => a.id === id),
     p = s.items.find((a) => a.id === id);
+  function appendUnits(code,payload,needed,shared=false){
+    check(seal,"Kho chưa sẵn sàng.",503);
+    const parts=payload.split(/^---[ \t]*\r?$/m).map(t=>t.trim());
+    check(parts.length<=100 && parts.every(t=>t && t.length<=16000),"Mỗi phần giao cần có nội dung, tối đa 16.000 ký tự và 100 phần/lần.");
+    if(shared){
+      check(parts.length===1,"Chỉ nhập một nội dung chung.");
+      check(needed*parts[0].length<=64000,"Hãy rút ngắn hướng dẫn hoặc nhập ít lượt hơn.");
+    }
+    const units=shared?Array(needed).fill(parts[0]):parts;
+    check(needed===undefined||units.length===needed,"Cần nhập đúng "+needed+" phần mới.");
+    check(physical(s,{id:code,status:"sale"})+units.length<=500,"Kho tối đa 500 phần cho một sản phẩm.");
+    const bucket="@"+code;
+    const sealed=units.map(content=>seal({content},code));
+    s.extraStock??={};
+    const queue=s.extraStock[bucket]??=[];
+    if(!s.vault[bucket])s.vault[bucket]=sealed.shift();
+    queue.push(...sealed);
+  }
   function saveItem(x, insert) {
     const creating=insert||!x.id;
     let code = creating ? unique("SP",k=>s.items.some(item=>item.id===k)||s.orders.some(o=>o.item===k)) : str(x.id,32,true);
@@ -314,18 +332,10 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
     if(v.digital || old?.batch || x.payload?.trim()){
       v.batch=true;
       const payload=str(x.payload,64000);
+      const copies=integer(x.copies??1,1,100);
+      check(copies===1||(v.digital&&payload),"Chỉ dùng chung hướng dẫn cho dịch vụ số.");
       if(payload){
-        const units=payload.split(/^---[ \t]*\r?$/m).map(t=>t.trim());
-        check(units.length<=100 && units.every(t=>t && t.length<=16000),"Mỗi phần giao cần có nội dung, tối đa 16.000 ký tự và 100 phần/lần.");
-        check(physical(s,{...v,status:"sale"})+units.length<=500,"Kho tối đa 500 phần cho một sản phẩm.");
-        const bucket="@"+code;
-        s.extraStock??={};
-        const queue=s.extraStock[bucket]??=[];
-        for(const content of units){
-          const sealed=seal({content},code);
-          if(!s.vault[bucket])s.vault[bucket]=sealed;
-          else queue.push(sealed);
-        }
+        appendUnits(code,payload,copies>1?copies:undefined,copies>1);
       }
     }else if (x.username || x.password) {
       check(
@@ -495,8 +505,28 @@ function action(s, ctx, op, b = {}, now = Date.now()) {
       const max=physical(s,p);
       check(max===b.capacity && remaining(s,p)===b.previous,"Kho vừa thay đổi. Tải lại trước khi lưu.",409);
       check(Number.isSafeInteger(b.quantity)&&b.quantity>=0,"Số lượng phải là số nguyên từ 0 trở lên.");
-      check(b.quantity<=max,"Chỉ được mở bán tối đa "+max+" phần. Nhập thêm hàng để tăng kho.");
-      p.reserved=max-b.quantity;
+      if(b.quantity>max){
+        check(s.creators?.["@"+id]===uid,"Chỉ người đăng được nhập thêm hàng.",403);
+        check(p.status!=="sold" || (p.batch && !s.vault["@"+id]),"Hãy tạo sản phẩm mới để giữ nguyên đơn cũ.");
+        const needed=b.quantity-max;
+        check(needed<=100 && b.quantity<=500,"Tối đa 100 phần mỗi lần và 500 phần trong kho.");
+        check(!b.shared||p.digital===true,"Tài khoản phải có nội dung bàn giao riêng.");
+        const payload=str(b.payload,64000,true);
+        if(!p.digital){
+          const parts=payload.split(/^---[ \t]*\r?$/m).map(t=>t.trim());
+          const incoming=new Set(parts);
+          check(incoming.size===parts.length,"Các phần tài khoản mới không được trùng nhau.");
+          for(const entry of [s.vault["@"+id],...(s.extraStock?.["@"+id]||[])]){
+            if(!entry)continue;
+            const unit=open(entry,id);
+            check(!incoming.has(unit.content??[unit.username,unit.password].join("\n")),"Nội dung tài khoản đã có trong kho.");
+          }
+        }
+        appendUnits(id,payload,needed,b.shared===true);
+        p.batch=true;
+        if(p.status==="sold")p.status="sale";
+      }else check(!b.payload&&!b.shared,"Kiểm tra lại số lượng trước khi nhập thêm.");
+      p.reserved=physical(s,p)-b.quantity;
       break;
     }
     case "fulfillment": {

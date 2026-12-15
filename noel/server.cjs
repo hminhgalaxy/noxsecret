@@ -506,7 +506,7 @@ async function handle(req, res) {
       );
       return json({ url });
     }
-    if (["item", "import", "buy", "delivery","inventory"].includes(op))
+    if (["item", "import", "buy", "delivery","inventory"].includes(op)||(op==="stock"&&b.payload))
       check(secrets, "Chưa cấu hình khóa kho hàng.", 503);
     const data = await store.run((s) => {
       let profile = authorize(s);

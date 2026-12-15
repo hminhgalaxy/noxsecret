@@ -401,7 +401,7 @@ export function adminPage({
             e(p.name) + " · " + money(p.price),
             p.id + (p.group?" · "+e(p.group):"")+" · " + (p.stock ? status[p.status]+" · Còn "+p.stock : "Hết hàng") + " · "+p.sales+" đơn",
             (s.admin?btn("moveItem:"+p.id,"Di chuyển"):"")+
-            ((s.admin||p.mine)&&p.capacity?btn("stock:"+p.id,"Tồn kho","","package"):"")+
+            ((s.admin||p.mine)&&(p.capacity||p.mine&&(p.batch||p.status!=="sold"))?btn("stock:"+p.id,"Tồn kho","","package"):"")+
             (p.mine&&p.capacity?btn("inventory:"+p.id,"Kho riêng","","lock-keyhole"):"")+
             (!(s.admin||p.mine) || (p.status==="sold"&&!p.batch) || demo ? "" :
               btn("item:"+p.id,p.mine?"Sửa / Nhập kho":"Sửa thông tin"))+(!s.admin||demo?"":btn("removeItem:"+p.id,"Xóa")),
@@ -633,21 +633,44 @@ export async function adminClick(a, v, el, k) {
     case "stock":{
       const p=s.items.find(t=>t.id===v);
       if(!p||!(s.admin||p.mine))return;
+      const canAdd=p.mine&&(p.batch||p.status!=="sold");
+      const limit=canAdd?Math.min(500,p.capacity+100):p.capacity;
       modal("Chỉnh tồn kho",form("stock",hidden(v,e)+
         '<b>'+e(p.name)+'</b><small>Trong kho: '+p.capacity+' · Đang mở bán: '+p.stock+'</small>'+
         '<input type="hidden" name="previous" value="'+p.stock+'"><input type="hidden" name="capacity" value="'+p.capacity+'">'+
-        '<div class="stock-step"><button type="button" aria-label="Giảm một">−</button><label>Số lượng mở bán<input type="number" required name="quantity" min="0" step="1" max="'+p.capacity+'" inputmode="numeric" value="'+p.stock+'"></label><button type="button" aria-label="Tăng một">+</button></div><div class="stock-presets"><button type="button">Hết hàng</button><button type="button">Mở bán tất cả</button></div>'+
-        '<small>Đặt 0 để báo hết hàng. Phần còn lại vẫn nằm trong kho. Muốn tăng vượt mức này, người đăng cần nhập thêm hàng.</small>',"Lưu tồn kho"));
-      const count=$('dialog [name=quantity]');
-      const [down,up,zero,all]=count.form.querySelectorAll("button[type=button]");
+        '<div class="stock-step"><button type="button" aria-label="Giảm một">−</button><label>Số lượng mở bán<input type="number" required name="quantity" min="0" step="1" max="'+limit+'" inputmode="numeric" value="'+p.stock+'"></label><button type="button" aria-label="Tăng một">+</button></div>'+
+        '<div class="stock-presets"><button type="button">Hết hàng</button><button type="button">Mở bán tất cả</button></div>'+
+        '<small>Đặt 0 để tạm ngừng bán. '+(canAdd?'Tăng vượt số đang có để nhập thêm hàng.':'Chỉ người đăng được nhập thêm hàng.')+'</small>'+
+        (canAdd?'<div class="stock-presets"><button type="button" id="add-units">+ Nhập thêm hàng</button></div><fieldset hidden disabled style="min-width:0;border:0;padding:0;margin:0"><div class="stack"><strong aria-live="polite"></strong>'+
+        (p.digital?tick("shared","Dùng chung hướng dẫn mới cho các lượt dịch vụ này",false):"")+
+        '<label>Nội dung bàn giao mới<textarea name="payload" rows="4" required maxlength="64000" autocomplete="off" spellcheck="false"></textarea></label><small class="unit-count"></small><small>Mỗi phần cách nhau bằng một dòng chỉ có --- . Không cần nhập lại hàng cũ.</small></div></fieldset>':""),"Lưu tồn kho"));
+      const count=$('dialog [name=quantity]'),formEl=count.form;
+      const [down,up]=formEl.querySelectorAll(".stock-step button");
+      const [zero,all]=formEl.querySelectorAll(".stock-presets button");
+      const extra=formEl.querySelector("fieldset"),add=formEl.querySelector("#add-units");
+      const payload=formEl.elements.namedItem("payload"),shared=formEl.elements.namedItem("shared");
       function synchronize(){
-        const q=count.valueAsNumber;
-        down.disabled=!(q>0);up.disabled=!(q<p.capacity);
-        count.setCustomValidity(!Number.isSafeInteger(q)||q<0?"Nhập số nguyên từ 0 trở lên.":q>p.capacity?"Chỉ còn "+p.capacity+" phần trong kho.":"");
+        const q=count.valueAsNumber,valid=Number.isSafeInteger(q)&&q>=0&&q<=limit;
+        down.disabled=!(q>0);up.disabled=q>=limit;
+        count.setCustomValidity(valid?"":"Nhập số nguyên từ 0 đến "+limit+".");
+        if(!extra)return;
+        const needed=q-p.capacity;
+        add.disabled=p.capacity>=limit||needed>0;
+        extra.hidden=extra.disabled=!valid||needed<=0;
+        if(extra.disabled)return;
+        extra.querySelector("strong").textContent="Nhập thêm "+needed+" phần · Tổng "+q;
+        const parts=payload.value.trim()?payload.value.trim().split(/^---[ \t]*\r?$/m).map(t=>t.trim()):[];
+        const expected=shared?.checked?1:needed;
+        const message=parts.length!==expected?"Cần nhập đúng "+expected+" phần mới.":parts.some(x=>!x||x.length>16000)?"Mỗi phần cần từ 1 đến 16.000 ký tự.":!p.digital&&new Set(parts).size!==parts.length?"Các tài khoản mới không được trùng nhau.":"";
+        payload.setCustomValidity(message);
+        extra.querySelector(".unit-count").textContent="Đã nhập "+parts.length+"/"+expected+". "+message;
       }
-      function fill(q){count.value=Math.max(0,Math.min(p.capacity,Math.trunc(q)));synchronize()}
+      function fill(q){count.value=Math.max(0,Math.min(limit,Math.trunc(q)));synchronize()}
       down.onclick=()=>fill(+count.value-1);up.onclick=()=>fill(+count.value+1);
       zero.onclick=()=>fill(0);all.onclick=()=>fill(p.capacity);
+      if(add)add.onclick=()=>{fill(p.capacity+1);payload.focus()};
+      if(payload)payload.oninput=synchronize;
+      if(shared)shared.onchange=synchronize;
       count.oninput=synchronize;synchronize();
       return;
     }
@@ -759,7 +782,9 @@ export async function adminClick(a, v, el, k) {
       images = [...(p.images || [])];
       const canAdd=!v||p.mine;
       const place=p.cat||k.locationInShop?.cat||categoryFilter||s.categories[0].id;
-      const secret=canAdd?`<label>Nội dung ẩn<textarea name="payload" autocomplete="off" spellcheck="false" maxlength="64000" rows="3" placeholder="Chỉ người tạo và người mua phần này xem được"></textarea></label>
+      const secret=canAdd?`<label>${v?"Nhập thêm hàng (để trống nếu chỉ sửa thông tin)":"Nội dung ẩn"}<textarea name="payload" autocomplete="off" spellcheck="false" maxlength="64000" rows="3" placeholder="Chỉ người tạo và người mua phần này xem được"></textarea></label>
+        ${digital?'<label>Số lượt dùng chung hướng dẫn mới<input type="number" name="copies" min="1" max="100" step="1" value="1" inputmode="numeric"></label><small>Chỉ tăng khi dùng chung một hướng dẫn. Nếu mỗi lượt có nội dung riêng, giữ 1 và nhập nhiều phần.</small>':""}
+        <small id="incoming-units" role="status"></small>
         <details class="more-sale"><summary>Nhập nhiều phần hoặc tệp TXT</summary><small>Mỗi phần dành cho một người mua. Ngăn cách bằng một dòng chỉ có --- hoặc chọn mỗi tệp cho một phần. Tối đa 100 phần/lần.</small><input type="file" multiple accept=".txt,text/plain" id="stock-files"></details>`:"";
       modal(v?"Chỉnh sửa sản phẩm":digital?"Đăng dịch vụ số":"Đăng tài khoản",
         form("item",`<div class="sell-stack">
@@ -777,6 +802,19 @@ export async function adminClick(a, v, el, k) {
         ${digital?"":'<div class="pair">'+Object.entries({level:"Cấp độ",sea:"Vùng biển",race:"Tộc",fruit:"Trái",gear:"Vật phẩm",mastery:"Thông thạo",beli:"Beli",fragments:"Mảnh"}).map(([key,title])=>input(key,title,p[key],["level","sea"].includes(key)?"type=number min=1":"")).join("")+'</div>'}
         </details></div>`,v?"Lưu thay đổi":"Đăng bán"),true);
       draw(k);
+      if(canAdd){
+        const field=$("dialog textarea[name=payload]"),copies=field.form.elements.namedItem("copies");
+        const update=()=>{
+          const parts=field.value.trim()?field.value.trim().split(/^---[ \t]*\r?$/m).map(t=>t.trim()):[];
+          const n=copies?.valueAsNumber||1;
+          const message=n>1&&parts.length!==1?"Nhập đúng một hướng dẫn dùng chung.":parts.some(x=>!x||x.length>16000)?"Mỗi phần cần 1–16.000 ký tự.":parts.length>100?"Tối đa 100 phần mỗi lần.":"";
+          field.setCustomValidity(message);
+          $("#incoming-units").textContent=message||("Nhập thêm: "+parts.length*n+" · Tổng trong kho: "+((p.capacity||0)+parts.length*n));
+        };
+        field.oninput=update;
+        if(copies)copies.oninput=update;
+        update();
+      }
       if(canAdd) $("#stock-files").onchange=async ev=>{
         const picker=ev.target,field=picker.form.elements.namedItem("payload");
         if(!picker.files.length)return;
@@ -788,7 +826,7 @@ export async function adminClick(a, v, el, k) {
           if(blocks.some(x=>!x.trim() || x.length>16000 || /^---[ \t]*\r?$/m.test(x)))throw Error("Kiểm tra tệp rỗng, quá dài hoặc có dòng ---.");
           const text=[field.value,...blocks].filter(x=>x.trim()).join("\n---\n");
           if(text.length>64000)throw Error("Tổng nội dung quá 64.000 ký tự.");
-          field.value=text;
+          field.value=text;if(field.isConnected)field.oninput();
           toast("Đã thêm "+blocks.length+" phần vào bản nhập.");
         }catch(error){toast(error.message)}
         finally{picker.value="";busy=false;field.readOnly=false;}
@@ -900,6 +938,7 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
   }
   if(op==="stock"){
     if(!/^\d+$/.test(b.quantity))throw Error("Nhập số nguyên từ 0 trở lên.");
+    b.shared=b.shared==="on";
     for(const key of ["quantity","capacity","previous"])b[key]=Number(b[key]);
   }
   if (op === "role") {
@@ -910,6 +949,7 @@ export async function adminSubmit(op, b, f, { change, toast, api, s, set, close,
   if(op==="item"){
     [b.cat,b.group]=JSON.parse(b.destination.startsWith("%")?decodeURIComponent(b.destination):b.destination);
     delete b.destination;
+    if(b.copies!==undefined)b.copies=Number(b.copies);
     b.digital=b.digital==="yes";b.images = images;
     b.new = !b.id;
   }

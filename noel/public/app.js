@@ -269,11 +269,11 @@ function aisle(c,f,hasBranches){
     (tools?'<div class="row quick-add">'+tools+'</div>':"")+
     (overview?groupView(c):"")+'</section>';
 }
-function browse(nextCat="",nextFilters={},nextPage=1){
+function browse(nextCat="",nextFilters={},nextPage=1,nextQuery=""){
   remember();
   ++navigation;close();support.hide();clear();
-  cat=nextCat;filters=nextFilters;pg=nextPage;
-  window.history.pushState({cat,filters,pg,y:0},"",url("shop"));
+  cat=nextCat;filters=nextFilters;pg=nextPage;query=nextQuery;
+  window.history.pushState({cat,filters,pg,query,y:0},"",url("shop"));
   render();window.scrollTo(0,0);
 }
 let stopRail=()=>{};
@@ -382,7 +382,7 @@ function photoTool(row,kind){
   return editOwn(row)?btn((kind==="category"?"catpic:":"itempic:")+row.id,'<span class="sr">Chỉnh ảnh</span>',"edit-shot","camera"):"";
 }
 function card(p) {
-  return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}${p.stock?'<div class="line price">'+money(p.price)+'<b>'+icon("shopping-cart")+'</b></div>':""}</div></a>${s.admin?btn("moveItem:"+p.id,"Di chuyển","move-goods","arrow-right"):""}${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
+  return `<article class="card" data-product="${e(p.id)}">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}${p.stock?'<div class="line price">'+money(p.price)+'<b>'+icon("shopping-cart")+'</b></div>':""}</div></a>${editing()?btn("moveItem:"+p.id,"Di chuyển","move-goods","arrow-right"):""}${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
 }
 function list() {
   let home=page==="home", f=home?{}:filters, q=home?"":query.toLowerCase();
@@ -429,11 +429,11 @@ function list() {
     `<div class="line heading"><h2>${icon(i)}${label}</h2>${link ? btn("allGoods","Xem tất cả","","chevron-right") : ""}</div>`;
   return (
     (home?heading(featured.length?"Nổi bật":"Mới lên kệ","flame",true):intro||
-      '<section class="shop-step"><nav class="shop-trail">'+btn("cat:","Danh mục","","layout-grid")+icon("chevron-right")+'<b>'+(f.fav?"Yêu thích":query?"Kết quả tìm kiếm":"Tất cả sản phẩm")+'</b></nav><div class="line heading"><h2>Cửa hàng</h2>'+btn("filter","Bộ lọc","","sliders-horizontal")+'</div>'+(!roots().length&&s.admin?btn("category","Tạo danh mục","primary","plus"):"")+'</section>')+
+      '<section class="shop-step"><nav class="shop-trail">'+btn("cat:","Danh mục","","layout-grid")+icon("chevron-right")+'<b>'+(f.fav?"Yêu thích":query?"Kết quả tìm kiếm":"Tất cả sản phẩm")+'</b></nav><div class="line heading"><h2>Cửa hàng</h2>'+btn("filter","Bộ lọc","","sliders-horizontal")+'</div>'+(!roots().length&&editing()?btn("category","Tạo danh mục","primary","plus"):"")+'</section>')+
     (!home && query ? btn("clear", e(query), "", "x") : "") +
     (!home&&selectedCat&&!rows.length&&!products().some(p=>p.cat===cat&&(f.group?p.group===f.group:!f.direct||!p.group))?empty("Mảng này chưa có sản phẩm."):rows.length
       ? `<div class="grid">${rows.map(card).join("")}</div>`
-      : home || !products().length ? '<div class="stock-empty">'+icon("package")+'<div><b>Chưa có hàng đang bán</b><p>Nhắn cho shop nếu bạn cần hỗ trợ.</p></div>'+btn("chat","Liên hệ shop","","headphones")+'</div>' : empty("Chưa có sản phẩm phù hợp. " + btn("resetListing", "Đặt lại bộ lọc"))) +
+      : home || !products().length ? '<div class="stock-empty">'+icon("package")+'<div><b>Chưa có hàng đang bán</b><p>Nhắn cho shop nếu bạn cần hỗ trợ.</p></div>'+btn("chat","Liên hệ shop","","headphones")+'</div>' : (f.fav&&!likes.length?empty("Bạn chưa lưu sản phẩm nào. "+btn("allGoods","Xem sản phẩm")):empty("Chưa có sản phẩm phù hợp. " + btn("resetListing", "Đặt lại bộ lọc")))) +
     (!home && arr.length > 12
       ? `<div class="row pages">${Array.from({ length: Math.ceil(arr.length / 12) }, (_, i) => btn("page:" + i, i + 1, i + 1 === pg ? "chosen" : "")).join("")}</div>`
       : "") +
@@ -452,7 +452,7 @@ function help() {
 function details(p) {
   if (!p) return empty("Không tìm thấy sản phẩm.");
   return `<nav class="shop-trail">${btn("cat:","Danh mục","","layout-grid")}${icon("chevron-right")}${btn("cat:"+p.cat,e(cats().find(c=>c.id===p.cat)?.name||"Cửa hàng"))}${p.group?icon("chevron-right")+btn("origin:"+p.id,e(p.group)):""}${icon("chevron-right")}<b>#${e(p.id)}</b></nav><section class="split panel"><div>${p.images.length ? `<img class="big" src="${e(p.images[0])}" alt="${e(p.name)}">` : '<div class="no-photo">' + symbol(p) + "<p>Chưa có ảnh sản phẩm</p></div>"}<div class="row">${p.images.map((x, i) => btn("photo:" + i, `<img src="${e(x)}" alt="Ảnh ${i + 1}">`, "thumb")).join("")}</div></div>
- <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${editOwn(p)?'<div class="row">'+(p.capacity?btn("stock:"+p.id,"Chỉnh tồn kho","","package"):"")+(p.status!=="sold"||p.batch?btn("item:"+p.id,"Sửa sản phẩm","","pencil"):"")+"</div>":""}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
+ <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${editOwn(p)?'<div class="row">'+((p.capacity||p.mine&&(p.batch||p.status!=="sold"))?btn("stock:"+p.id,"Chỉnh tồn kho","","package"):"")+(p.status!=="sold"||p.batch?btn("item:"+p.id,"Sửa sản phẩm","","pencil"):"")+"</div>":""}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
    {
      Level: p.level,
      Sea: p.sea,
@@ -832,7 +832,7 @@ async function change(op, b = {}) {
       const scope=b.group?{group:b.group}:dst?.groups?.length||dst?.links?.length?{direct:true}:{};
       const index=products().filter(t=>t.cat===b.cat&&(t.group||"")===b.group).sort((a,b)=>b.created-a.created).findIndex(t=>t.id===b.id);
       browse(b.cat,scope,Math.floor(index/12)+1);
-      const card=[...document.querySelectorAll(".move-goods")].find(el=>el.dataset.act==="moveItem:"+b.id)?.closest(".card");
+      const card=[...document.querySelectorAll(".card[data-product]")].find(el=>el.dataset.product===b.id);
       if(card){card.classList.add("just-moved");card.scrollIntoView({block:"center"});}
       return result;
     }
@@ -987,7 +987,7 @@ async function click(el) {
     case "origin":if(p)return browse(p.cat,p.group?{group:p.group}:{});return;
     case "allGoods":return browse("",{all:true});
     case "directGoods":return browse(cat,{direct:true});
-    case "resetListing":return browse(cat,filters.group?{group:filters.group}:filters.direct?{direct:true}:cat?{}:{all:true});
+    case "resetListing":return browse(cat,{group:filters.group,direct:filters.direct,all:!cat&&!filters.fav,fav:filters.fav});
     case "shelf":
     case "cat":return browse(v);
     case "group":{
@@ -999,10 +999,7 @@ async function click(el) {
       render();
       scrollTo(0, 0);
       break;
-    case "clear":
-      clear();
-      render();
-      break;
+    case "clear":return browse();
     case "search":
       modal(
         "Tìm tài khoản",
@@ -1067,10 +1064,7 @@ async function click(el) {
       );
       break;
     case "resetFilter":
-      close();
-      clear();
-      render();
-      break;
+      return browse(cat,{group:filters.group,direct:filters.direct,all:filters.all,fav:filters.fav},1,query);
     case "like":
       likes = likes.includes(v) ? likes.filter((x) => x !== v) : [...likes, v];
       localStorage.setItem(
@@ -1079,11 +1073,7 @@ async function click(el) {
       );
       render();
       break;
-    case "fav":
-      clear();
-      filters.fav = true;
-      go("shop");
-      break;
+    case "fav":return browse("",{fav:true});
     case "menu":return drawer();
     case "retry":location.reload();return;
     case "connections":return editLinks(kit());
@@ -1225,16 +1215,8 @@ async function submit(f) {
   )
     b.key = f.dataset.key ??= crypto.randomUUID();
   switch (op) {
-    case "search":
-      clear();
-      query = b.q.trim().replace(/^#/, "");
-      go("shop");
-      break;
-    case "filter":
-      filters = {...b,group:filters.group,direct:filters.direct,all:filters.all,fav:filters.fav};
-      pg = 1;
-      go("shop");
-      break;
+    case "search":return browse("",{},1,b.q.trim().replace(/^#/,""));
+    case "filter":return browse(cat,{...b,group:filters.group,direct:filters.direct,all:filters.all,fav:filters.fav},1,query);
     case "studio":return studioSubmit(kit(),f,b);
     case "applyPromo":return applyPromo(f.closest("#checkout"));
     case "savePromo":
