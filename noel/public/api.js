@@ -161,6 +161,7 @@ async function request(op, b = {}) {
   if (r.ok && image && !/^\/media\/[a-f0-9-]{36}\.webp$/.test(data.url))
     throw Error("Chưa nhận được ảnh đã lưu. Hãy thử lại.");
   if (!r.ok) {
+    if(data.code==="NX_MEDIA_POLICY")window.dispatchEvent(new CustomEvent("nx-media-warning",{detail:data.error}));
     if (r.status === 401) localStorage.removeItem("nx-signed");
     throw Object.assign(Error(friendly(data.error)), {
       expired: r.status === 401 && op !== "login",

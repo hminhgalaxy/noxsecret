@@ -88,6 +88,7 @@ function chat(box, request) {
         check(attachment.length <= 170000, "Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn.");
       } catch { check(false,"Không đọc được ảnh. Hãy chọn ảnh JPG, PNG hoặc WebP."); }
     }
+    if(attachment)await ctx.checkMedia(attachment);
     let saved = false;
     for (let attempt=0;attempt<7;attempt++) {
       const {data,tag} = await read(uid,channel,true);
