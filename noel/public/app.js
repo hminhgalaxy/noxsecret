@@ -100,6 +100,23 @@ let s,
   timer,
   selected,
   mode = "login";
+let editMode=false;
+const editing=()=>!!s.admin&&editMode;
+const editOwn=row=>s.admin?editing():!!(s.editor&&row.mine);
+function toggleStoreTools(){
+  if(!s.admin)return;
+  editMode=!editMode;
+  close();
+  if(["home","shop","item"].includes(page)){
+    const left=$(".shop-branches")?.scrollLeft||0;
+    render();
+    const shelf=$(".shop-branches");
+    if(shelf)shelf.scrollLeft=left;
+  }else{
+    $(".instant-panel")?.classList.toggle("editing",editing());
+  }
+  toast(editMode?"Đã bật chỉnh sửa trên trang chủ và shop.":"Đã ẩn các nút chỉnh sửa.");
+}
 let paymentTimer, paymentGeneration=0;
 const hub=makeHub({get:()=>s,api:api.api,modal,close,go,btn,e,icon,money,date,form,input,toast,err,labels});
 // Remove only the retired local editor cache, never sessions or shop data.
@@ -147,6 +164,7 @@ dialog.oncancel = (ev) => {
   close();
 };
 function set(data) {
+  if(!data.admin||data.me?.uid!==me?.uid)editMode=false;
   s = data;
   me = s.me;
   support.update();
@@ -162,7 +180,7 @@ function header() {
   $("header").innerHTML = `<div class="wrap bar">
   ${iconBtn("menu","Mở menu","menu","menu-trigger")}${brand()}
   <form class="search" data-op="search">${icon("search")}<input name="q" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản…" value="${e(query)}"></form>
-  <div class="top-actions">${s.admin||s.editor?iconBtn("dashboard","Quản trị nhanh","layout-grid","instant-panel"):""}${s.settings.music?.length?iconBtn("player","Music • Noxeras","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
+  <div class="top-actions">${s.admin||s.editor?iconBtn("dashboard","Quản trị nhanh","layout-grid","instant-panel"+(editing()?" editing":"")):""}${s.settings.music?.length?iconBtn("player","Music • Noxeras","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
   ${me?`<a class="balance" href="#wallet">${icon("wallet")}${money(me.balance)}</a><button class="avatar" data-act="go:profile" aria-label="Trang cá nhân">${hub.avatar()}</button>`:s.loading&&restoring?'<i class="spinner" aria-label="Đang tải hồ sơ"></i>':btn("login","Đăng nhập","primary")}</div></div>`;
   $("footer").innerHTML=`<div class="wrap partnership"><small>© ${new Date().getFullYear()} Noxeras × Verox · Bảo lưu mọi quyền.</small></div>`;
 }
@@ -227,8 +245,13 @@ function cats(){
   for(const root of roots())for(const id of related(s.categories.filter(c=>!c.hidden),root.id))visible.add(id);
   return s.categories.filter(c=>visible.has(c.id));
 }
+function tileArt(name){
+  const types=[["gamepad-2",/acc|tài khoản|game/i],["zap",/cày|dịch vụ/i],["gift",/quà|gift/i],["ticket",/pass|mã/i],["gem",/vật phẩm|trái/i]];
+  const mark=types.find(([,test])=>test.test(name))?.[0]||"layers";
+  return '<i class="tile-art" aria-hidden="true">'+icon(mark)+'</i>';
+}
 function pen(action,label){
-  return s.admin?btn(action,'<span class="sr">'+e(label)+'</span>',"branch-pen","pencil"):"";
+  return editing()?btn(action,'<span class="sr">'+e(label)+'</span>',"branch-pen","pencil"):"";
 }
 function aisle(c,f,hasBranches){
   const available=cats(),trail=[],seen=new Set();
@@ -239,8 +262,8 @@ function aisle(c,f,hasBranches){
   const crumbs=btn("cat:","Danh mục","","layout-grid")+trail.map(t=>icon("chevron-right")+
     (t===c&&!leaf?'<b>'+e(t.name)+'</b>':btn("cat:"+t.id,e(t.name)))).join("")+(leaf?icon("chevron-right")+'<b>'+e(leaf)+'</b>':"");
   const overview=hasBranches&&!leaf;
-  const tools=(s.admin&&!leaf?btn("branchForm:"+c.id,"Thêm mảng","","plus")+pen("branchHub:"+c.id,"Quản lý mảng"):"")+
-    (!overview&&!f.direct&&(s.admin||s.editor)?btn("item","Đăng tài khoản","","plus")+btn("goods","Đăng dịch vụ","","package"):"");
+  const tools=(editing()&&!leaf?btn("branchForm:"+c.id,"Thêm mảng","","plus")+pen("branchHub:"+c.id,"Quản lý mảng"):"")+
+    (!overview&&!f.direct&&(s.admin?editing():s.editor)?btn("item","Đăng tài khoản","","plus")+btn("goods","Đăng dịch vụ","","package"):"");
   return '<section class="shop-step"><nav class="shop-trail" aria-label="Vị trí trong shop">'+crumbs+'</nav>'+
     '<div class="line heading"><h2>'+e(leaf||c.name)+'</h2>'+(!overview?btn("filter","Bộ lọc","","sliders-horizontal"):"")+'</div>'+
     (tools?'<div class="row quick-add">'+tools+'</div>':"")+
@@ -305,7 +328,7 @@ function groupView(c){
   const direct=goods.filter(t=>t.cat===c.id&&!t.group);
   if(direct.length)entries.push({name:"Mục khác",action:"directGoods",count:direct.length});
   return '<div class="branch-shelf shop-branches" role="region" aria-label="Các mảng trong danh mục" tabindex="0">'+entries.map(g=>
-    '<div class="branch-cell">'+btn(g.action,(g.image?'<img loading="lazy" alt="" src="'+e(g.image)+'">':'<i>'+icon("layers")+'</i>')+
+    '<div class="branch-cell">'+btn(g.action,(g.image?'<img loading="lazy" alt="" src="'+e(g.image)+'">':tileArt(g.name))+
     '<span>'+e(g.name)+'</span><small>'+g.count+' sản phẩm</small>')+(g.edit?pen("branchForm:"+g.edit,"Sửa "+g.name):"")+'</div>'
   ).join("")+'</div>';
 }
@@ -338,7 +361,7 @@ function related(groups,root){
 }
 function shelves(shop=false){
   const groups=roots(),all=cats();
-  if(!groups.length)return s.admin?btn("category","Thêm danh mục","primary","plus"):"";
+  if(!groups.length)return editing()?btn("category","Thêm danh mục","primary","plus"):"";
   const totals=new Map(all.map(c=>[c.id,{units:0,sales:0}]));
   for(const p of s.items){
     const g=totals.get(p.cat);
@@ -347,16 +370,16 @@ function shelves(shop=false){
     g.sales+=p.sales||0;
   }
   return '<div class="line heading"><h2>'+icon("layout-grid")+'Danh mục</h2>'+btn("allGoods","Tất cả sản phẩm","","chevron-right")+'</div>'+
-    (shop&&s.admin?'<div class="row quick-add">'+btn("branchForm:","Thêm mảng","","plus")+btn("category","Thêm danh mục","","layers")+'</div>':"")+
+    (editing()?'<div class="row quick-add">'+btn("branchForm:","Thêm mảng","","plus")+btn("category","Thêm danh mục","","layers")+'</div>':"")+
     '<div class="shelf-grid">'+groups.map(c=>{
     const g={units:0,sales:0};
     for(const key of related(all,c.id)){const part=totals.get(key);g.units+=part.units;g.sales+=part.sales}
-    return '<div class="shelf-wrap">'+btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':'<i>'+icon("layers")+'</i>')+
+    return '<div class="shelf-wrap">'+btn("shelf:"+c.id,(c.image?'<img loading="lazy" alt="" src="'+e(c.image)+'">':tileArt(c.name))+
       '<span><b>'+e(c.name)+'</b><small>'+(g.units?'Còn '+g.units:'Hết hàng')+' · '+g.sales+' đơn</small></span>',"shelf")+photoTool(c,"category")+pen("branchHub:"+c.id,"Quản lý mảng "+c.name)+"</div>";
   }).join("")+'</div>';
 }
 function photoTool(row,kind){
-  return s.admin||s.editor&&row.mine?btn((kind==="category"?"catpic:":"itempic:")+row.id,'<span class="sr">Chỉnh ảnh</span>',"edit-shot","camera"):"";
+  return editOwn(row)?btn((kind==="category"?"catpic:":"itempic:")+row.id,'<span class="sr">Chỉnh ảnh</span>',"edit-shot","camera"):"";
 }
 function card(p) {
   return `<article class="card">${photoTool(p,"item")}<a href="#item/${p.id}"><div class="cover ${p.images.length ? "" : "plain"}">${p.images.length ? `<img loading="lazy" alt="" src="${e(p.images[0])}">` : symbol(p)}<span>#${p.id}</span></div><div class="body"><h3>${e(p.name)}</h3><div class="meta">${p.group?icon("layers")+" "+e(p.group):p.digital?icon("package")+" Dịch vụ số":icon("layers")+" Tài khoản"}</div>${stockLine(p)}${p.stock?'<div class="line price">'+money(p.price)+'<b>'+icon("shopping-cart")+'</b></div>':""}</div></a>${s.admin?btn("moveItem:"+p.id,"Di chuyển","move-goods","arrow-right"):""}${btn("like:" + p.id, '<span class="sr">Yêu thích</span>', "heart " + (likes.includes(p.id) ? "liked" : ""), "heart")}</article>`;
@@ -368,7 +391,7 @@ function list() {
   if(!home&&f.group&&!available.find(t=>t.id===cat)?.groups?.includes(f.group)){delete f.group;pg=1}
   const selectedCat=available.find(c=>c.id===cat);
   const hasBranches=!!(selectedCat?.groups?.length||selectedCat?.links?.some(id=>available.some(t=>t.id===id)));
-  if(!home&&!selectedCat&&!query&&!f.all&&!f.fav&&roots().length)return '<section class="shop-step">'+shelves(true)+'</section>';
+  if(!home&&!selectedCat&&!query&&!f.all&&!f.fav&&(roots().length||editing()))return '<section class="shop-step">'+shelves(true)+'</section>';
   const intro=!home&&selectedCat?aisle(selectedCat,f,hasBranches):"";
   if(intro&&hasBranches&&!f.group&&!f.direct)return intro;
   let arr = products().filter(
@@ -429,7 +452,7 @@ function help() {
 function details(p) {
   if (!p) return empty("Không tìm thấy sản phẩm.");
   return `<nav class="shop-trail">${btn("cat:","Danh mục","","layout-grid")}${icon("chevron-right")}${btn("cat:"+p.cat,e(cats().find(c=>c.id===p.cat)?.name||"Cửa hàng"))}${p.group?icon("chevron-right")+btn("origin:"+p.id,e(p.group)):""}${icon("chevron-right")}<b>#${e(p.id)}</b></nav><section class="split panel"><div>${p.images.length ? `<img class="big" src="${e(p.images[0])}" alt="${e(p.name)}">` : '<div class="no-photo">' + symbol(p) + "<p>Chưa có ảnh sản phẩm</p></div>"}<div class="row">${p.images.map((x, i) => btn("photo:" + i, `<img src="${e(x)}" alt="Ảnh ${i + 1}">`, "thumb")).join("")}</div></div>
- <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${s.admin||s.editor&&p.mine?'<div class="row">'+(p.capacity?btn("stock:"+p.id,"Chỉnh tồn kho","","package"):"")+(p.status!=="sold"||p.batch?btn("item:"+p.id,"Sửa sản phẩm","","pencil"):"")+"</div>":""}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
+ <div class="stack"><h2>${e(p.name)}</h2><strong class="price">${money(p.price)}</strong>${stockLine(p)}${editOwn(p)?'<div class="row">'+(p.capacity?btn("stock:"+p.id,"Chỉnh tồn kho","","package"):"")+(p.status!=="sold"||p.batch?btn("item:"+p.id,"Sửa sản phẩm","","pencil"):"")+"</div>":""}${p.seller?btn("member:"+p.seller.code,"Người bán · "+e(p.seller.name),"seller-button","mail"):""}<div class="pair">${Object.entries(p.digital?{"Loại":"Dịch vụ số"}:
    {
      Level: p.level,
      Sea: p.sea,
@@ -924,7 +947,8 @@ async function click(el) {
     }
     case "notice-filter":return hub.filter(v);
     case "read-all": return hub.readAll();
-    case "dashboard": return hub.panel(true);
+    case "store-edit":return toggleStoreTools();
+    case "dashboard": return hub.panel(true,editing());
     case "reveal": {
       const field=el.closest(".secret-field").querySelector("input");
       const hidden=field.type==="password";

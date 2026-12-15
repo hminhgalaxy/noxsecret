@@ -1519,3 +1519,45 @@ dialog:has(.social-field) form>.primary{position:sticky;bottom:0;z-index:2;box-s
 @keyframes nxBeat{to{transform:scale(1.1)}}
 @keyframes nxBars{from{transform:scaleY(.24)}to{transform:scaleY(1)}}
 @keyframes nxPop{35%{transform:scale(1.12) rotate(-10deg)}70%{transform:rotate(6deg)}}
+
+/* Storefront tools stay outside the dashboard's polling region. */
+.store-tools{margin:16px 0;border:1px solid #dedfe1;background:#f7f8f9;border-radius:18px}
+.store-tools button[role=switch]{display:flex;width:100%;align-items:center;gap:12px;padding:14px;background:none;border:none;text-align:left;white-space:normal;color:#131418;border-radius:18px}
+.store-tools strong,.store-tools small{display:block}
+.store-tools strong{font-size:15px}
+.store-tools small{margin-top:3px;font-size:12px;color:#61656d}
+.store-tools button[role=switch]>i{flex:0 0 42px;height:25px;background:#b8bdc5;border-radius:20px;margin-left:auto;padding:3px}
+.store-tools button[role=switch]>i:after{content:"";display:block;width:19px;height:19px;background:#fff;border-radius:50%;box-shadow:0 1px 4px #0003}
+.store-tools button[aria-checked=true]>i{background:#151619}
+.store-tools button[aria-checked=true]>i:after{transform:translateX(17px)}
+.store-tools>div{display:flex;gap:8px;padding:0 12px 12px;flex-wrap:wrap}
+.store-tools>div button{flex:1;white-space:nowrap;font-size:13px;padding:9px}
+.edit-emblem{position:relative;flex:none}
+.edit-emblem img{width:40px;height:40px;display:block}
+.edit-emblem svg{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;background:white;border-radius:50%;padding:3px;box-shadow:0 1px 4px #0002}
+header .bar button.instant-panel.editing{background:#151619;color:white;border-radius:12px}
+.shelf-grid .shelf i.tile-art,.shop-branches .branch-cell>button:first-child>i.tile-art{
+  position:relative;isolation:isolate;overflow:hidden;color:#181a20;
+  background:radial-gradient(ellipse at 12% 8%,#fff,transparent 65%),linear-gradient(145deg,#e7ebf1,#dce0e7);
+  box-shadow:inset 0 0 0 1px #1015230a
+}
+.tile-art:before,.tile-art:after{content:"";position:absolute;z-index:-1}
+.tile-art:before{width:52%;aspect-ratio:1;background:linear-gradient(135deg,#fff,#f5f6fa);border:1px solid white;border-radius:28%;transform:rotate(-10deg);box-shadow:0 5px 9px #1118271c,4px 4px #aeb5c244}
+.tile-art:after{right:13%;top:12%;width:14%;aspect-ratio:1;background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+.shelf-grid .shelf i.tile-art svg,.shop-branches .tile-art svg{width:32%;height:auto;max-width:38px}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) .tile-art:after{animation:nxSpark 3.4s ease-in-out infinite}
+  body:not(.still) .tile-art svg{animation:nxMark 4s ease-in-out infinite}
+  body:not(.still) .instant-panel svg rect{transform-box:fill-box;transform-origin:center;animation:nxSquares 4.6s ease-in-out infinite}
+  body:not(.still) .instant-panel svg rect:nth-child(2){animation-delay:.14s}
+  body:not(.still) .instant-panel svg rect:nth-child(3){animation-delay:.28s}
+  body:not(.still) .instant-panel svg rect:nth-child(4){animation-delay:.42s}
+  body:not(.still) .edit-emblem svg{animation:nxWrite 3.5s ease-in-out infinite}
+  body:not(.still) .dash-actions button:is(:hover,:focus-visible,:active) svg:not([data-symbol=settings]),
+  body:not(.still) .quick-add button:is(:hover,:focus-visible,:active) svg,
+  body:not(.still) .drawer-link:is(:hover,:focus-visible,:active) svg:first-child:not([data-symbol=settings]){animation:nxPop .45s ease-out}
+  body:not(.still) .logo:is(:hover,:focus-visible,:active) :is(.wordmark i,img){animation:nxPop .52s ease-out}
+}
+@keyframes nxSpark{0%,100%{transform:scale(.65) rotate(-18deg);opacity:.5}48%{transform:scale(1.15) rotate(18deg);opacity:1}}
+@keyframes nxSquares{0%,24%,100%{transform:none}12%{transform:scale(.65);opacity:.55}}
+@keyframes nxWrite{0%,35%,100%{transform:none}10%,24%{transform:translate(2px,-3px) rotate(12deg)}17%{transform:translate(-1px,0)}}

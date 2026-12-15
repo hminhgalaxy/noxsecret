@@ -230,11 +230,19 @@ export function makeHub({
           "<p>Chưa có thông báo mới.</p></div>")
     );
   }
-  function panel(dash = false) {
+  function panel(dash = false, editing = false) {
     const s = get();
     if (dash && !(s.admin || s.editor)) return;
     modal(
-      dash ? "Bảng quản trị" : "Thông báo",
+      dash ? "Quản trị nhanh" : "Thông báo",
+      (dash && s.admin ? `<div class="store-tools">
+        <button type="button" data-act="store-edit" role="switch" aria-checked="${editing}" aria-label="Chế độ chỉnh sửa">
+          <span class="edit-emblem"><img src="/assets/noel/img/n.svg" alt="">${icon("pencil")}</span>
+          <span><strong>Chế độ chỉnh sửa</strong><small>${editing?"Đang bật":"Đang tắt"} · Trang chủ và shop</small></span>
+          <i aria-hidden="true"></i>
+        </button>
+        ${editing?'<div>'+btn("branchForm:","Thêm mảng","","plus")+btn("go:shop","Mở shop","","store")+'</div>':""}
+      </div>` : "") +
       '<div id="hub-live" aria-live="polite"><div class="notice-empty"><i class="spinner"></i> Đang tải…</div></div>',
       dash,
     );
