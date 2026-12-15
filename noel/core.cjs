@@ -173,6 +173,7 @@ function view(s, context = {}, now = Date.now()) {
     posts: (s.posts || []).filter((p) => admin || !p.hidden).map(p=>({...p,title:titleCase(p.title||"")})),
     settings: {
       ...settings,
+      music:(settings.music||[]).map(({id})=>({id,name:"Music • Noxeras"})),
       ready: !!receiver,
       ...(admin ? { receiver } : {}),
     },

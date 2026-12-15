@@ -16,7 +16,7 @@ export function settingsPage({ s, e, btn, input, icon }, snowOn) {
       'type="button"',
       'type="button" role="switch" aria-checked="' + checked + '"',
     );
-  return `<div class="prefs"><h2>${icon("settings-2")} Cài đặt</h2>
+  return `<div class="prefs"><h2>${icon("settings")} Cài đặt</h2>
   <section class="panel stack"><h3>${icon("ticket")} Mã giảm giá</h3>
   ${
     u

@@ -130,7 +130,7 @@ async function request(op, b = {}) {
   if (auth?.currentUser && !["catalog", "register", "reset"].includes(op)) {
     h.Authorization = "Bearer " + (await auth.currentUser.getIdToken());
   }
-  const url = "/api/noel?op=" + encodeURIComponent(op)+(song?"&name="+encodeURIComponent(b.name):"");
+  const url = "/api/noel?op=" + encodeURIComponent(op);
   let r, data;
   for (let attempt=0; ; attempt++) {
     const controller = new AbortController();

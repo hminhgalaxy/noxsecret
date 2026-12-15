@@ -1472,3 +1472,50 @@ dialog:has(.social-field) form>.primary{position:sticky;bottom:0;z-index:2;box-s
 .move-list button[aria-pressed=true]>svg:last-child{visibility:visible}
 .move-picker small:empty{display:none}
 .move-picker button.primary{position:sticky;bottom:0;min-height:46px}
+
+/* A stable touch target over a gently moving shelf. */
+.shop-step{min-width:0;max-width:100%;width:100%}
+.shop-branches.branch-shelf{
+  display:flex;flex-flow:row nowrap;gap:10px;max-width:100%;min-width:0;
+  padding:6px 2px 12px;overflow-x:auto;overscroll-behavior-inline:contain;
+  scrollbar-width:thin;scrollbar-color:#c7cbd1 transparent;scroll-behavior:auto
+}
+.shop-branches .branch-cell{flex:0 0 clamp(100px,28vw,128px)}
+.shop-branches .branch-cell>button:first-child{
+  padding:7px!important;align-items:center;text-align:center;gap:4px;border-radius:15px
+}
+.shop-branches .branch-cell>button:first-child>:is(img,i){
+  width:100%;aspect-ratio:1;object-fit:contain;flex-shrink:0
+}
+.shop-branches .branch-cell>button:first-child>span{
+  font-size:12.5px;line-height:1.3;padding:3px 0 0;display:-webkit-box;
+  -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere
+}
+.shop-branches .branch-cell small{margin-top:auto;font-size:11px;padding:0 0 2px}
+#music .track-nav,#music .sound-bars{display:flex;justify-content:center;align-items:center;gap:16px}
+#music .track-nav button{width:42px;height:42px;border-radius:50%;padding:0;display:grid;place-items:center}
+#music output{font-variant-numeric:tabular-nums;font-size:14px}
+#music .sound-bars{gap:5px;height:52px}
+#music .sound-bars i{background:currentColor;width:5px;height:32px;transform:scaleY(.28);border-radius:6px}
+#music .sound-bars i:nth-child(even){height:43px;animation-delay:-.38s}
+#music .sound-bars i:nth-child(3){height:48px;animation-delay:-.2s}
+#music .sound-bars i:last-child{animation-delay:-.1s}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.still) .shop-branches .branch-cell>button:first-child>:is(img,i){animation:nxDrift 2.6s ease-in-out infinite alternate}
+  body:not(.still) .shop-branches .branch-cell:nth-child(even)>button:first-child>:is(img,i){animation-delay:-1.6s}
+  body:not(.still) .shop-branches .branch-cell:is(:hover,:focus-within)>button:first-child>:is(img,i){animation-play-state:paused}
+  body:not(.still) .logo :is(.wordmark i,img){animation:nxMark 5s ease-in-out infinite}
+  body:not(.still) svg[data-symbol="settings"]{transform-origin:center;animation:nxGear 12s linear infinite}
+  body:not(.still) .speaker.playing svg{animation:nxBeat 1.3s ease-in-out infinite alternate}
+  body:not(.still) #music.is-playing .sound-bars i{animation-name:nxBars;animation-duration:.52s;animation-iteration-count:infinite;animation-direction:alternate}
+  body:not(.still) :is(button,a,label):is(:hover,:focus-within) .network-logo,
+  body:not(.still) button:is(:hover,:focus-visible) svg:is([data-symbol="bell"],[data-symbol="heart"]){animation:nxPop .48s ease-out}
+  body:not(.still) :is(button,a) svg[data-symbol="chevron-right"]{transition:transform .2s ease}
+  body:not(.still) :is(button,a):is(:hover,:focus-visible) svg[data-symbol="chevron-right"]{transform:translateX(2px)}
+}
+@keyframes nxGear{to{transform:rotate(360deg)}}
+@keyframes nxDrift{to{transform:translateY(-2.5px)}}
+@keyframes nxMark{0%,65%,100%{transform:none}82%{transform:translateY(-2px) rotate(-5deg)}}
+@keyframes nxBeat{to{transform:scale(1.1)}}
+@keyframes nxBars{from{transform:scaleY(.24)}to{transform:scaleY(1)}}
+@keyframes nxPop{35%{transform:scale(1.12) rotate(-10deg)}70%{transform:rotate(6deg)}}

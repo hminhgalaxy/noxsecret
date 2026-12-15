@@ -1,4 +1,5 @@
 import {adjust} from "./adjust.js";
+const musicTitle="Music • Noxeras";
 const audio = new Audio();
 let tracks = [],
   current = "",
@@ -58,7 +59,7 @@ export function studio(k) {
     .join("");
   k.modal(
     "Giao diện & nhạc",
-    `<div class="studio stack"><small>Ảnh hoặc GIF tối đa 4 MB. Thay ảnh bìa sẽ ẩn cảnh cây thông.</small>${photos}<form class="stack" data-op="studio"><label>Nhạc công khai · tối đa 12 bài MP3, 4 MB mỗi bài<input type=file multiple accept="audio/mpeg,.mp3" required></label><button class="primary">Thêm nhạc</button></form>${(x.music || []).map((t) => `<form class="line" data-op="studio"><input type="hidden" name="removeSong" value="${k.e(t.id)}"><span>${k.e(t.name)}</span><button>Gỡ khỏi danh sách</button></form>`).join("")}</div>`,
+    `<div class="studio stack"><small>Ảnh hoặc GIF tối đa 4 MB. Thay ảnh bìa sẽ ẩn cảnh cây thông.</small>${photos}<form class="stack" data-op="studio"><label>Nhạc công khai · tối đa 12 bài MP3, 4 MB mỗi bài<input type=file multiple accept="audio/mpeg,.mp3" required></label><button class="primary">Thêm nhạc</button></form>${(x.music || []).map((t,i) => `<form class="line" data-op="studio"><input type="hidden" name="removeSong" value="${k.e(t.id)}"><span>${musicTitle} ${x.music.length>1?"· "+(i+1):""}</span><button>Gỡ khỏi danh sách</button></form>`).join("")}</div>`,
   );
 }
 export async function studioSubmit(k, f, b) {
@@ -100,12 +101,10 @@ try{audio.volume=.38}catch{}
 audio.hidden=true;
 document.body.append(audio);
 function sync(){
-  const btn=document.querySelector("#song-toggle"),sel=document.querySelector("#music select");
+  const btn=document.querySelector("#song-toggle"),counter=document.querySelector("#music output");
   if(btn)btn.textContent=audio.paused?"Phát nhạc":"Tạm dừng";
-  if(sel&&current){
-    sel.value=current;
-    if(sel.nextElementSibling?.classList.contains("nx-select"))sel.nextElementSibling.textContent=sel.selectedOptions[0]?.text||"Chọn bài";
-  }
+  if(counter)counter.textContent=(Math.max(0,tracks.findIndex(t=>t.id===current))+1)+" / "+tracks.length;
+  document.querySelector("#music")?.classList.toggle("is-playing",!audio.paused);
   document.querySelector(".speaker")?.classList.toggle("playing",!audio.paused);
 }
 async function start(id,k){
@@ -113,7 +112,7 @@ async function start(id,k){
   if(id!==current){
     current=id;audio.src="/media/"+id+".mp3";
     if("mediaSession" in navigator&&window.MediaMetadata)
-      navigator.mediaSession.metadata=new MediaMetadata({title:tracks.find(t=>t.id===id)?.name||"Nhạc nền",artist:"Noxeras"});
+      navigator.mediaSession.metadata=new MediaMetadata({title:musicTitle});
   }
   try{await audio.play();blocked=false}
   catch(err){blocked=err.name==="NotAllowedError";if(k&&err.name!=="AbortError")k.toast("Chưa phát được nhạc. Hãy chọn bài khác.")}
@@ -135,10 +134,16 @@ if("mediaSession" in navigator){
 }
 export function player(k){
   if(!tracks.length)return;
-  k.modal("Nhạc nền",'<div id="music" class="stack"><label>Bài hát<select>'+tracks.map(t=>'<option value="'+k.e(t.id)+'">'+k.e(t.name)+'</option>').join("")+'</select></label><label>Âm lượng<input type="range" min="0" max="1" step=".01" value="'+audio.volume+'"></label><button id="song-toggle" class="primary"></button></div>');
-  const host=k.$("#music"),sel=host.querySelector("select");
-  sel.onchange=()=>{enabled=true;localStorage.setItem("nx:music","on");start(sel.value,k)};
+  const pager=tracks.length>1?'<div class="track-nav"><button type="button" aria-label="Bài trước">'+k.icon("chevron-left")+'</button><output aria-live="polite"></output><button type="button" aria-label="Bài tiếp theo">'+k.icon("chevron-right")+'</button></div>':"";
+  k.modal(musicTitle,'<div id="music" class="stack"><div class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'+pager+'<label>Âm lượng<input type="range" min="0" max="1" step=".01" value="'+audio.volume+'"></label><button type="button" id="song-toggle" class="primary"></button></div>');
+  const host=k.$("#music");
+  host.querySelectorAll(".track-nav button").forEach((button,i)=>button.onclick=()=>{
+    if(!tracks.length)return;
+    const index=Math.max(0,tracks.findIndex(t=>t.id===current));
+    enabled=true;localStorage.setItem("nx:music","on");
+    start(tracks[(index+(i?1:-1)+tracks.length)%tracks.length].id,k);
+  });
   host.querySelector("input").oninput=e=>audio.volume=+e.target.value;
-  host.querySelector("button#song-toggle").onclick=()=>toggle(audio.paused,k);
+  host.querySelector("#song-toggle").onclick=()=>toggle(audio.paused,k);
   sync();
 }

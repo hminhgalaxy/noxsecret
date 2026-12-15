@@ -27,7 +27,7 @@ const e = (v) =>
       ],
   );
 const icon = (n) =>
-  `<svg aria-hidden="true" viewBox="0 0 24 24">${icons[n] || ""}</svg>`;
+  `<svg data-symbol="${e(n)}" aria-hidden="true" viewBox="0 0 24 24">${icons[n] || ""}</svg>`;
 const money = (v) => Number(v).toLocaleString("vi-VN") + "đ",
   date = (v) =>
     new Date(v).toLocaleString("vi-VN", {
@@ -162,14 +162,14 @@ function header() {
   $("header").innerHTML = `<div class="wrap bar">
   ${iconBtn("menu","Mở menu","menu","menu-trigger")}${brand()}
   <form class="search" data-op="search">${icon("search")}<input name="q" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản…" value="${e(query)}"></form>
-  <div class="top-actions">${s.admin||s.editor?iconBtn("dashboard","Quản trị nhanh","layout-grid","instant-panel"):""}${s.settings.music?.length?iconBtn("player","Nhạc nền","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
+  <div class="top-actions">${s.admin||s.editor?iconBtn("dashboard","Quản trị nhanh","layout-grid","instant-panel"):""}${s.settings.music?.length?iconBtn("player","Music • Noxeras","volume-2","speaker"):""}${iconBtn("search","Tìm kiếm","search","compact-search")}${iconBtn("notifications","Thông báo","bell","notice-trigger")}
   ${me?`<a class="balance" href="#wallet">${icon("wallet")}${money(me.balance)}</a><button class="avatar" data-act="go:profile" aria-label="Trang cá nhân">${hub.avatar()}</button>`:s.loading&&restoring?'<i class="spinner" aria-label="Đang tải hồ sơ"></i>':btn("login","Đăng nhập","primary")}</div></div>`;
   $("footer").innerHTML=`<div class="wrap partnership"><small>© ${new Date().getFullYear()} Noxeras × Verox · Bảo lưu mọi quyền.</small></div>`;
 }
 function drawer(){
   support.hide();
   const entry=(act,label,i)=>btn(act,'<span>'+label+'</span>'+icon("chevron-right"),"drawer-link"+(act==="go:"+page?" selected":""),i);
-  const route=id=>entry("go:"+id,routes[id][1],routes[id][2]);
+  const route=id=>entry("go:"+id,routes[id][1],id==="preferences"?"settings":routes[id][2]);
   const role=s.admin?"DEV":s.editor?"ADMIN":"";
   const account=me?`<button type="button" class="drawer-user" data-act="go:profile">${hub.avatar()}<span><strong>${e(me.name)} ${role?'<b class="role role-dev">'+role+'</b>':""}</strong><small>${money(me.balance)}</small></span>${icon("chevron-right")}</button>`:s.loading&&restoring?waitBlock:`<div class="drawer-auth">${btn("login","Đăng nhập","primary")}${btn("register","Đăng ký")}</div>`;
   const manage=role?`<div class="drawer-group">${entry("dashboard","Bảng quản trị nhanh","layout-dashboard")}${route("dev")}${s.admin?route("promos"):""}</div>`:"";
@@ -253,6 +253,46 @@ function browse(nextCat="",nextFilters={},nextPage=1){
   window.history.pushState({cat,filters,pg,y:0},"",url("shop"));
   render();window.scrollTo(0,0);
 }
+let stopRail=()=>{};
+function animateBranches(rail){
+  stopRail();stopRail=()=>{};
+  if(!rail||!window.ResizeObserver||!window.IntersectionObserver)return;
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  let frame=0,last=0,dir=1,position=rail.scrollLeft,until=performance.now()+1400;
+  let hover=false,touch=false,visible=true;
+  const abort=new AbortController(),opts={signal:abort.signal,passive:true};
+  function pause(){until=performance.now()+3500;last=0}
+  rail.addEventListener("pointerenter",e=>{hover=e.pointerType==="mouse"},opts);
+  rail.addEventListener("pointerleave",()=>{hover=false},opts);
+  rail.addEventListener("pointerdown",()=>{touch=true;pause()},opts);
+  for(const event of ["pointerup","pointercancel"])window.addEventListener(event,()=>{if(touch){touch=false;pause()}},opts);
+  for(const event of ["wheel","keydown","touchend"])rail.addEventListener(event,pause,opts);
+  rail.addEventListener("scroll",()=>{if(Math.abs(rail.scrollLeft-position)>1.5){position=rail.scrollLeft;pause()}},opts);
+  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)wake()});
+  observer.observe(rail);
+  function wake(){if(!frame&&visible&&!document.hidden)frame=requestAnimationFrame(step)}
+  function step(now){
+    frame=0;
+    const max=rail.scrollWidth-rail.clientWidth;
+    if(!visible||document.hidden||max<2||motion.matches||document.body.classList.contains("still"))return;
+    if(now<until||hover||touch||dialog.open||rail.matches(":focus-visible")||rail.querySelector(":focus-visible")||document.body.classList.contains("drawer-open")){
+      last=0;position=rail.scrollLeft;
+    }else{
+      position=Math.min(max,Math.max(0,position+dir*Math.min(50,now-(last||now))*.014));
+      last=now;
+      rail.scrollLeft=position;
+      if((position>=max&&dir>0)||(position<=0&&dir<0)){dir*=-1;until=now+1150}
+    }
+    wake();
+  }
+  const size=new ResizeObserver(wake);size.observe(rail);
+  document.addEventListener("visibilitychange",wake,opts);
+  motion.addEventListener("change",wake,opts);
+  const active=new MutationObserver(wake);active.observe(document.body,{attributes:true,attributeFilter:["class"]});
+  stopRail=()=>{cancelAnimationFrame(frame);abort.abort();size.disconnect();observer.disconnect();active.disconnect()};
+  wake();
+}
+
 function groupView(c){
   const available=cats(),goods=products();
   const entries=(c.groups||[]).map((name,i)=>({name,edit:c.id+".g."+i,image:c.groupImages?.[i],action:"group:"+(i+1),count:goods.filter(t=>t.cat===c.id&&t.group===name).length}));
@@ -264,7 +304,7 @@ function groupView(c){
   }
   const direct=goods.filter(t=>t.cat===c.id&&!t.group);
   if(direct.length)entries.push({name:"Mục khác",action:"directGoods",count:direct.length});
-  return '<div class="branch-shelf shop-branches">'+entries.map(g=>
+  return '<div class="branch-shelf shop-branches" role="region" aria-label="Các mảng trong danh mục" tabindex="0">'+entries.map(g=>
     '<div class="branch-cell">'+btn(g.action,(g.image?'<img loading="lazy" alt="" src="'+e(g.image)+'">':'<i>'+icon("layers")+'</i>')+
     '<span>'+e(g.name)+'</span><small>'+g.count+' sản phẩm</small>')+(g.edit?pen("branchForm:"+g.edit,"Sửa "+g.name):"")+'</div>'
   ).join("")+'</div>';
@@ -639,6 +679,7 @@ function render() {
     body +
     (demo ? '<div class="demo">Demo · ' + e(me?.name) + "</div>" : "");
   enhance($("main"));
+  animateBranches($(".shop-branches"));
   if(previousScene&&$(".hero .scene")){
     const fresh=$(".hero");
     if(previousHero.querySelector(".hero-content").innerHTML===fresh.querySelector(".hero-content").innerHTML)fresh.replaceWith(previousHero);
@@ -1260,7 +1301,7 @@ document.addEventListener("pointerdown",ev=>{
     (ev.target.closest("dialog")||document.body).append(ring);setTimeout(()=>ring.remove(),480);
   }
   const control=ev.target.closest("button:not(:disabled),a[href],summary");
-  if(control?.animate&&!document.body.classList.contains("still")){
+  if(control?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&!document.body.classList.contains("still")){
     control.animate([{scale:"1"},{scale:".964",opacity:.83},{scale:"1"}],{duration:205,easing:"ease-out"});
   }
 },{passive:true});

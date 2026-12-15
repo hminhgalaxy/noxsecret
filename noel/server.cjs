@@ -461,7 +461,7 @@ async function handle(req, res) {
       check(Buffer.isBuffer(raw)&&raw.length<=4000000&&raw.length>4&&(raw.toString("ascii",0,3)==="ID3"||(raw[0]===255&&(raw[1]&224)===224)),"Chọn MP3 dưới 4 MB.");
       const audioId=crypto.randomUUID();
       await media(audioId,raw);
-      b={audioId,name:String(parsed.searchParams.get("name")||"Nhạc").slice(0,80)};
+      b={audioId,name:"Music • Noxeras"};
       op="studio";
     }
     if (op === "upload") {
