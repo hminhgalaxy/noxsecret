@@ -10,7 +10,11 @@ module.exports=async(req,res)=>{
  if(req.method!=='POST')return fail(405,'method')
  if(req.headers.origin!=='https://noxeras.xyz'||!req.headers['content-type']?.startsWith('application/json'))return fail(403,'origin')
  const {op,name,password,token}=req.body||{}
- if(!allowed(name)||!['check','create','resolve'].includes(op))return fail(400,'invalid')
+ const publisher=typeof name==='string'&&/^noxeras$/i.test(name)
+ if(publisher&&op==='check')return res.json({available:false})
+ if(!['check','create','resolve'].includes(op))return fail(400,'invalid')
+ if(!(publisher&&op==='resolve')&&!allowed(name))return fail(400,'invalid')
+ if(op==='create'&&name.includes('_'))return fail(400,'invalid')
  const uid='nxplayer_'+name.toLowerCase()
  try{
   if(!auth){
@@ -41,3 +45,23 @@ module.exports=async(req,res)=>{
   return fail(503,'unavailable')
  }
 }
+
+async function reservePublisher(){
+ const hash=process.env.NX_BOOTSTRAP_HASH
+ if(process.env.VERCEL_ENV!=='production'||!hash||hash==='disabled')return
+ if(!/^\$2[ab]\$12\$.{53}$/.test(hash))throw Error()
+ const c=JSON.parse(process.env.FIREBASE_ADMIN_JSON)
+ if(c.project_id!=='noxgalaxy-2cd71')throw Error()
+ const admin=getAuth(initializeApp({credential:cert(c)}))
+ const uid='nxplayer_noxeras'
+ let prior
+ try{prior=await admin.getUser(uid)}catch(e){if(e.code!=='auth/user-not-found')throw e}
+ if(prior){if(prior.customClaims?.publisher===true)return;throw Error('occupied')}
+ const account={uid,displayName:'noxeras',email:randomUUID()+'@players.noxeras.invalid',passwordHash:Buffer.from(hash),customClaims:{publisher:true}}
+ const result=await admin.importUsers([account],{hash:{algorithm:'BCRYPT'}})
+ if(result.successCount!==1)throw Error(result.errors[0]?.error?.code)
+ const saved=await admin.getUser(uid)
+ if(saved.customClaims?.publisher!==true||saved.displayName!=='noxeras')throw Error()
+ console.log('Publisher account verified')
+}
+if(require.main===module)reservePublisher().catch(e=>{console.error('Publisher setup stopped',e.code||'check');process.exitCode=1})
