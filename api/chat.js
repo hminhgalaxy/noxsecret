@@ -14,12 +14,12 @@ function open(path,val){
  return JSON.parse(Buffer.concat([d.update(b.subarray(12,-16)),d.final()]).toString())
 }
 async function db(path,patch,limit){
- const token=await cred.getAccessToken()
+ const token=await cred.getAccessToken().catch(()=>{throw Error('credential')})
  const response=await fetch(base+path+'.json'+(limit?'?orderBy=%22%24key%22&limitToLast='+limit:''),{
   method:patch?'PATCH':'GET',headers:{Authorization:'Bearer '+token.access_token,'Content-Type':'application/json'},
   body:patch?JSON.stringify(patch):undefined,signal:AbortSignal.timeout(6500)})
  if(!response.ok)throw Error('database'+response.status)
- return response.json()
+ return response.json().catch(()=>{throw Error('response')})
 }
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
@@ -28,7 +28,7 @@ module.exports=async(req,res)=>{
   if(!auth){
    const c=JSON.parse(process.env.FIREBASE_ADMIN_JSON)
    const url=new URL(process.env.FIREBASE_DATABASE_URL)
-   if(c.project_id!=='noxgalaxy-2cd71'||url.protocol!=='https:'||!/[.](firebaseio[.]com|firebasedatabase[.]app)$/.test(url.hostname))throw Error()
+   if(c.project_id!=='noxgalaxy-2cd71'||url.protocol!=='https:'||!/[.](firebaseio[.]com|firebasedatabase[.]app)$/.test(url.hostname))throw Error('badConfig')
    base=url.origin+'/nxMessagesV1'
    key=createHmac('sha256',process.env.INVENTORY_KEY).update('Noxeras/chat/v1').digest()
    cred=cert(c);auth=getAuth(initializeApp({credential:cred},'messages'))
@@ -66,5 +66,5 @@ module.exports=async(req,res)=>{
   await db('',{[stamp]:at,[item]:seal(item,msg),[peer]:seal(peer,{...msg,uid:to,name:name(to)}),
    [recipient]:seal(recipient,{...msg,uid:me,name:name(me)})})
   return res.json({ok:true})
- }catch(e){if(req.method==='GET')return fail(503,/^database[0-9]+$/.test(e.message)?e.message:(e.code==='ERR_INVALID_ARG_TYPE'?'config':e.name==='TimeoutError'?'timeout':'setup'));return e.code==='auth/user-not-found'?fail(404,'unknown'):fail(503,'offline')}
+ }catch(e){if(req.method==='GET')return fail(503,['credential','badConfig','response'].includes(e.message)?e.message:['ERR_INVALID_URL','ENOTFOUND','ECONNRESET'].includes(e.code||e.cause?.code)?'url':e.name==='TypeError'?'network':/^database[0-9]+$/.test(e.message)?e.message:(e.code==='ERR_INVALID_ARG_TYPE'?'config':e.name==='TimeoutError'?'timeout':'setup'));return e.code==='auth/user-not-found'?fail(404,'unknown'):fail(503,'offline')}
 }
