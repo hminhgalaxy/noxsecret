@@ -9,9 +9,9 @@ function loadScript(src){
  }))
  return libraries.get(src)
 }
-let gis,widget,checkTimer
+let gis,checkTimer
 async function googleOptions(){
- modal('<h2>Đăng nhập khác</h2><div id="provider">Đang tải Google…</div>'+legal)
+ modal('<h2>Đăng nhập khác</h2><div id="provider">Đang tải Google</div>'+legal)
  const box=$('provider')
  const fallback=()=>{if(box.isConnected&&!box.querySelector('iframe'))box.innerHTML=btn('google','<img alt="" width="21" src="/google.svg"> Tiếp tục với Google','google')}
  try{
@@ -29,7 +29,7 @@ async function googleOptions(){
   gis.renderButton(box,{theme:'filled_black',size:'large',shape:'rectangular',locale:'vi',text:'continue_with',width:Math.max(180,Math.min(360,box.clientWidth-4))})
  }catch{fallback()}
 }
-const criteria=name=>[/^[A-Za-z][A-Za-z0-9_]*$/.test(name)&&!name.includes('__')&&!name.endsWith('_')&&!/^(?:admin|support|noxeras|moderator|system)(?:_|$)/i.test(name),name.length>=3&&name.length<20]
+const criteria=name=>[/^[A-Za-z][A-Za-z0-9]{2,}$/.test(name)&&!/^(?:admin|support|noxeras|moderator|system)$/i.test(name),name.length<20]
 function checkID(){
  const field=$('handle')
  if(!field)return
@@ -37,11 +37,11 @@ function checkID(){
  clearTimeout(checkTimer)
  const [format,length]=criteria(name)
  function mark(id,state,label){
-  const el=$(id);el.className=state;el.textContent=({pass:'✓ ',fail:'× ',wait:'○ '})[state]+label
+  const el=$(id);el.className=state;el.innerHTML=icon(state)+'<span>'+label+'</span>'
  }
  const state=valid=>name?valid?'pass':'fail':'wait'
- mark('format',state(format),'Bắt đầu bằng chữ cái, chỉ dùng A–Z, 0–9 và _')
- mark('length',state(length),'Từ 3 đến 19 ký tự · '+name.length+'/19')
+ mark('format',state(format),'Phù hợp với Noxeras')
+ mark('length',state(length),'Dưới 20 ký tự')
  mark('available','wait',format&&length?'Đang kiểm tra ID…':'ID chưa được sử dụng')
  $('signup').disabled=true
  if(!format||!length)return
@@ -57,14 +57,10 @@ function checkID(){
   }
  },450)
 }
-async function registration(){
- const field=$('handle')
- field.oninput=checkID;$('available').onclick=checkID;checkID()
- try{
-  await loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit')
-  if(!field.isConnected)return
-  widget=turnstile.render('#protect',{sitekey:publicSite,theme:'dark',size:'flexible',action:'new_player',language:'vi'})
- }catch{if(field.isConnected)$('protect').textContent='Không tải được bước bảo vệ. Hãy tải lại trang.'}
+function registration(){
+ $('handle').oninput=checkID
+ $('available').onclick=checkID
+ checkID()
 }
 function gender(label,male){
  return '<label><input type="radio" name="gender" value="'+label+'"><span>'+icon(male?'male':'female')+label+'</span></label>'

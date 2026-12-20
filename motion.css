@@ -52,3 +52,47 @@ body:before{content:"";position:fixed;inset:-30px;z-index:-1;pointer-events:none
 body button.primary:enabled{background:linear-gradient(110deg,#693fd9d9,#9444c7c9)}
 body dialog,body[data-page=home] dialog{background:linear-gradient(145deg,#2c1c49,#19122f);color:white;--dim:#d0c3e4;color-scheme:dark}
 body .account,body article button,body[data-page=home] dialog :is(button,input){background:#ffffff0e;color:#faf8ff}
+/* Account surfaces */
+:root{--violet:#c6adff;--edge:#cbb2ff30}
+:is([data-page=login],[data-page=register],[data-page=reset]) main{gap:17px}
+:is([data-page=login],[data-page=register],[data-page=reset]) #screen{padding:clamp(15px,4vw,24px);background:linear-gradient(155deg,#3c29605e,#181329cc 53%,#221837d6);border:1px solid var(--edge);border-radius:15px;box-shadow:0 22px 68px #08041266,inset 0 1px #ffffff0d}
+body[data-page=login] .sky{height:clamp(80px,14dvh,126px)}
+body[data-page=register] .sky{height:66px}
+#screen .title{margin-bottom:9px}
+#screen .title h1{font-size:clamp(20px,5vw,24px)}
+#screen input:not([type=radio],[type=checkbox]),#screen #dateButton{background:#110d208c;border:1px solid var(--edge);transition:border-color .2s,box-shadow .2s,background-color .2s}
+#screen input:focus:not([type=radio],[type=checkbox]),#screen #dateButton:focus{border-color:#bd95ff;box-shadow:0 0 0 3px #a47af526;background:#1d1434}
+#screen button.primary:enabled{background:linear-gradient(115deg,#613edc,#9051e2 62%,#744ae8);box-shadow:inset 0 1px #f8eaff55,0 7px 18px #562db33d}
+#screen .gender input:checked+span{background:#513882;border-color:#b692fc;color:white}
+.criteria{gap:6px;color:#c3b6da}
+.criteria>div,.publisher{display:flex;align-items:center;gap:7px}
+.criteria svg,.publisher svg,.account .publisher svg{width:16px;height:16px;flex:none;color:currentColor}
+.publisher{font-size:12px;color:#dcc3ff;font-weight:650;margin:3px 0}
+#checkLogin{display:grid;justify-items:center;gap:14px;padding-top:6px;text-align:center}
+#checkLogin h2{padding:0}
+#loginPuzzle{min-height:68px;width:100%;display:grid;justify-items:center}
+#retryCheck{width:100%}
+.shield{display:grid;place-items:center;width:62px;height:62px;background:#9759fe29;color:#e7d6ff;border-radius:18px;border:1px solid #ceafff54}
+.shield svg{width:32px;height:32px}
+#sheet:has(#checkLogin){padding:20px 14px;width:min(95vw,390px)}
+#sheet:has(#checkLogin) article{display:block}
+@media(max-width:480px){
+ :is([data-page=login],[data-page=register],[data-page=reset]) main{padding-inline:12px}
+ .gender label span{gap:4px;font-size:13px}
+ footer{gap:1px;font-size:12px}
+ footer a{padding-inline:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes riseSoft{from{opacity:0;translate:0 9px}to{opacity:1;translate:0 0}}
+ @keyframes glowSoft{from{box-shadow:0 0 0 0 #bb93ff45}to{box-shadow:0 0 0 14px #bb93ff00}}
+ @keyframes checkIn{from{transform:scale(.65);opacity:.35}to{transform:scale(1);opacity:1}}
+ @keyframes skyGlide{from{transform:translate3d(-4px,2px,0)}to{transform:translate3d(4px,-3px,0)}}
+ #screen form>*,.stack>.account,.friendRow,.log>div{animation:riseSoft .32s ease-out backwards}
+ #screen form>:nth-child(2),.stack>.account:nth-child(2){animation-delay:.045s}
+ #screen form>:nth-child(3),.stack>.account:nth-child(3){animation-delay:.09s}
+ #screen form>:nth-child(n+4){animation-delay:.13s}
+ .shield{animation:glowSoft 2.25s ease-out infinite}
+ .criteria .pass svg,.criteria .fail svg,.publisher svg{animation:checkIn .28s ease-out}
+ .sky img{animation:skyGlide 5s ease-in-out infinite alternate}
+ .lobby .dock button:active svg,.lobby .dock button.selected svg{animation:checkIn .28s ease-out}
+}

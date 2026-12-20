@@ -34,9 +34,9 @@ export async function login(i,method,data={}){
   const useID=!name.includes('@')
   let email=name
   if(useID){
-   const result=method==='register'?await player('create',name,{password:data.password,token:data.token}):await player('resolve',name)
+   const result=method==='register'?await player('create',name,{password:data.password}):await player('resolve',name,{token:data.token})
    email=result.email
-  }
+  }else await player('verify','',{token:data.token})
   credential=await signInWithEmailAndPassword(auth,email,data.password)
   if(useID&&credential.user.uid!=='nxplayer_'+name.toLowerCase()){
    await signOut(auth);throw Object.assign(Error(),{code:'auth/invalid-credential'})

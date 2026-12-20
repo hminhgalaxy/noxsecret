@@ -13,7 +13,7 @@ function dress(kind,n){
 function socialPage(u,tool){
  const head=label=>'<div class="mast">'+tool('menu','Menu')+'<h1>'+label+'</h1>'+tool('search','Tìm kiếm')+(page==='chat'?tool('pen','Tin nhắn mới'):'')+'</div>'
  let content
- if(page==='search'||page==='friends')content=(page==='friends'?head('Bạn bè'):'')+'<div class="finder">'+glyph('search')+'<input type="search" id="lookup" aria-label="Tìm theo ID" placeholder="Nhập ID Noxeras">'+btn('home','Hủy bỏ')+'</div><section class="scroll" id="found"><div id="result"></div><div id="friendsList"></div></section>'
+ if(page==='search'||page==='friends')content=(page==='friends'?head('Bạn bè'):'')+'<div class="finder">'+glyph('search')+'<input type="search" id="lookup" aria-label="Tìm theo ID" placeholder="Nhập ID người dùng">'+btn('home','Hủy bỏ')+'</div><section class="scroll" id="found"><div id="result"></div><div id="friendsList"></div></section>'
  if(page==='chat')content=head('Trò chuyện')+'<div id="inbox" class="scroll"></div>'
  if(page==='avatar'){
   const color=Number(read('nx.shirt.'+u.uid))||0
@@ -54,7 +54,7 @@ async function messageAPI(op,to,text){
  const token=await current(active).getIdToken()
  const response=await fetch('/api/chat',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({op,to,text})})
  const data=await response.json()
- if(!response.ok)throw Error(({changed:'Trạng thái đã thay đổi. Hãy tải lại danh sách.',friendsOnly:'Hãy kết bạn trước khi nhắn tin.',self:'Đây là ID của bạn.',limit:'Bạn gửi quá nhanh. Hãy thử lại.',unknown:'Không tìm thấy ID Noxeras.',invalid:'Kiểm tra lại người nhận và nội dung.',auth:'Hãy đăng nhập lại.'})[data.code]||'Chưa kết nối được máy chủ trò chuyện.')
+ if(!response.ok)throw Error(({changed:'Trạng thái đã thay đổi. Hãy tải lại danh sách.',friendsOnly:'Hãy kết bạn trước khi nhắn tin.',self:'Đây là ID của bạn.',limit:'Bạn gửi quá nhanh. Hãy thử lại.',unknown:'Không tìm thấy ID người dùng.',invalid:'Kiểm tra lại người nhận và nội dung.',auth:'Hãy đăng nhập lại.'})[data.code]||'Chưa kết nối được máy chủ trò chuyện.')
  return data.rows
 }
 async function newChat(){
@@ -92,13 +92,13 @@ function showInbox(){
   el.firstChild.textContent=rows.length?'':'Chưa có cuộc trò chuyện.'
   if(prev===JSON.stringify(rows))return
   prev=JSON.stringify(rows)
-  el.lastChild.innerHTML=rows.map(r=>'<button class="thread">'+portrait(r.uid)+'<span><b>'+esc(r.name)+'</b><em>'+esc(r.text)+'</em></span><time>'+new Date(r.at).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})+'</time></button>').join('')
+  el.lastChild.innerHTML=rows.map(r=>'<button class="thread">'+portrait(r.uid)+'<span><b>'+esc(r.name)+publisherBadge(r.uid)+'</b><em>'+esc(r.text)+'</em></span><time>'+new Date(r.at).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})+'</time></button>').join('')
   el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>conversation(rows[i].uid,rows[i].name))
  })
 }
 function conversation(uid,name){
  const box=$('inbox')
- box.innerHTML='<div class="conversation">'+btn('chat','‹　'+esc(name),'peer')+'<div class="log" aria-live="polite"></div><p class="status"></p><div class="type"><input id="draft" maxlength="800" aria-label="Tin nhắn" placeholder="Tin nhắn…"><button id="send">Gửi</button></div></div>'
+ box.innerHTML='<div class="conversation">'+btn('chat',icon('back')+esc(name),'peer')+'<div class="log" aria-live="polite"></div><p class="status"></p><div class="type"><input id="draft" maxlength="800" aria-label="Tin nhắn" placeholder="Tin nhắn…"><button id="send">Gửi</button></div></div>'
  const el=box.firstChild,log=el.querySelector('.log'),input=$('draft'),send=$('send'),warn=el.querySelector('.status')
  let last=''
  const refresh=watchChat(el,async()=>{
@@ -125,7 +125,7 @@ function talkTo(p){
 function friendRow(parent,p,chatOnly=false){
  const row=document.createElement('div')
  row.className='friendRow'
- row.innerHTML=portrait(p.uid)+'<b>@'+esc(p.name)+'</b>'
+ row.innerHTML=portrait(p.uid)+'<b>'+esc(p.name)+publisherBadge(p.uid)+'</b>'
  const control=(label,op)=>{
   const b=document.createElement('button')
   b.textContent=label;b.className='quick'
@@ -157,7 +157,7 @@ async function loadFriends(){
   const incoming=people.filter(p=>p.state==='incoming'),friends=people.filter(p=>p.state==='friend')
   if(strip){
    const first=strip.firstElementChild
-   if(incoming.length)first.lastElementChild.textContent='Lời mời · '+incoming.length
+   if(incoming.length)first.lastElementChild.textContent='Lời mời '+incoming.length
    for(const p of friends){
     const b=document.createElement('button')
     b.className='bubble';b.innerHTML=portrait(p.uid)+'<span>'+esc(p.name)+'</span>'
@@ -169,7 +169,7 @@ async function loadFriends(){
   listBox.querySelector('input').onclick=e=>e.target.select()
   for(const [title,rows] of [['Lời mời kết bạn',incoming],['Bạn bè',friends],['Đã gửi',people.filter(p=>p.state==='sent')]]){
    if(!rows.length&&title!=='Bạn bè')continue
-   listBox.insertAdjacentHTML('beforeend','<h2>'+title+' · '+rows.length+'</h2>')
+   listBox.insertAdjacentHTML('beforeend','<h2>'+title+' '+rows.length+'</h2>')
    rows.forEach(p=>friendRow(listBox,p))
   }
   if(page==='search')listBox.insertAdjacentHTML('beforeend','<h2>Truy cập nhanh</h2>'+btn('avatar','Nhân vật','quick')+btn('chat','Trò chuyện','quick')+btn('settings','Cài đặt','quick'))
