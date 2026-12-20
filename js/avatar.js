@@ -43,9 +43,12 @@ function pose(dt,time,speed,height,vy,dance){
  head.rotation.y=-torso.rotation.y*.6
  for(const {s,arm,elbow,leg,knee} of limbs){
   const swing=step*s
-  arm.rotation.x=.91*swing-.55*air-.5*groove
-  arm.rotation.z=s*(.055+.11*m+air*(1.62-.064*vy)+groove*(1.7+s*.85*sin(beat)))
-  elbow.rotation.x=-.08-.65*m-.3*swing-.5*groove
+  // Raise arms gradually toward the apex, then lower them before landing.
+  const lift=air*(.31+.49*clamp(height/5,0,1))
+  const reach=.055+.09*m+lift+groove*(.58+s*.22*sin(beat))
+  arm.rotation.x=.68*swing-.29*air-.3*groove
+  arm.rotation.z=s*clamp(reach,.055,.87)
+  elbow.rotation.x=-clamp(.08+.48*m+.15*swing+.22*air+.32*groove,.08,.74)
   leg.rotation.x=-.89*swing-.22*m-air*(.28+s*.24)-groove*(.22+.29*s*sin(beat))
   knee.rotation.x=m*(.15+.91*Math.max(0,-cos(phase)*s))+air*(.58+s*.24)+groove*.42
  }
