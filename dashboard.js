@@ -25,7 +25,7 @@ function dashboard(u){
  <div class="subnav">${btn('dock-feed','Dành cho bạn')}${btn('dock-rank','Bảng xếp hạng')}</div>
  <div class="feed">
  <nav class="people" aria-label="Bạn bè" id="buddies">${add}</nav>
- <div class="identityBar">${btn('nx-quick',portrait(u.uid)+'<b>'+esc(u.name)+'</b>'+icon('right'))}${btn('avatar',glyph('shirt')+'Tùy chỉnh')}</div>
+ <div class="identityBar">${btn('nx-quick',portrait(u.uid)+'<span data-own-name>'+userLabel(u)+'</span>'+icon('right'))}${btn('avatar',glyph('shirt')+'Tùy chỉnh')}</div>
  <div class="showcase scene${sceneId(u.uid)}">
  <div id="studio" data-look="${appearance(u.uid)}" data-pose="${pickValue('pose',u.uid)}" aria-label="Nhân vật Noxeras" role="img">${silhouette(u.uid)}</div>
  ${tool('expand','Toàn màn hình')}

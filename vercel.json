@@ -139,6 +139,54 @@
     {
       "source": "/communities/create",
       "destination": "/index.html"
+    },
+    {
+      "source": "/settings/account",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/security",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/communication",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/blocked",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/notifications",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/device",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/screen-time",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings/data",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/safety",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/safety/history",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
     }
   ]
 }

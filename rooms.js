@@ -13,20 +13,37 @@ function searchRows(root,field){
 function showInbox(){
  const box=$('inbox')
  activeRoom=null
- box.innerHTML=finder('Tìm cuộc trò chuyện')+'<div class="rows">'+line('party','group','Bắt đầu tổ đội','Chọn tối đa 5 bạn')+line('teams','planet','Cộng đồng','Khám phá nhóm của bạn')+'</div><h2>Trò chuyện</h2><div id="threads"><p class="status">Đang tải</p><div></div></div>'
+ box.innerHTML=finder('Tìm cuộc trò chuyện')+'<div class="rows">'+line('party','group','Bắt đầu tổ đội','Chọn tối đa 5 bạn')+line('teams','planet','Cộng đồng','Khám phá nhóm của bạn')+'</div><nav class="mailTabs"><button aria-pressed="true">Hộp thư</button><button>Đã gửi</button><button>Chưa đọc</button><button>Lưu trữ</button></nav><div id="threads"><p class="status">Đang tải</p><div></div></div>'
  const el=$('threads'),field=$('filterLocal')
- field.oninput=()=>searchRows(el,field)
- let prev
- watchChat(el,async()=>{
-  const [rows,rooms]=await Promise.all([messageAPI('list'),messageAPI('rooms')])
-  if(!el.isConnected)return
-  const all=rooms.concat(rows).sort((a,b)=>b.at-a.at)
-  el.firstChild.textContent=all.length?'':'Nhấn bút để tạo cuộc trò chuyện.'
-  if(prev===JSON.stringify(all))return
-  prev=JSON.stringify(all)
-  el.lastChild.innerHTML=all.map(r=>'<button class="thread" data-match="'+esc(r.title||r.name)+'">'+(r.kind?roomIcon(r):portrait(r.uid))+'<span><b>'+esc(r.title||r.name)+publisherBadge(r.uid)+'</b><em>'+esc(r.kind?roomTitle[r.kind]+' • '+r.members.length+' thành viên':r.text)+'</em></span><time>'+new Date(r.at).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})+'</time></button>').join('')
-  el.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>all[i].kind?openRoom(all[i]):talkTo(all[i]))
+ const tabs=box.querySelectorAll('.mailTabs button')
+ let mode=0,all=[],prev=''
+ const key=(r,flag)=>localKey(flag+'.'+(r.id||r.uid))
+ function paint(){
+  const shown=all.filter(r=>{
+   const saved=Number(read(key(r,'archive'))||0)>=r.at
+   if(mode===3)return saved
+   if(mode===1)return r.from===activeUID
+   if(mode===2)return !saved&&r.from!==activeUID&&Number(read(key(r,'seen'))||0)<r.at
+   return !saved
+  })
+  el.firstChild.textContent=shown.length?'':'Không có cuộc trò chuyện trong mục này.'
+  el.lastChild.innerHTML=shown.map(r=>'<div class="mailItem" data-match="'+esc(r.title||[r.display,r.name].join(' '))+'"><button class="thread">'+(r.kind?roomIcon(r):portrait(r.uid))+'<span><b>'+esc(r.title||r.display||r.name)+publisherBadge(r.uid)+'</b><em>'+esc(r.kind?roomTitle[r.kind]+' • '+r.members.length+' thành viên':r.text)+'</em></span></button><button class="mailSave">'+(mode===3?'Khôi phục':'Lưu trữ')+'</button></div>').join('')
+  el.querySelectorAll('.mailItem').forEach((row,i)=>{
+   const r=shown[i]
+   row.firstChild.onclick=()=>{write(key(r,'seen'),r.at);r.kind?openRoom(r):talkTo(r)}
+   row.lastChild.onclick=()=>{write(key(r,'archive'),mode===3?null:r.at);mode=mode===1?0:mode;tabs[mode].click()}
+  })
   searchRows(el,field)
+ }
+ tabs.forEach((t,i)=>t.onclick=()=>{mode=i;tabs.forEach(b=>b.setAttribute('aria-pressed',String(b===t)));paint()})
+ field.oninput=()=>searchRows(el,field)
+ watchChat(el,async()=>{
+  const [rows,rooms,{values}]=await Promise.all([messageAPI('list'),messageAPI('rooms'),messageAPI('preferences')])
+  if(!el.isConnected)return
+  if(values.preview===false)rows.forEach(r=>r.text='Tin nhắn mới')
+  all=rooms.concat(rows).sort((a,b)=>b.at-a.at)
+  if(prev===JSON.stringify(all)&&!el.firstChild.textContent.startsWith('Không tải'))return
+  prev=JSON.stringify(all);paint()
  })
 }
 function roomIcon(room){return '<span class="tileIcon">'+glyph(room.kind==='community'?'planet':'group')+'</span>'}
@@ -70,8 +87,8 @@ async function composeRoom(){
   box.innerHTML=''
   for(const p of people.filter(p=>p.state==='friend')){
    const b=document.createElement('button')
-   b.className='thread';b.dataset.match=p.name;b.dataset.id=p.uid
-   b.innerHTML=portrait(p.uid)+'<span>'+esc(p.name)+'</span>'+icon('pass')
+   b.className='thread';b.dataset.match=[p.display,p.name].join(' ');b.dataset.id=p.uid
+   b.innerHTML=portrait(p.uid)+userLabel(p)+icon('pass')
    b.onclick=()=>{if(chosen.has(p.uid))chosen.delete(p.uid);else if(chosen.size<5)chosen.set(p.uid,p);update()}
    box.append(b)
   }

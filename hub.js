@@ -16,7 +16,7 @@ function hubPage(u,tool){
  if(page==='avatar')return wrap(wardrobe(u,tool))
  if(page==='profile')return wrap(bar('Hồ sơ')+'<div class="scroll profileBody">'+heroModel(u,btn('nx-flat','2D','viewMode'),1)+'<div class="nameplate '+frameClass(u.uid)+'">'+portrait(u.uid)+'<div id="publicName">'+esc(u.name)+'</div></div><div id="stats"></div><p id="bioLine"></p><div class="pair">'+btn('edit','Chỉnh sửa hồ sơ')+btn('avatar','Chỉnh sửa avatar')+'</div><h2>Hiện đang mặc</h2>'+worn(u)+'<h2>Bạn bè</h2><div class="people" id="buddies">'+btn('friends',glyph('add')+'<span>Thêm bạn</span>','bubble')+'</div><h2>Cộng đồng</h2><div id="myTeams"></div><h2>Huy hiệu</h2><div id="medals"></div></div>')
  if(page==='edit')return wrap(bar('Chỉnh sửa hồ sơ','profile')+'<div class="scroll"><div class="editPic '+frameClass(u.uid)+'">'+portrait(u.uid)+'</div><div id="fields" class="rows"><p>Đang tải hồ sơ</p></div></div>')
- if(page==='settings')return wrap(bar('Cài đặt')+'<div class="scroll"><h2>Tài khoản</h2><div class="rows">'+line('edit','user','Thông tin tài khoản',u.name)+line('manage','group','Quản lý tài khoản')+line('nx-security','gear','Bảo mật')+line('nx-privacy','planet','Quyền riêng tư')+'</div><h2>Ứng dụng</h2><div class="rows">'+line('notifications','bell','Thông báo')+line('nx-motion','star','Giảm chuyển động',read('nx.motion.'+u.uid)==='1'?'Đang bật':'Theo thiết bị')+line('switch','user','Chuyển đổi tài khoản')+line('exit:'+active,'undo','Đăng xuất')+'</div></div>')
+ if(Object.hasOwn(sections,page))return wrap(preferencesView(u,bar))
  if(page==='notifications')return wrap(bar('Thông báo')+'<div class="scroll" id="updates">Đang tải</div>')
  if(page==='teams')return wrap(bar('Cộng đồng','chat')+finder('Tìm cộng đồng của tôi')+'<div class="scroll">'+btn('createTeam','Tạo cộng đồng','wide')+'<h2>Cộng đồng của tôi</h2><div id="teamRows">Đang tải</div></div>')
  const team=page==='createTeam'
@@ -28,19 +28,20 @@ function mountHub(){
  if(!root?.isConnected)return
  if(page!=='chat')activeRoom=null
  document.body.classList.toggle('calm',read('nx.motion.'+activeUID)==='1')
+ if(Object.hasOwn(sections,page))mountPreferences()
  if(page==='avatar')setupWardrobe()
  if(page==='profile'||page==='edit')fillProfile(root)
  if(page==='teams')teamList()
  if(['compose','createTeam','party'].includes(page))composeRoom()
  if(page==='notifications')updates()
 }
-function nameBlock(p,uid){return '<b>'+esc(p.display||p.id)+publisherBadge(uid)+'</b><p>@'+esc(p.id)+'</p>'}
+function nameBlock(p,uid){return userLabel({...p,uid})}
 function stats(p){return '<div class="statRow">'+btn('friends',p.count+' bạn bè')+btn('nx-list:fans',p.followers+' theo dõi')+btn('nx-list:watch','Đang theo dõi '+p.following)+'</div>'}
 async function fillProfile(root){
  try{
   const p=await messageAPI('profile')
   if(!root.isConnected)return
-  profileData=p
+  profileData=p;rememberProfile(p,activeUID)
   if(page==='edit'){
    $('fields').innerHTML=line('nx-change:display','user','Tên hiển thị',p.display||p.id)+line('nx-id','add','ID người dùng',p.id)+line('nx-change:bio','pen','Tiểu sử',p.bio||'Chưa có tiểu sử')+line('avatar','shirt','Chỉnh sửa avatar')+line('nx-frame','star','Khung hồ sơ')
    return
@@ -54,8 +55,9 @@ async function fillProfile(root){
 }
 async function quickProfile(friend){
  const u=friend||person(active)
- modal('<div class="peek"><h2>Hồ sơ</h2>'+heroModel(u,'',1).replace('id="studio"','id="previewModel"')+'<div class="editPic '+frameClass(u.uid)+'">'+portrait(u.uid)+'</div><div id="peekName">'+esc(u.name)+'</div><div id="peekInfo"></div><div class="pair">'+(friend?'<button id="writeFriend">Nhắn tin</button><button id="followFriend" disabled>Theo dõi</button>':btn('avatar','Chỉnh sửa avatar')+btn('edit','Chỉnh sửa hồ sơ'))+'</div>'+(friend?'':worn(u)+btn('profile','Xem hồ sơ đầy đủ','wide'))+'</div>')
+ modal('<div class="peek"><h2>Hồ sơ</h2>'+heroModel(u,'',1).replace('id="studio"','id="previewModel"')+'<div class="editPic '+frameClass(u.uid)+'">'+portrait(u.uid)+'</div><div id="peekName">'+esc(u.name)+'</div><div id="peekInfo"></div><div class="pair">'+(friend?'<button id="writeFriend">Nhắn tin</button><button id="followFriend" disabled>Theo dõi</button>':btn('avatar','Chỉnh sửa avatar')+btn('edit','Chỉnh sửa hồ sơ'))+'</div>'+(friend?'<button id="blockFriend">Chặn hoặc báo cáo</button>':worn(u)+btn('profile','Xem hồ sơ đầy đủ','wide'))+'</div>')
  const box=$('peekInfo')
+ if(friend)$('blockFriend').onclick=()=>blockPrompt(friend)
  if(friend)$('writeFriend').onclick=()=>{sheet.close();talkTo(friend)}
  try{
   const p=await messageAPI('profile',u.uid)
@@ -77,20 +79,20 @@ function changeProfile(key){
  field.oninput();field.focus()
  save.onclick=async()=>{
   save.disabled=true
-  try{await messageAPI('edit',key,field.value);if(field.isConnected&&sheet.open){sheet.close();render('edit',false)}}
+  try{const owner=activeUID;const updated=await messageAPI('edit',key,field.value);rememberProfile(updated,owner);if(field.isConnected&&sheet.open){sheet.close();render('edit',false)}}
   catch(e){counter.textContent=e.message;save.disabled=false}
  }
 }
 async function updates(){
  const box=$('updates')
  try{
-  const [{people},messages,rooms]=await Promise.all(['friends','list','rooms'].map(k=>messageAPI(k)))
+  const [{people},messages,rooms,{values}]=await Promise.all(['friends','list','rooms','preferences'].map(k=>messageAPI(k)))
   if(!box.isConnected)return
   box.innerHTML=''
-  people.filter(p=>p.state==='incoming').forEach(p=>friendRow(box,p))
-  for(const item of [...messages.filter(m=>m.from!==activeUID),...rooms].sort((a,b)=>b.at-a.at)){
+  people.filter(p=>values.alertFriend!==false&&p.state==='incoming').forEach(p=>friendRow(box,p))
+  for(const item of [...messages.filter(m=>values.alertChat!==false&&m.from!==activeUID),...(values.alertGroup===false?[]:rooms)].sort((a,b)=>b.at-a.at)){
    const b=document.createElement('button');b.className='thread'
-   b.innerHTML=(item.kind?roomIcon(item):portrait(item.uid))+'<span><b>'+esc(item.title||item.name)+'</b><em>'+esc(item.kind?'Bạn đang tham gia '+roomTitle[item.kind].toLowerCase():item.text)+'</em></span>'
+   b.innerHTML=(item.kind?roomIcon(item):portrait(item.uid))+'<span><b>'+esc(item.title||item.display||item.name)+'</b><em>'+esc(item.kind?'Bạn đang tham gia '+roomTitle[item.kind].toLowerCase():values.preview===false?'Tin nhắn mới':item.text)+'</em></span>'
    b.onclick=()=>item.kind?openRoom(item):talkTo(item);box.append(b)
   }
   if(!box.childElementCount)box.textContent='Chưa có thông báo.'

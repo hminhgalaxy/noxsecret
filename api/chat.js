@@ -2,6 +2,7 @@ const {cert,initializeApp}=require('firebase-admin/app')
 const {getAuth}=require('firebase-admin/auth')
 const {createCipheriv,createDecipheriv,createHmac,randomBytes,randomUUID}=require('node:crypto')
 let auth,cred,base,key
+const displayCache=new Map()
 const valid=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(id)
 function seal(path,obj){
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv)
@@ -71,6 +72,56 @@ module.exports=async(req,res)=>{
   }
   const self='profiles/'+me
   const isFriend=async id=>(await getRecord(friends(me)+'/'+id))?.state==='friend'
+  const prefPath=uid=>'preferences/'+uid
+  const prefs=async uid=>(await getRecord(prefPath(uid)))||{}
+  const ban=(a,b)=>'blocks/'+a+'/'+b
+  const blocked=async uid=>(await Promise.all([getRecord(ban(me,uid)),getRecord(ban(uid,me))])).some(Boolean)
+  const permitted=async(uid,feature)=>{
+   const [a,b,deny]=await Promise.all([prefs(me),prefs(uid),blocked(uid)])
+   return !deny&&a[feature]!==false&&b[feature]!==false
+  }
+  if(op==='preferences'||op==='preference'){
+   const values=await prefs(me)
+   if(op==='preference'){
+    if(!['discover','invites','messages','groups','follow','showBio','alertFriend','alertChat','alertGroup','preview'].includes(to)||typeof text!=='boolean')return fail(400,'invalid')
+    values[to]=text
+    const path=prefPath(me)
+    await db('',{[path]:seal(path,values)})
+   }
+   const p=await getRecord(self)
+   return res.json({rows:{values,id:name(me),display:p?.display||'',since:token.auth_time||null}})
+  }
+  if(op==='signoutAll'){
+   if(!token.auth_time||Date.now()/1000-token.auth_time>300)return fail(403,'reauth')
+   await auth.revokeRefreshTokens(me)
+   return res.json({ok:true})
+  }
+  if(op==='blocked')return res.json({rows:await rows('blocks/'+me,500)})
+  if(op==='block'||op==='unblock'){
+   if(!valid(to)||to===me)return fail(400,'invalid')
+   const path=ban(me,to)
+   if(op==='unblock'){await db('',{[path]:null});return res.json({ok:true})}
+   if(!(await getRecord(friends(me)+'/'+to))&&!(await getRecord(inbox(me)+'/'+to)))return fail(403,'unknown')
+   const patch={[path]:seal(path,{uid:to,name:name(to),at:Date.now()})}
+   for(const k of ['friends','fans','watch']){
+    patch[k+'/'+me+'/'+to]=null
+    patch[k+'/'+to+'/'+me]=null
+   }
+   await db('',patch)
+   return res.json({ok:true})
+  }
+  async function named(list){
+   const people=list.slice(0,40)
+   for(let i=0;i<people.length;i+=8)await Promise.all(people.slice(i,i+8).map(async p=>{
+    if(!valid(p.uid))return
+    const prior=displayCache.get(p.uid)
+    if(prior&&prior.until>Date.now()){p.display=prior.value;return}
+    p.display=(await getRecord('profiles/'+p.uid))?.display||p.name
+    if(displayCache.size>=512)displayCache.delete(displayCache.keys().next().value)
+    displayCache.set(p.uid,{value:p.display,until:Date.now()+45000})
+   }))
+   return list
+  }
   if(op==='profile'||op==='edit'){
    const owner=op==='profile'&&to?to:me
    if(!valid(owner)||owner!==me&&!await isFriend(owner))return fail(403,'friendsOnly')
@@ -86,12 +137,15 @@ module.exports=async(req,res)=>{
     }else if(to!=='bio'||value.length>160)return fail(400,'invalid')
     p[to]=value
     await db('',{[self]:seal(path,p)})
+    displayCache.delete(me)
    }
+   if(owner!==me&&(await prefs(owner)).showBio===false)delete p.bio
    const [contacts,followers,following]=await Promise.all([rows(friends(owner),500),rows('fans/'+owner,500),rows('watch/'+owner,500)])
    return res.json({rows:{...p,id:name(owner),count:contacts.filter(x=>x.state==='friend').length,followers:followers.length,following:following.length,watched:followers.some(x=>x.uid===me)}})
   }
   if(op==='follow'||op==='unfollow'){
    if(!valid(to)||to===me||op==='follow'&&!await isFriend(to))return fail(403,'friendsOnly')
+   if(op==='follow'&&(await prefs(to)).follow===false)return fail(403,'private')
    const a='fans/'+to+'/'+me,b='watch/'+me+'/'+to,at=Date.now()
    await db('',{[a]:op==='follow'?seal(a,{uid:me,name:name(me),at}):null,[b]:op==='follow'?seal(b,{uid:to,name:name(to),at}):null})
    return res.json({ok:true})
@@ -103,6 +157,7 @@ module.exports=async(req,res)=>{
   if(op==='start'){
    if(!Array.isArray(to)||to.length>5||new Set(to).size!==to.length||to.some(x=>!valid(x)||x===me)||!['party','community','group'].includes(text?.kind)||typeof text.title!=='string'||!text.title.trim()||text.title.length>42||(!to.length&&text.kind!=='community'))return fail(400,'invalid')
    if(!(await Promise.all(to.map(isFriend))).every(Boolean))return fail(403,'friendsOnly')
+   if((await prefs(me)).groups===false||!(await Promise.all(to.map(uid=>permitted(uid,'groups')))).every(Boolean))return fail(403,'private')
    const at=Date.now(),id=randomUUID(),members=[me,...to],path='spacesMeta/'+id
    if(at-Number(await db('/created/'+me))<5000)return fail(429,'limit')
    const room={id,title:text.title.trim(),kind:text.kind,at,owner:me,members}
@@ -127,6 +182,7 @@ module.exports=async(req,res)=>{
     if(!room.members.length)patch[log]=null
    }else if(op==='extend'){
     if(room.owner!==me||!valid(text)||room.members.includes(text)||room.members.length>=6||!await isFriend(text))return fail(403,'room')
+    if(!await permitted(text,'groups'))return fail(403,'private')
     room.members.push(text)
    }else{
     if(typeof text!=='string'||text.length>800||!text.trim())return fail(400,'invalid')
@@ -150,7 +206,8 @@ module.exports=async(req,res)=>{
     const target='handles/'+id
     if(!await db('/'+target))await db('',{[target]:seal(target,me)})
    }
-   return res.json({rows:{id,people:(await rows(friends(me),500)).reverse()}})
+   const [p,people]=await Promise.all([getRecord(self),rows(friends(me),500)])
+   return res.json({rows:{id,display:p?.display||'',people:await named(people.reverse())}})
   }
   if(op==='find'){
    if(typeof to!=='string')return fail(400,'invalid')
@@ -164,9 +221,14 @@ module.exports=async(req,res)=>{
    if(to===me)return fail(400,'self')
    if(!valid(to)||(await auth.getUser(to)).disabled)return fail(404,'unknown')
    const path=friends(me)+'/'+to,entry=await db('/'+path)
-   return res.json({rows:entry?open(path,entry):{uid:to,name:name(to),state:'new'}})
+   if(await blocked(to)||(!entry&&(await prefs(to)).discover===false))return fail(404,'unknown')
+   const hit=entry?open(path,entry):{uid:to,name:name(to),state:'new'}
+   return res.json({rows:(await named([hit]))[0]})
   }
-  if(op==='list')return res.json({rows:(await rows(inbox(me),250)).reverse().slice(0,60)})
+  if(op==='list'){
+   const [items,excluded]=await Promise.all([rows(inbox(me),250),rows('blocks/'+me,500)])
+   return res.json({rows:await named(items.reverse().filter(p=>!excluded.some(b=>b.uid===p.uid)).slice(0,60))})
+  }
   if(!valid(to)||to===me)return fail(400,'invalid')
   const peer=inbox(me)+'/'+to,thread='threads/'+[me,to].sort().join('~')
   const mine=friends(me)+'/'+to,theirs=friends(to)+'/'+me
@@ -174,6 +236,7 @@ module.exports=async(req,res)=>{
   const state=record?open(mine,record).state:'new'
   if(['invite','accept','remove'].includes(op)){
    const at=Date.now()
+   if(op!=='remove'&&await blocked(to))return fail(403,'private')
    if(op==='remove'){
     if(state==='new')return fail(409,'changed')
     await db('',{[mine]:null,[theirs]:null,['fans/'+me+'/'+to]:null,['fans/'+to+'/'+me]:null,['watch/'+me+'/'+to]:null,['watch/'+to+'/'+me]:null})
@@ -181,6 +244,8 @@ module.exports=async(req,res)=>{
     const invite=op==='invite'
     if(state!==(invite?'new':'incoming'))return fail(409,'changed')
     if(invite){
+     const config=await prefs(to)
+     if(config.invites===false||config.discover===false)return fail(403,'private')
      if(!to.startsWith('nxplayer_')){
       const path='handles/'+name(to),v=await db('/'+path)
       if(!v||open(path,v)!==to)return fail(404,'unknown')
@@ -196,6 +261,7 @@ module.exports=async(req,res)=>{
   if(op==='read')return res.json({rows:await rows(thread,80)})
   if(state!=='friend')return fail(403,'friendsOnly')
   if(op!=='send'||typeof text!=='string'||!text.trim()||text.length>800)return fail(400,'invalid')
+  if(!await permitted(to,'messages'))return fail(403,'private')
   const other=await auth.getUser(to)
   if(other.disabled)return fail(404,'unknown')
   const at=Date.now(),msg={from:me,at,text:text.trim()},stamp='last/'+me

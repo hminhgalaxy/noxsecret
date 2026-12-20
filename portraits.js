@@ -3,15 +3,15 @@ function appearance(uid){
  for(const c of String(uid))h=Math.imul(h^c.charCodeAt(0),16777619)
  const shirt=typeof read==='function'?Number(read('nx.shirt.'+uid)):0
  const part=k=>typeof pickValue==='function'?pickValue(k,uid):0
- const variant=(Number.isInteger(shirt)&&shirt>0&&shirt<6?shirt:0)+8*part('skin')+64*part('hat')+256*part('face')+1024*part('pants')+4096*part('gesture')
+ const variant=(Number.isInteger(shirt)&&shirt>0&&shirt<8?shirt:0)+8*part('skin')+64*part('hat')+256*part('face')+1024*part('pants')+4096*part('gesture')+16384*part('wings')+65536*part('shape')
  return (h>>>0)+variant*4294967296
 }
 function palette(look){
  const code=Math.floor(look/4294967296),variant=code%8;look=look>>>0
  return {
-  hat:(code>>6)&3,face:(code>>8)&3,gesture:(code>>12)&3,
+  jersey:variant>=6,wings:(code>>14)&3,shape:(code>>16)&3,hat:(code>>6)&3,face:(code>>8)&3,gesture:(code>>12)&3,
   skin:[0,0xffdfbd,0xeaa46b,0x8b513a,0xbc7852][(code>>3)&7]||[0xffca94,0xf0ad76,0xffd3a6,0xe8a16b,0xfbc18a][look%5],
-  orange:[0,0x8944ef,0x1687e6,0x11afa2,0xef496f,0x272337][variant]||[0xff740d,0xf86a18,0xff821a,0xff6812][(look>>>4)%4],
+  orange:[0,0x8944ef,0x1687e6,0x11afa2,0xef496f,0x272337,0x126548,0x2560bd][variant]||[0xff740d,0xf86a18,0xff821a,0xff6812][(look>>>4)%4],
   shorts:[0,0x242437,0xf0eefc,0x3947ac][(code>>10)&3]||[0x707787,0x605b77,0x496674,0x545f7c][(look>>>7)%4],
   hue:190+((look>>>10)%95),turn:((look>>>18)%2?1:-1)*(.17+((look>>>16)%9)*.016)
  }
@@ -96,7 +96,8 @@ function silhouette(uid,crop=false){
    const scale=Math.min(2,devicePixelRatio||1,1800/Math.max(w,h))
    renderer.setSize(Math.round(w*scale),Math.round(h*scale),false)
    if(root.dataset.zoom==='face')lens(w,h,Math.max(2.6,2.6*h/w),4.46)
-   else lens(w,h,Math.max(7.75,5.85*h/w),2.65)
+   else if(root.dataset.zoom==='legs')lens(w,h,Math.max(3.6,3.3*h/w),1.52)
+   else lens(w,h,Math.max(7.75,(palette(look).wings?8.6:5.85)*h/w),2.65)
    draw()
   }
   function draw(){

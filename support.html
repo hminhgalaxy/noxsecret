@@ -4,21 +4,26 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#090e1a"><title>Noxeras Support · Noxeras</title>
 <link rel="icon" href="/orbit.svg"><link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/motion.css">
-</head>
+<link rel="stylesheet" href="/polish.css"></head>
 <body><main class="legal">
 <header><a class="brand" href="/"><img src="/orbit.svg" alt="">NOXERAS</a><small>BETA</small></header>
 <a class="return" href="/">← Về Noxeras</a>
 <h1>Noxeras Support</h1>
 <p>Tìm câu trả lời nhanh hoặc gửi yêu cầu cho đội ngũ Noxeras.</p>
+<label class="helpSearch">Tìm trong trung tâm trợ giúp<input type="search" id="faqSearch" placeholder="Tìm theo chủ đề"></label>
 <section class="faq"><h2>Câu hỏi thường gặp</h2>
 <details><summary>Tôi quên mật khẩu</summary><p>Nếu tài khoản có email, hãy <a href="/forgot-password">đặt lại mật khẩu</a>. Nếu bạn dùng Google, mở <a href="/login/options">đăng nhập Google</a>. ID đăng ký không cần email không thể nhận thư đặt lại.</p></details>
 <details><summary>Tôi muốn đổi tài khoản</summary><p>Mở <a href="/accounts">Tất cả tài khoản</a>, chọn tài khoản đã lưu hoặc thêm tài khoản mới. Khi đã đủ ba tài khoản, hãy cân nhắc kỹ trước khi gỡ vì tiến độ trên máy cũng bị xóa.</p></details>
-<details><summary>Xem nhân vật của tôi ở đâu?</summary><p>Chọn tài khoản của bạn. Khi nhân vật xuất hiện, vuốt ngang để xoay. Nhấn Quay lại trên trình duyệt để chọn tài khoản khác.</p></details>
+<details><summary>Xem nhân vật của tôi ở đâu?</summary><p>Chọn tài khoản của bạn. Mở mục Tôi và vuốt ngang để xoay nhân vật. Dùng các thẻ bên dưới để thay đổi diện mạo.</p></details>
 <details><summary>Ảnh đại diện lấy từ đâu?</summary><p>Ảnh đại diện được dựng từ nhân vật áo cam của tài khoản Noxeras. Bạn không cần liên kết tài khoản bên ngoài.</p></details>
-</section>
-<section class="request"><h2>Liên hệ hỗ trợ</h2>
+<details><summary>Tên hiển thị khác ID thế nào?</summary><p>Tên hiển thị nằm trên ID. Bạn có thể đổi tên mỗi 7 ngày tại <a href="/profile/edit">Chỉnh sửa hồ sơ</a>. ID dùng để đăng nhập và tìm bạn không đổi.</p></details>
+<details><summary>Tôi không nhận được lời mời</summary><p>Kiểm tra quyền tìm theo ID và nhận lời mời ở <a href="/settings/privacy">Quyền riêng tư</a>. Kiểm tra cả danh sách chặn của hai bên.</p></details>
+<details><summary>Chặn hoặc báo cáo một người</summary><p>Chọn bạn bè, mở ảnh đại diện và bấm Chặn hoặc báo cáo. Khi gửi báo cáo hãy nêu ID, thời gian và mô tả sự việc. Không gửi thông tin đăng nhập.</p></details>
+<details><summary>Đăng xuất trên thiết bị khác</summary><p>Mở <a href="/settings/security">Bảo mật</a> và chọn Đăng xuất tất cả thiết bị. Thao tác yêu cầu phiên đăng nhập mới trong 5 phút gần nhất.</p></details>
+</section><p id="faqEmpty" hidden>Không tìm thấy chủ đề. Bạn có thể gửi yêu cầu bên dưới.</p>
+<section class="request" id="request"><h2>Liên hệ hỗ trợ</h2>
 <form id="helpForm">
-<label>Chủ đề<select name="topic"><option value="login">Đăng nhập và tài khoản</option><option value="play">Hiển thị nhân vật</option><option value="privacy">Dữ liệu cá nhân</option><option value="other">Góp ý</option></select></label>
+<label>Chủ đề<select name="topic"><option value="login">Đăng nhập và tài khoản</option><option value="play">Hiển thị nhân vật</option><option value="privacy">Dữ liệu cá nhân</option><option value="report">Báo cáo người dùng</option><option value="appeal">Khiếu nại</option><option value="deactivate">Vô hiệu hóa tài khoản</option><option value="delete">Xóa tài khoản</option><option value="chat">Bạn bè và trò chuyện</option><option value="other">Góp ý</option></select></label>
 <label>Email nhận phản hồi<input required type="email" name="email" autocomplete="email" maxlength="254" placeholder="ban@example.com"></label>
 <label>Mô tả<textarea name="message" required minlength="15" maxlength="2000" rows="5" placeholder="Bạn gặp lỗi ở bước nào? Hãy mô tả ít nhất 15 ký tự."></textarea></label>
 <p>Không gửi mật khẩu hoặc mã xác minh. <a href="/quyen-rieng-tu#m8">Cách chúng tôi xử lý yêu cầu</a></p>

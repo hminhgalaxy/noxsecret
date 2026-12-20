@@ -2,17 +2,17 @@ const wardrobeTabs={
  all:'Tất cả',outfits:'Avatar',scene:'Hình nền',skin:'Thân',shirt:'Trang phục',hat:'Phụ kiện',gesture:'Hiệu ứng động',pose:'Biểu cảm',face:'Trang điểm'
 }
 const variants={
- shirt:['Cam','Tím','Xanh','Ngọc','Hồng','Đen'],pants:['Cổ điển','Than','Trắng','Chàm'],
- skin:['Mặc định','Sáng','Mật ong','Nâu','Đồng'],hat:['Không','Kính đen','Tai nghe','Vương miện'],
+ shirt:['Cam','Tím','Xanh','Ngọc','Hồng','Đen','Sân cỏ','Bầu trời'],pants:['Cổ điển','Than','Trắng','Chàm'],
+ skin:['Mặc định','Sáng','Mật ong','Nâu','Đồng'],hat:['Không','Kính đen','Tai nghe','Vương miện'],wings:['Không','Bình minh','Cực quang'],shape:['Nguyên bản','Gọn','Thể thao'],
  gesture:['Tự nhiên','Nhịp chân','Đung đưa'],pose:['Đứng','Xin chào','Ăn mừng','Nhảy'],
  face:['Tự nhiên','Má hồng','Tàn nhang','Sao nhỏ'],scene:['Tinh vân','Băng lam','Hoàng hôn']
 }
-const shades={shirt:['#ff7716','#8a45ef','#1987e6','#11afa2','#ef496f','#272337'],skin:['#ffc58b','#ffdfbd','#eaa46b','#8b513a','#bc7852'],pants:['#687893','#242437','#f0eefc','#3947ac']}
-const partIcons={shirt:'shirt',pants:'shirt',skin:'user',hat:'medal',face:'star',pose:'user',gesture:'group',scene:'planet'}
+const shades={shirt:['#ff7716','#8a45ef','#1987e6','#11afa2','#ef496f','#272337','#126548','#2560bd'],skin:['#ffc58b','#ffdfbd','#eaa46b','#8b513a','#bc7852'],pants:['#687893','#242437','#f0eefc','#3947ac']}
+const partIcons={shape:'user',wings:'star',shirt:'shirt',pants:'shirt',skin:'user',hat:'medal',face:'star',pose:'user',gesture:'group',scene:'planet'}
 function pickValue(key,uid=activeUID){const i=Number(read('nx.'+key+'.'+uid));return variants[key]?.[i]?i:0}
 const collection=()=>{try{
  const items=JSON.parse(read('nx.outfits.'+activeUID))
- return Array.isArray(items)?items.filter(o=>o&&Object.keys(variants).every(k=>Number.isInteger(o[k])&&variants[k][o[k]])).slice(0,8):[]
+ return Array.isArray(items)?items.map(o=>({shape:0,wings:0,...o})).filter(o=>o&&Object.keys(variants).every(k=>Number.isInteger(o[k])&&variants[k][o[k]])).slice(0,8):[]
 }catch{return []}}
 let area='all',undoLooks=[],redoLooks=[],lastOwner
 function snapshotLook(){return Object.fromEntries(Object.keys(variants).map(k=>[k,pickValue(k)]))}
@@ -32,8 +32,8 @@ function stage(u){
 }
 function shelf(){
  if(area==='outfits')return '<h2>Trang phục đã lưu</h2><button id="saveOutfit" class="wide">Lưu diện mạo hiện tại</button>'+collection().map((o,i)=>'<div class="outfit"><button data-wear="'+i+'"><i style="color:'+shades.shirt[o.shirt]+'">'+glyph('shirt')+'</i>Bộ '+(i+1)+' • '+variants.hat[o.hat]+'</button><button aria-label="Xóa bộ '+(i+1)+'" data-delete="'+i+'">'+icon('trash')+'</button></div>').join('')
- const keys=area==='all'?['shirt','hat','pose','scene','skin','pants','gesture','face']:area==='shirt'?['shirt','pants']:[area]
- return keys.map(k=>'<h2>'+({shirt:'Màu áo',pants:'Màu quần',skin:'Màu da'}[k]||wardrobeTabs[k])+'</h2><div class="swatches">'+variants[k].map((v,i)=>lookTile(k,i,pickValue(k)===i)).join('')+'</div>').join('')
+ const keys=area==='all'?['shirt','hat','wings','pose','scene','skin','shape','pants','gesture','face']:area==='shirt'?['shirt','pants']:area==='skin'?['shape','skin']:area==='hat'?['hat','wings']:[area]
+ return keys.map(k=>'<h2>'+({shirt:'Màu áo',pants:'Màu quần',skin:'Màu da',shape:'Dáng người',wings:'Cánh'}[k]||wardrobeTabs[k])+'</h2><div class="swatches">'+variants[k].map((v,i)=>lookTile(k,i,pickValue(k)===i)).join('')+'</div>').join('')
 }
 function setupWardrobe(){
  const tabs=$('categories'),container=$('stage'),items=$('shelf')
@@ -56,7 +56,7 @@ function setupWardrobe(){
  items.onclick=e=>{
   const b=e.target.closest('button');if(!b)return
   const d=b.dataset
-  if(d.part)return apply({[d.part]:Number(d.slot)})
+  if(d.part){apply({[d.part]:Number(d.slot)});$('studio').dataset.zoom=d.part==='hat'||d.part==='face'?'face':d.part==='pants'?'legs':'body';window.dispatchEvent(new Event('resize'));return}
   const looks=collection()
   if(d.wear!==undefined)return apply(looks[Number(d.wear)])
   if(d.delete!==undefined)looks.splice(Number(d.delete),1)

@@ -9,9 +9,27 @@ function block(parent,w,h,d,x,y,z,color,r=.03){
  mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh
 }
 const player=joint(scene,0,0,0),hips=joint(player,0,2,0),torso=joint(hips,0,0,0)
-const {skin,orange,shorts,hat,face,gesture}=palette(look)
+const {skin,orange,shorts,hat,face,gesture,jersey,wings,shape}=palette(look)
 block(hips,1.88,.38,.95,0,.13,0,shorts)
 block(torso,1.94,1.75,1,0,1.12,0,orange)
+if(jersey){
+ for(const y of [.43,.56])block(torso,1.95,.048,1.015,0,y,0,0xf7f2e4,.012)
+ for(const side of [-1,1])block(torso,.58,.09,.03,.254*side,1.86,.514,0xfdfbf6,.012).rotation.z=side*.38
+ for(const y of [.95,1.32]){
+  for(const side of [-1,1])block(torso,.075,.35,.025,side*.18,y,.514,0xffffff,.012)
+ }
+ for(const y of [.77,1.135,1.50])block(torso,.42,.07,.025,0,y,.514,0xffffff,.012)
+}
+const fans=[]
+if(wings)for(const side of [-1,1]){
+ const wing=joint(torso,side*.67,1.3,-.67)
+ for(let i=0;i<6;i++){
+  const length=3.04-i*.27,angle=.68-i*.28
+  const feather=block(wing,length,.28,.13,side*Math.cos(angle)*length/2,Math.sin(angle)*length/2,-i*.035,(wings===1?[0xffb86b,0xff715c,0xffe5a9]:[0x5df8dc,0x67a9ff,0xc099ff])[i%3],.06)
+  feather.rotation.z=side*angle
+ }
+ fans.push({side,wing})
+}
 const head=joint(torso,0,2.64,0)
 // Revolve a rounded profile. The smile follows the cylinder instead of floating off it.
 const profile=[[0,-.65],[.39,-.65],[.48,-.63],[.555,-.58],[.612,-.505],[.634,-.43],[.64,-.36],[.64,.36],[.634,.43],[.612,.505],[.555,.58],[.48,.63],[.39,.65],[0,.65]]
@@ -60,13 +78,14 @@ for(const side of [-1,1]){
 if(face===3)for(const z of [0,Math.PI/2])block(head,.04,.18,.04,.33,-.05,.56,0xffdd39,.012).rotation.z=z
 const limbs=[-1,1].map(s=>{
  const arm=joint(torso,s*1.45,1.86,0),elbow=joint(arm,0,-.92,0)
+ if(jersey){block(arm,.95,.55,.98,0,-.15,0,orange);block(arm,.96,.06,.99,0,-.39,0,0xffffff,.015)}
  block(arm,.91,1.065,.95,0,-.4225,0,skin)
  block(elbow,.89,.75,.92,0,-.37,0,skin)
  block(elbow,.91,.35,.94,0,-.944,0,skin,.055)
  const leg=joint(hips,s*.49,0,0),knee=joint(leg,0,-.96,0)
- block(leg,.935,.98,.945,0,-.47,0,skin)
+ block(leg,.935,.98,.945,0,-.47,0,jersey?shorts:skin)
  block(leg,.95,.26,.96,0,-.122,0,orange)
- block(knee,.916,.8,.92,0,-.395,0,skin)
+ block(knee,.916,.8,.92,0,-.395,0,jersey?shorts:skin)
  block(knee,.93,.255,1.02,0,-.91,.047,skin,.04)
  return {s,arm,elbow,leg,knee}
 })
@@ -75,6 +94,8 @@ const limbs=[-1,1].map(s=>{
  function pose(time,turn,tilt,emote=0){
   const breath=Math.sin(time*2.05)
   const sway=Math.sin(time*.82)
+  hips.scale.x=shape===1?.86:shape===2?1.08:1
+  for(const {side,wing} of fans)wing.rotation.y=side*(.34+.22*Math.sin(time*2.7))
   player.rotation.y=turn
   const beat=Math.sin(time*4)
   player.position.y=emote===3?.13*Math.abs(beat):0

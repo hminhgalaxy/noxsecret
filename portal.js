@@ -41,7 +41,7 @@ function rememberedLogin(){
 }
 function account(i,manage=false){
  const u=person(i)
- return btn((manage?'manage:':'pick:')+i,portrait(u.uid)+'<div>'+esc(u.name)+publisherBadge(u.uid)+'<p>'+(!ready?'Đang kiểm tra':current(i)?(i===active?'Đang dùng':'Đã đăng nhập'):'Đã đăng xuất')+'</p></div><span>'+(manage?icon('trash'):icon('right'))+'</span>','account')
+ return btn((manage?'manage:':'pick:')+i,portrait(u.uid)+'<div>'+userLabel(u)+'<p>'+(!ready?'Đang kiểm tra':current(i)?(i===active?'Đang dùng':'Đã đăng nhập'):'Đã đăng xuất')+'</p></div><span>'+(manage?icon('trash'):icon('right'))+'</span>','account')
 }
 function accounts(manage=false){
  const ids=list()
@@ -68,11 +68,11 @@ function authForm(mode){
   '<button '+(reg?'id="signup" disabled':'')+' class="primary" type="submit">'+(reset?'Gửi liên kết':reg?'Tạo tài khoản':'Đăng nhập')+'</button>'+(reg||reset?'':more)+'</form>'
 
 }
-const signedPages=['home','chat','avatar','search','friends','profile','settings','edit','teams','compose','party','notifications','createTeam']
+const signedPages=[...Object.keys(sections),'home','chat','avatar','search','friends','profile','settings','edit','teams','compose','party','notifications','createTeam']
 function home(){
  return dashboard(person(active))
 }
-const paths={...{"edit": "/profile/edit", "teams": "/communities", "compose": "/chat/new", "party": "/party", "notifications": "/notifications", "createTeam": "/communities/create"},accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
+const paths={...{"accountInfo": "/settings/account", "security": "/settings/security", "privacy": "/settings/privacy", "communication": "/settings/communication", "blocked": "/settings/blocked", "alerts": "/settings/notifications", "device": "/settings/device", "usage": "/settings/screen-time", "dataCenter": "/settings/data", "safety": "/safety", "tickets": "/safety/history", "about": "/about"},...{"edit": "/profile/edit", "teams": "/communities", "compose": "/chat/new", "party": "/party", "notifications": "/notifications", "createTeam": "/communities/create"},accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
 function navigate(to,replace=false){
  if(location.pathname!==to)history[replace?'replaceState':'pushState']({nx:true},'',to)
 }
@@ -90,6 +90,7 @@ function render(next,update=true){
  }
  document.body.dataset.page=signedPages.includes(page)?'home':page
  if(typeof mountSocial==='function')mountSocial()
+ applyDevice()
  if(signedPages.includes(page))mountHub()
  if(document.body.dataset.page==='home'){target=-1;$('notice').hidden=true}
  if(page==='register')registration()
@@ -175,6 +176,7 @@ function actionFor(command){
  const [action,id]=command.split(':'),i=Number(id)
  if(sheet.open)sheet.close()
 
+ if(action.startsWith('pref-'))return prefAction(action,id)
  if(action.startsWith('nx-'))return hubAction(action,id)
  if(action.startsWith('dock-'))return dockAction(action)
  switch(action){
@@ -196,7 +198,7 @@ function actionFor(command){
   return run(async()=>{
    const item=person(i)
    if(current(i))await api.logout(i)
-   if(action==='forget'){write(key(i),null);for(const k of ['skin','hat','face','gesture','pants','frame','outfits','motion','pose'])write('nx.'+k+'.'+item.uid,null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
+   if(action==='forget'){write(key(i),null);for(const k of ['shape','wings','skin','hat','face','gesture','pants','frame','outfits','motion','pose','handle','label','tickets','contrast','large','limit','reminded'])write('nx.'+k+'.'+item.uid,null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
    if(active===i)active=-1
    render('accounts')
   })
