@@ -147,10 +147,18 @@ body[data-page=home] dialog:has(.peek){width:min(100vw,530px);margin:auto auto 0
 .lobby .history button:disabled{opacity:.35}
 .lobby .conversation .peer{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .lobby .conversation .peer svg{flex:none}
-.lobby .expanded .closet{display:none}
+.lobby.expanded :is(.closet,.identityBar,.history){display:none}
 #stage .showcase .tool{color:white}
 @media(max-width:360px){.statRow button,.lobby .statRow button{font-size:11px;padding-inline:6px}.lobby .identityBar button{font-size:13px}.pair button{padding-inline:6px;font-size:13px}}
 .drawer{touch-action:pan-y}
 .peek h2{width:100%;padding:4px 0;touch-action:none;cursor:grab}
 #sheet:has(.peek) .close{z-index:3}
 #sheet:has(.peek) .editPic{pointer-events:none}
+.lobby.expanded .showcase{border:none;border-radius:0}
+.lobby.expanded #studio{border-radius:0}
+.lobby .profileBody .people .bubble>span:last-child{width:100%;text-align:center}
+.lobby .identityBar .avatar svg.standin{width:100%}
+.peek .wear button{display:grid;justify-items:center;gap:6px;flex:1;min-width:0}
+#shelf .swatch.scene0{background:linear-gradient(140deg,#49357e,#835fa8)}
+#shelf .swatch.scene1{background:linear-gradient(140deg,#152e55,#58a6bf)}
+#shelf .swatch.scene2{background:linear-gradient(140deg,#62285a,#e88972)}
