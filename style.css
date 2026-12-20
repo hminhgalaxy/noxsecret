@@ -31,3 +31,16 @@ aside label{display:flex;justify-content:space-between;align-items:center}input{
 #tools>div:first-of-type{display:contents}
 #tools button{width:100%;height:39px;border-radius:10px;font-size:13px;background:#ffffff15}
 #cameraPrefs{grid-column:span 2}
+#compass{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#0a2128cf;display:flex;gap:9px;white-space:nowrap;width:auto;padding:0 16px 0 8px;min-height:39px;height:40px;font:600 13px system-ui;border:1px solid #ffffff50;box-shadow:0 4px 18px #07121b23}
+#needle{display:grid;place-items:center;width:26px;height:26px;background:#a2feda;color:#0a2128;font-size:19px;border-radius:100%}
+#reward{position:fixed;top:calc(62px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#102733db;color:#fff;border-radius:14px;padding:8px 16px;font:600 13px system-ui;width:max-content;max-width:84vw;text-align:center;pointer-events:none}
+#atlas{color:#effffb;background:#0a1b21;border:1px solid #8eecd877;border-radius:23px;width:min(92vw,470px);max-height:88dvh;overflow-y:auto;padding:20px;font:14px system-ui}
+#atlas,#atlas *{touch-action:pan-y}
+#atlas::backdrop{background:#071319a6;backdrop-filter:blur(5px)}
+#atlas h2{font-size:20px;margin:0}#atlas p{color:#a7c5cc;line-height:1.5;margin:12px 0 18px}
+#atlas button{position:static;background:#20353f;border-radius:12px;min-width:34px;height:36px;width:auto;font:600 14px system-ui}
+#atlas #closeMap{float:right;border-radius:50%;font-size:20px}
+#routes>div{display:grid;grid-template-columns:1fr repeat(5,35px);gap:4px;align-items:center;margin:7px 0;font-size:13px}
+#routes button:disabled{opacity:.4}
+#atlas #returnHub{width:100%;height:44px;margin-top:12px;color:#073028;background:#abffdc}
+@media(max-width:380px){#routes>div{grid-template-columns:repeat(5,1fr)}#routes span{grid-column:1/-1}}

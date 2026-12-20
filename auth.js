@@ -1,5 +1,5 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'
-import {getAuth,createUserWithEmailAndPassword,updateProfile,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
+import {getAuth,signInWithCredential,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js'
 const config={
   apiKey: "AIzaSyDNGa1YNLJk1n5C_cxCqsGlx7_hP7DjetA",
   authDomain: "noxgalaxy-2cd71.firebaseapp.com",
@@ -17,16 +17,31 @@ export async function connect(changed){
 export const user=i=>slots[i]?.currentUser
 export const logout=i=>signOut(slots[i])
 export const reset=email=>sendPasswordResetEmail(slots[0],email)
-export async function login(i,method,data){
+export async function player(op,name,extra={}){
+ const response=await fetch('/api/player',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op,name,...extra})})
+ const data=await response.json()
+ if(!response.ok)throw Object.assign(Error(),{code:'player/'+data.code})
+ return data
+}
+export async function login(i,method,data={}){
  const auth=slots[i]
  if(auth.currentUser)throw Error('occupied')
  let credential
- if(method==='google')credential=await signInWithPopup(auth,provider)
- else if(method==='register'){
-  credential=await createUserWithEmailAndPassword(auth,data.email,data.password)
-  try{await updateProfile(credential.user,{displayName:data.name})}
-  catch{return {i,profileFailed:true}}
- }else credential=await signInWithEmailAndPassword(auth,data.email,data.password)
+ if(method==='google'){
+  credential=data.credential?await signInWithCredential(auth,GoogleAuthProvider.credential(data.credential)):await signInWithPopup(auth,provider)
+ }else{
+  const name=(data.name||data.email).trim()
+  const useID=!name.includes('@')
+  let email=name
+  if(useID){
+   const result=method==='register'?await player('create',name,{password:data.password,token:data.token}):await player('resolve',name)
+   email=result.email
+  }
+  credential=await signInWithEmailAndPassword(auth,email,data.password)
+  if(useID&&credential.user.uid!=='nxplayer_'+name.toLowerCase()){
+   await signOut(auth);throw Object.assign(Error(),{code:'auth/invalid-credential'})
+  }
+ }
  const other=slots.findIndex((a,k)=>k!==i&&a.currentUser?.uid===credential.user.uid)
  if(other!==-1){await signOut(auth);return {i:other}}
  return {i}

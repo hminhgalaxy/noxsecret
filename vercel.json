@@ -40,5 +40,59 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/dieu-khoan",
+      "destination": "/dieu-khoan.html"
+    },
+    {
+      "source": "/quyen-rieng-tu",
+      "destination": "/quyen-rieng-tu.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/register",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/accounts",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/accounts/manage",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forgot-password",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/home",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/play",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login/options",
+      "destination": "/index.html"
+    }
   ]
 }

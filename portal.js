@@ -24,13 +24,9 @@ function modal(html){
  sheet.querySelector('article').innerHTML=html
  if(!sheet.open)sheet.showModal()
 }
-const policies={
- terms:'<h2>Điều khoản Noxeras Beta</h2><p>Đây là sân thử nghiệm chơi đơn miễn phí. Nội dung và tiến độ có thể thay đổi khi cập nhật.</p><h3>Tài khoản</h3><p>Dùng địa chỉ email mà bạn kiểm soát. Không chia sẻ mật khẩu, mạo danh hoặc truy cập tài khoản của người khác. Nếu chưa đủ 18 tuổi, hãy xin phép cha mẹ hoặc người giám hộ trước khi tham gia.</p><h3>Khi chơi</h3><p>Không lợi dụng lỗi để gây gián đoạn dịch vụ. Bạn có thể ngừng chơi, đăng xuất và gỡ tài khoản khỏi thiết bị bất cứ lúc nào.</p>',
- privacy:'<h2>Quyền riêng tư</h2><p>Noxeras dùng chung hệ thống xác thực với shop Noxeras. Email, tên hiển thị và thông tin đăng nhập do Firebase Authentication xử lý. Nếu bạn chọn Google, Google cung cấp hồ sơ cơ bản và email.</p><p>Ngày sinh chỉ được dùng trên thiết bị để kiểm tra độ tuổi. Tùy chọn giới tính chỉ lưu trên trình duyệt này. Sân tập không cần dữ liệu đơn hàng hay số dư.</p><h3>Thiết bị dùng chung</h3><p>Trình duyệt ghi nhớ tối đa ba phiên. Người dùng cùng thiết bị có thể chuyển vào phiên đang mở. Hãy đăng xuất sau khi chơi. Gỡ khỏi thiết bị sẽ xóa thông tin ghi nhớ tại đây, tài khoản máy chủ vẫn còn.</p>'
-}
 function btn(action,label,cls=''){return '<button type="button" class="'+cls+'" data-go="'+action+'">'+label+'</button>'}
 const title=(heading,back='accounts')=>'<div class="title">'+btn(back,'‹','back')+'<h1>'+heading+'</h1></div>'
-const legal='<p>Khi tiếp tục, bạn đồng ý với <a href="#terms" data-go="terms">Điều khoản</a> và đã đọc <a href="#privacy" data-go="privacy">Quyền riêng tư</a>.</p>'
+const legal='<p>Khi tiếp tục, bạn đồng ý với <a href="/dieu-khoan">Điều khoản</a> và đã đọc <a href="/quyen-rieng-tu">Quyền riêng tư</a>.</p>'
 const email='<label>Email<input type="email" name="email" required maxlength="254" placeholder="ban@example.com" autocomplete="email"></label>'
 function account(i,manage=false){
  const u=person(i)
@@ -38,26 +34,39 @@ function account(i,manage=false){
 }
 function accounts(manage=false){
  const ids=list()
- const hero='<div class="hero"><img src="/orbit.svg" alt=""><h1>NOXERAS</h1><small>BETA</small></div>'
+ const hero='<div class="hero"><div class="art"><img src="/orbit.svg" alt=""></div><h1>NOXERAS</h1><small>BETA</small></div>'
  const options=free()!==undefined?btn('login',ids.length?'Đăng nhập tài khoản khác':'Đăng nhập','primary')+btn('register','Tạo tài khoản'):'<p>Đã lưu 3 tài khoản. Gỡ một tài khoản để thêm tài khoản mới.</p>'
- return (ids.length?'':hero)+'<div class="stack">'+(ids.length?'<div class="between"><h2>'+(manage?'Quản lý tài khoản':'Tất cả tài khoản')+'</h2>'+btn(manage?'accounts':'manage',manage?'Xong':'Quản lý','text')+'</div>'+ids.map(i=>account(i,manage)).join(''):'')+(!manage?options:'<p>Gỡ khỏi thiết bị không xóa tài khoản Noxeras.</p>')+(loadFailed?btn('reload','Thử kết nối lại'):'')+'</div>'
+ return (ids.length?'':hero)+'<div class="stack">'+(ids.length?'<div class="between"><h2>'+(manage?'Quản lý tài khoản':'Tất cả tài khoản')+'</h2>'+btn(manage?'accounts':'manage',manage?'Xong':'Quản lý','text')+'</div>'+ids.map(i=>account(i,manage)).join(''):'')+(!manage?options:'<p>Gỡ khỏi thiết bị sẽ xóa tiến độ game trên trình duyệt này. Tài khoản vẫn còn.</p>')+(loadFailed?btn('reload','Thử kết nối lại'):'')+'</div>'
 }
 function authForm(mode){
  const reg=mode==='register',reset=mode==='reset'
  const today=new Date().toLocaleDateString('sv-SE')
- const fields=reg?'<label>Ngày sinh<input type="date" name="birthday" required min="1900-01-01" max="'+today+'"></label><label>Tên người dùng<input name="name" required pattern="[a-zA-Z0-9_]{3,20}" maxlength="20" title="3–20 chữ cái không dấu, số hoặc dấu gạch dưới" placeholder="Không dùng tên thật" autocomplete="nickname"></label><label>Giới tính (tùy chọn)<select name="gender"><option value="">Không chia sẻ</option><option>Nữ</option><option>Nam</option><option>Khác</option></select></label>':''
- return title(reg?'Tạo tài khoản':reset?'Đặt lại mật khẩu':'Đăng nhập',reset?'login':'accounts')+'<form>'+fields+email+(reset?'<p>Nhập email đã dùng cho tài khoản Noxeras để nhận liên kết đặt lại mật khẩu.</p>':'<label>Mật khẩu<input type="password" name="password" required minlength="'+(reg?8:1)+'" autocomplete="'+(reg?'new':'current')+'-password" placeholder="'+(reg?'Ít nhất 8 ký tự':'Nhập mật khẩu')+'"></label>')+(reg?'<label class="agree"><input type="checkbox" required><span>Tôi đồng ý với <a data-go="terms" href="#terms">Điều khoản</a> và đã đọc <a data-go="privacy" href="#privacy">Quyền riêng tư</a>. Nếu dưới 18 tuổi, tôi đã được người giám hộ cho phép.</span></label>':'')+'<button class="primary" type="submit">'+(reset?'Gửi liên kết':reg?'Tạo tài khoản':'Đăng nhập')+'</button>'+(reg||reset?'':btn('reset','Quên mật khẩu?','text')+'<div class="or">HOẶC</div>'+btn('options','Các tùy chọn đăng nhập khác')+btn('register','Tạo tài khoản','text'))+'</form>'
+ const fields=reg?`<label>Ngày sinh<input type="date" name="birthday" required min="1900-01-01" max="${today}"></label>
+ <label>ID Noxeras<input id="handle" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Không dùng tên thật" aria-describedby="checks"></label>
+ <div id="checks" class="criteria" aria-live="polite"><div id="format"></div><div id="available"></div><div id="length"></div></div>
+ <div><label>Giới tính (tùy chọn)</label><div class="gender">${gender('Nữ',false)}${gender('Nam',true)}<label><input type="radio" name="gender" value="" checked><span>Bỏ qua</span></label></div></div>`:reset?email:'<label>ID Noxeras hoặc email<input name="email" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ID hoặc email của shop cũ"></label>'
+ return title(reg?'Tạo tài khoản':reset?'Đặt lại mật khẩu':'Đăng nhập',reset?'login':'accounts')+'<form>'+fields+(reset?'<p>Chỉ dành cho tài khoản đã đăng ký bằng email. ID tạo không có email không thể dùng cách này.</p>':'<label>Mật khẩu<input type="password" name="password" required minlength="'+(reg?8:1)+'" autocomplete="'+(reg?'new':'current')+'-password" maxlength="128" placeholder="'+(reg?'Ít nhất 8 ký tự':'Nhập mật khẩu')+'"></label>')+(reg?'<p>Không cần email. Hãy lưu mật khẩu vì ID này không thể đặt lại qua email.</p><div id="protect"></div><label class="agree"><input type="checkbox" required><span>Tôi đồng ý với <a href="/dieu-khoan">Điều khoản</a> và đã đọc <a href="/quyen-rieng-tu">Quyền riêng tư</a>. Nếu dưới 18 tuổi, tôi đã được người giám hộ cho phép.</span></label>':'')+'<button '+(reg?'id="signup" disabled':'')+' class="primary" type="submit">'+(reset?'Gửi liên kết':reg?'Tạo tài khoản':'Đăng nhập')+'</button>'+(reg||reset?'':btn('reset','Quên mật khẩu?','text')+'<div class="or">HOẶC</div>'+btn('options','Các tùy chọn đăng nhập khác')+btn('register','Tạo tài khoản','text'))+'</form>'
 }
 function home(profile){
  const u=person(active)
- const body=profile?'<h1>Hồ sơ</h1>'+account(active)+'<p>'+esc(current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+btn('exit:'+active,'Đăng xuất','text'):'<div class="between"><h2>Chào, '+esc(u.name)+'</h2>'+btn('switch','⇄','icon')+'</div><div class="cover"><img src="/orbit.svg" alt=""><div class="between"><h1>Sân tập 3D</h1><small>BETA</small></div><p>Chơi đơn · Di chuyển tự do</p></div>'+btn('play','▶　Vào chơi','primary')+btn('help','Cách chơi','text')
+ let completed=0
+ try{completed=JSON.parse(read('nx.sky.1.'+u.uid))?.claimed?.length||0}catch{}
+ const body=profile?'<h1>Hồ sơ</h1>'+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+btn('exit:'+active,'Đăng xuất','text'):'<div class="between"><h2>Chào, '+esc(u.name)+'</h2>'+btn('switch','⇄','icon')+'</div><div class="cover"><img src="/horizon.svg" alt="Đảo bay giữa biển mây"><div class="between"><h1>Quần đảo trên mây</h1><small>3D</small></div><p>31 đảo · 6 hành trình · Chơi đơn</p><progress max="30" value="'+completed+'"></progress><p>'+completed+' / 30 tinh thể</p></div>'+btn('play','▶　Vào chơi','primary')+btn('help','Cách chơi','text')
  return '<div class="stack">'+body+'<div class="tabs">'+btn('home','Trang chủ',profile?'':'current')+btn('news','Thông báo')+btn('profile','Tôi',profile?'current':'')+'</div></div>'
 }
-function render(next){
+const paths={accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',profile:'/profile',manage:'/accounts/manage',options:'/login/options',play:'/play',settings:'/settings',news:'/notifications'}
+function navigate(to,replace=false){
+ if(location.pathname!==to)history[replace?'replaceState':'pushState']({nx:true},'',to)
+}
+function render(next,update=true){
+ if(next&&typeof widget!=='undefined'&&window.turnstile){turnstile.remove(widget);widget=undefined}
+
  if(next)page=next
  if(['home','profile'].includes(page)&&!current(active))page='accounts'
  document.body.classList.toggle('start',page==='accounts'&&!list().length)
  screenEl.innerHTML=['home','profile'].includes(page)?home(page==='profile'):['login','register','reset'].includes(page)?authForm(page):accounts(page==='manage')
+ if(next&&update)navigate(page==='accounts'&&!list().length?'/':paths[page])
+ if(page==='register')registration()
  if(next)scrollTo(0,0)
 }
 function changed(){
@@ -70,14 +79,35 @@ function stop(){
 }
 function play(){
  if(!current(active))return render('accounts')
- game=document.createElement('iframe');game.src='/game.html';game.title='Sân tập 3D'
- history.pushState({play:true},'','#play')
+ game=document.createElement('iframe');game.src='/game.html#'+encodeURIComponent(current(active).uid);game.title='Quần đảo trên mây'
+ navigate('/play')
  document.querySelector('main').hidden=true;document.body.append(game);game.focus()
 }
-addEventListener('popstate',()=>{stop();if(sheet.open)sheet.close()})
-addEventListener('message',e=>{if(game&&e.origin===location.origin&&e.source===game.contentWindow&&e.data==='leave')history.back()})
+function route(){
+ const path=location.pathname
+ const dest=Object.keys(paths).find(k=>paths[k]===path)||'accounts'
+ stop();if(sheet.open)sheet.close()
+ if(['home','profile','settings','news','play'].includes(dest)){
+  if(!ready)return
+  if(!current(active)){
+   const i=Number(sessionStorage.getItem('nx.active')??-1)
+   if(!current(i)){navigate('/accounts',true);render('accounts',false);return}
+   active=i;activeUID=current(i).uid
+  }
+ }
+ if(dest==='play'){render('home',false);play();return}
+ if(dest==='options'){render('login',false);googleOptions();return}
+ if(['settings','news'].includes(dest)){render(dest==='settings'?'profile':'home',false);actionFor(dest);return}
+ render(dest,false)
+}
+addEventListener('popstate',route)
+sheet.addEventListener('close',()=>{
+ if(!sheet.open&&['/login/options','/settings','/notifications'].includes(location.pathname))navigate(paths[page],true)
+})
+addEventListener('message',e=>{if(game&&e.origin===location.origin&&e.source===game.contentWindow&&e.data==='leave'){stop();render('home')}})
 function problem(e){
- const messages={'auth/invalid-credential':'Email hoặc mật khẩu chưa đúng.','auth/wrong-password':'Email hoặc mật khẩu chưa đúng.','auth/user-not-found':'Email hoặc mật khẩu chưa đúng.','auth/email-already-in-use':'Email đã có tài khoản. Hãy đăng nhập hoặc đặt lại mật khẩu.','auth/too-many-requests':'Bạn đã thử nhiều lần. Vui lòng thử lại sau.','auth/popup-blocked':'Hãy cho phép cửa sổ bật lên rồi thử lại.','auth/popup-closed-by-user':'Bạn đã đóng cửa sổ Google.','auth/network-request-failed':'Không thể kết nối. Kiểm tra mạng rồi thử lại.','auth/unauthorized-domain':'Tên miền chưa được phép đăng nhập Google.','auth/user-disabled':'Tài khoản đã bị vô hiệu hóa.','auth/weak-password':'Hãy chọn mật khẩu mạnh hơn.'}
+ if(page==='register'&&window.turnstile&&widget!==undefined)turnstile.reset(widget)
+ const messages={'player/invalid':'ID không đúng định dạng. Hãy nhập lại.','player/taken':'ID đã có người dùng. Hãy chọn tên khác.','player/unknown':'ID hoặc mật khẩu chưa đúng.','player/challenge':'Vui lòng hoàn tất bước bảo vệ rồi thử lại.','player/weak':'Mật khẩu phải có ít nhất 8 ký tự.','player/unavailable':'Chưa kết nối được dịch vụ tài khoản.','auth/invalid-credential':'ID, email hoặc mật khẩu chưa đúng.','auth/wrong-password':'ID, email hoặc mật khẩu chưa đúng.','auth/user-not-found':'ID, email hoặc mật khẩu chưa đúng.','auth/email-already-in-use':'Email đã có tài khoản. Hãy đăng nhập hoặc đặt lại mật khẩu.','auth/too-many-requests':'Bạn đã thử nhiều lần. Vui lòng thử lại sau.','auth/popup-blocked':'Hãy cho phép cửa sổ bật lên rồi thử lại.','auth/popup-closed-by-user':'Bạn đã đóng cửa sổ Google.','auth/network-request-failed':'Không thể kết nối. Kiểm tra mạng rồi thử lại.','auth/unauthorized-domain':'Tên miền chưa được phép đăng nhập Google.','auth/user-disabled':'Tài khoản đã bị vô hiệu hóa.','auth/weak-password':'Hãy chọn mật khẩu mạnh hơn.'}
  notice(messages[e.code]||'Chưa thể hoàn tất. Vui lòng thử lại.')
 }
 async function run(fn){
@@ -85,7 +115,7 @@ async function run(fn){
  if(!ready)return notice(loadFailed?'Không tải được đăng nhập. Hãy tải lại trang.':'Đang kết nối, vui lòng thử lại sau giây lát.')
  busy=true
  const buttons=[...document.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true)
- try{await fn()}catch(e){problem(e)}finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+ try{await fn()}catch(e){problem(e)}finally{busy=false;buttons.forEach(b=>b.disabled=false);if(page==='register')checkID()}
 }
 async function sign(method,data={}){
  if(method==='reset'){
@@ -98,12 +128,15 @@ async function sign(method,data={}){
  active=result.i;activeUID=current(active).uid
  if(method==='register'&&data.gender)write('nx.gender.'+current(active).uid,data.gender)
  if(result.profileFailed)notice('Đã tạo tài khoản nhưng chưa lưu được tên hiển thị.')
- target=-1;render('home')
+ target=-1;sessionStorage.setItem('nx.active',active);render('home')
 }
 screenEl.onsubmit=e=>{
  e.preventDefault()
  const data=Object.fromEntries(new FormData(e.target))
  if(page==='register'){
+  if(!criteria(data.name).every(Boolean)||$('signup').disabled)return notice('Hãy nhập lại ID đạt đủ 3 tiêu chí.')
+  data.token=data['cf-turnstile-response']
+  if(!data.token)return notice('Vui lòng hoàn tất bước bảo vệ.')
   const today=new Date(),birthday=new Date(data.birthday+'T00:00:00')
   if(!Number.isFinite(+birthday)||birthday>today)return notice('Hãy kiểm tra ngày sinh.')
 
@@ -115,38 +148,42 @@ screenEl.onsubmit=e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]');if(!b)return
  e.preventDefault();if(busy)return
- const [action,id]=b.dataset.go.split(':'),i=Number(id)
+ return actionFor(b.dataset.go)
+})
+function actionFor(command){
+ const [action,id]=command.split(':'),i=Number(id)
  if(sheet.open)sheet.close()
- if(policies[action])return modal(policies[action])
+
  switch(action){
  case 'reload':return location.reload()
  case 'accounts':target=-1;active=-1;return render('accounts')
  case 'pick':
   if(!ready)return notice(loadFailed?'Hãy thử kết nối lại.':'Đang kiểm tra phiên đăng nhập.')
-  if(current(i)){active=i;activeUID=current(active).uid;target=-1;return render('home')}
+  if(current(i)){active=i;activeUID=current(active).uid;target=-1;sessionStorage.setItem('nx.active',active);return render('home')}
   target=i;return render('login')
  case 'manage':
   if(!id)return render('manage')
   return modal('<h2>'+esc(person(i).name)+'</h2>'+(current(i)?btn('exit:'+i,'Đăng xuất'):'')+btn('remove:'+i,'Gỡ khỏi thiết bị'))
- case 'exit':case 'remove':
+ case 'remove':return modal('<h2>Gỡ tài khoản?</h2><p>Tiến độ trên thiết bị này sẽ bị xóa. Tài khoản Noxeras của bạn vẫn còn.</p>'+btn('forget:'+i,'Gỡ và xóa tiến độ')+btn('manage','Hủy'))
+ case 'exit':case 'forget':
   return run(async()=>{
    const item=person(i)
    if(current(i))await api.logout(i)
-   if(action==='remove'){write(key(i),null);write('nx.gender.'+item.uid,null)}
+   if(action==='forget'){write(key(i),null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
    if(active===i)active=-1
    render('accounts')
   })
  case 'switch':return modal('<h2>Chuyển đổi tài khoản</h2>'+list().map(i=>account(i)).join('')+(free()!==undefined?btn('login','Thêm tài khoản'):'')+btn('manage','Quản lý tài khoản','text'))
- case 'options':return modal('<h2>Đăng nhập khác</h2>'+btn('google','<span style="color:#82aeff;font-size:19px">G</span>　Tiếp tục với Google')+legal)
+ case 'options':navigate(paths.options);return googleOptions()
  case 'google':return run(()=>sign('google'))
- case 'settings':return modal('<h2>Cài đặt</h2><p>Giới tính trên thiết bị · '+esc(read('nx.gender.'+current(active).uid)||'Không chia sẻ')+'</p>'+btn('reset','Đặt lại mật khẩu')+btn('manage','Quản lý tài khoản')+btn('privacy','Quyền riêng tư'))
- case 'news':return modal('<h2>Thông báo</h2><h3>Sân tập đã mở</h3><p>Bản beta hỗ trợ giữ nút nhảy để nhảy liên tục. Menu trong sân nằm ở cạnh dưới màn hình.</p>'+btn('play','Vào chơi','primary'))
- case 'help':return modal('<h2>Cách chơi</h2><p>Kéo bên trái để đi, kéo xa để chạy. Vuốt bên phải để xoay camera. Chụm hai ngón để thu phóng.</p><p>Giữ ↑ để nhảy liên tục. Nhấn ••• ở cạnh dưới để nhảy múa, bật âm thanh hoặc rời sân.</p><p>Máy tính dùng WASD, Space và E.</p>')
+ case 'settings':navigate(paths.settings);return modal('<h2>Cài đặt</h2><p>Giới tính trên thiết bị · '+esc(read('nx.gender.'+current(active).uid)||'Không chia sẻ')+'</p>'+btn('reset','Đặt lại mật khẩu')+btn('manage','Quản lý tài khoản')+'<a href="/quyen-rieng-tu">Quyền riêng tư</a>')
+ case 'news':navigate(paths.news);return modal('<h2>Thông báo</h2><h3>Quần đảo trên mây đã mở</h3><p>Vượt qua sáu vùng đảo, thu thập tinh thể để mở thử thách cuối. Tiến độ lưu riêng trên trình duyệt này.</p>'+btn('play','Vào chơi','primary'))
+ case 'help':return modal('<h2>Cách chơi</h2><p>Đi qua cầu và chạm các tinh thể. Mở bản đồ ở góc trên để quay lại đảo đã đến. Thu thập đủ 30 tinh thể rồi trở về trung tâm.</p><p>Kéo bên trái để đi, kéo xa để chạy. Vuốt bên phải để xoay camera. Chụm hai ngón để thu phóng.</p><p>Giữ ↑ để nhảy liên tục. Nhấn ••• ở cạnh dưới để nhảy múa, bật âm thanh hoặc rời đảo.</p><p>Máy tính dùng WASD, Space và E.</p>')
  case 'play':return play()
  default:render(action)
  }
-})
-render('accounts')
+}
+route()
 import('./auth.js').then(async mod=>{
- api=mod;await api.connect(changed);ready=true;changed()
-}).catch(()=>{loadFailed=true;changed();notice('Không tải được đăng nhập. Kiểm tra mạng và tải lại trang.')})
+ api=mod;await api.connect(changed);ready=true;changed();if(['home','profile','play','settings','news'].some(k=>paths[k]===location.pathname)&&!game)route()
+}).catch(()=>{loadFailed=true;if(!screenEl.querySelector('button'))render('accounts');changed();notice('Không tải được đăng nhập. Kiểm tra mạng và tải lại trang.')})

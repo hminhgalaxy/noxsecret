@@ -1,8 +1,10 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Noxeras • Sân tập</title>
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Noxeras • Quần đảo trên mây</title>
 <link rel="stylesheet" href="style.css">
 <body>
 <script>if(window===top)location.replace("/")</script>
 <canvas id="world"></canvas>
+<button id="compass" aria-label="Mở bản đồ"><span id="needle">↑</span><span id="goal"></span></button><div id="reward" hidden></div>
+<dialog id="atlas"><button id="closeMap" aria-label="Đóng">×</button><h2>Quần đảo trên mây</h2><p id="mission"></p><div id="routes"></div><button id="returnHub">Về đảo trung tâm</button></dialog>
 <div id="tools" hidden>
 <button id="home" aria-label="Về giữa sân"><b>N</b></button>
 <div><button id="menu" aria-label="Rời sân">☰</button><button id="dance" aria-label="Nhảy múa">♫</button><button id="sound" aria-label="Âm thanh">♩</button></div>
@@ -15,5 +17,7 @@
 <script src="js/world.js"></script>
 <script src="js/avatar.js"></script>
 <script src="js/controls.js"></script>
+<script src="js/islands.js"></script>
+<script src="js/quest.js"></script>
 <script src="js/game.js"></script>
 </body></html>
