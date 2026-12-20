@@ -9,7 +9,7 @@ function block(parent,w,h,d,x,y,z,color,r=.03){
  mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh
 }
 const player=joint(scene,0,0,0),hips=joint(player,0,2,0),torso=joint(hips,0,0,0)
-const {skin,orange,shorts}=palette(look)
+const {skin,orange,shorts,hat,face,gesture}=palette(look)
 block(hips,1.88,.38,.95,0,.13,0,shorts)
 block(torso,1.94,1.75,1,0,1.12,0,orange)
 const head=joint(torso,0,2.64,0)
@@ -35,6 +35,29 @@ for(let i=-12;i<=12;i++){
 }
 head.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(arc),32,.023,8),ink))
 for(const tip of [arc[0],arc[24]])dot(tip,.023,.023,.023)
+if(hat===1){
+ for(const s of [-1,1])block(head,.49,.28,.09,.26*s,.18,.63,0x201e37,.04)
+ block(head,.2,.06,.06,0,.2,.65,0x211e32)
+}
+if(hat===2){
+ for(const s of [-1,1]){
+  block(head,.15,.51,.45,.67*s,.05,0,0x423970,.06)
+  block(head,.085,.34,.32,.77*s,.05,0,0xac87ff)
+  block(head,.085,.66,.19,.657*s,.39,0,0x433765)
+ }
+ block(head,1.37,.09,.19,0,.71,0,0x433765)
+}
+if(hat===3){
+ block(head,1.09,.16,.83,0,.66,0,0xffac22)
+ for(const x of [-.46,0,.46])block(head,.16,.2,.18,x,.8,-.02,0xffcb38).rotation.z=.78
+}
+for(const side of [-1,1]){
+ if(face===1)block(head,.165,.08,.035,side*.32,-.04,.56,0xff7e8c).rotation.y=side*.52
+ if(face===2)for(let i=0;i<3;i++){
+  const x=side*(.24+i*.055);block(head,.029,.03,.034,x,-.04+.045*(i%2),Math.sqrt(.41-x*x),0x904727,.008)
+ }
+}
+if(face===3)for(const z of [0,Math.PI/2])block(head,.04,.18,.04,.33,-.05,.56,0xffdd39,.012).rotation.z=z
 const limbs=[-1,1].map(s=>{
  const arm=joint(torso,s*1.45,1.86,0),elbow=joint(arm,0,-.92,0)
  block(arm,.91,1.065,.95,0,-.4225,0,skin)
@@ -49,10 +72,13 @@ const limbs=[-1,1].map(s=>{
 })
 
  const eyes=head.children.filter(mesh=>mesh.geometry===sphere&&mesh.scale.y>.08)
- function pose(time,turn,tilt){
+ function pose(time,turn,tilt,emote=0){
   const breath=Math.sin(time*2.05)
   const sway=Math.sin(time*.82)
   player.rotation.y=turn
+  const beat=Math.sin(time*4)
+  player.position.y=emote===3?.13*Math.abs(beat):0
+  player.rotation.z=gesture===2?.075*sway:emote===3?.095*beat:0
   torso.position.y=.018*breath
   torso.rotation.set(-.025-.01*breath,.046+.022*sway,.019+.013*sway)
   head.rotation.set(tilt+.014*breath,-.035+.072*Math.sin(time*.73),-.023*sway)
@@ -63,6 +89,13 @@ const limbs=[-1,1].map(s=>{
    arm.rotation.z=s*(.085+.012*breath)
    elbow.rotation.x=-.206+.014*sway
    leg.position.set(s*.534,0,s*.08);leg.rotation.y=s*.083
+   leg.rotation.x=(gesture===1||emote===3)?s*.35*beat:0
+   if(emote===1&&s===1){arm.rotation.z=1.63+.19*beat;elbow.rotation.z=.72+.35*beat}
+   else {
+    elbow.rotation.z=0
+    if(emote===2)arm.rotation.z=s*(2.16+.18*beat)
+    if(emote===3)arm.rotation.z=s*(.82+.42*beat)
+   }
   }
  }
  return {player,pose}

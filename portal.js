@@ -68,12 +68,11 @@ function authForm(mode){
   '<button '+(reg?'id="signup" disabled':'')+' class="primary" type="submit">'+(reset?'Gửi liên kết':reg?'Tạo tài khoản':'Đăng nhập')+'</button>'+(reg||reset?'':more)+'</form>'
 
 }
-function home(profile){
- const u=person(active)
- if(!profile)return dashboard(u)
- return '<div class="stack">'+title('Hồ sơ','home')+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+btn('chat','Trò chuyện')+btn('exit:'+active,'Đăng xuất','text')+'</div>'
+const signedPages=['home','chat','avatar','search','friends','profile','settings','edit','teams','compose','party','notifications','createTeam']
+function home(){
+ return dashboard(person(active))
 }
-const paths={accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
+const paths={...{"edit": "/profile/edit", "teams": "/communities", "compose": "/chat/new", "party": "/party", "notifications": "/notifications", "createTeam": "/communities/create"},accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
 function navigate(to,replace=false){
  if(location.pathname!==to)history[replace?'replaceState':'pushState']({nx:true},'',to)
 }
@@ -81,15 +80,17 @@ function render(next,update=true){
  if(next&&typeof cancelChallenge==='function')cancelChallenge()
 
  if(next)page=next
- if(['home','chat','avatar','search','friends','profile'].includes(page)&&!current(active)||page==='manage'&&!list().length)page='accounts'
+ if(!signedPages.includes(page))document.body.classList.toggle('calm',false)
+ if(signedPages.includes(page)&&!current(active)||page==='manage'&&!list().length)page='accounts'
  document.body.classList.toggle('start',page==='accounts'&&!list().length)
- screenEl.innerHTML=['home','chat','avatar','search','friends','profile'].includes(page)?home(page==='profile'):['login','register','reset'].includes(page)?authForm(page):accounts(page==='manage')
+ screenEl.innerHTML=signedPages.includes(page)?home():['login','register','reset'].includes(page)?authForm(page):accounts(page==='manage')
  if(next&&update){
   if(page==='home'&&['/login','/register','/login/options'].includes(location.pathname))navigate('/accounts',true)
   navigate(page==='accounts'&&!list().length?'/':paths[page])
  }
- document.body.dataset.page=['chat','avatar','search','friends'].includes(page)?'home':page
+ document.body.dataset.page=signedPages.includes(page)?'home':page
  if(typeof mountSocial==='function')mountSocial()
+ if(signedPages.includes(page))mountHub()
  if(document.body.dataset.page==='home'){target=-1;$('notice').hidden=true}
  if(page==='register')registration()
  if(page==='login'&&target>=0&&rememberedLogin())$('password').focus?.({preventScroll:true})
@@ -107,7 +108,7 @@ function route(){
  const path=location.pathname
  const dest=Object.keys(paths).find(k=>paths[k]===path)||'accounts'
  if(sheet.open)sheet.close()
- if(['home','chat','avatar','search','friends','profile','settings'].includes(dest)){
+ if(signedPages.includes(dest)){
   if(!ready)return
   if(!current(active)){
    const i=Number(sessionStorage.getItem('nx.active')??-1)
@@ -117,12 +118,12 @@ function route(){
  }
 
  if(dest==='options'){render('login',false);if(ready)verifyGoogle();return}
- if(dest==='settings'){render('profile',false);actionFor(dest);return}
+
  render(dest,false)
 }
 addEventListener('popstate',route)
 sheet.addEventListener('close',()=>{
- if(!sheet.open&&['/login/options','/settings'].includes(location.pathname))navigate(paths[page],true)
+ if(!sheet.open&&['/login/options'].includes(location.pathname))navigate(paths[page],true)
 })
 function problem(e){
 
@@ -174,6 +175,7 @@ function actionFor(command){
  const [action,id]=command.split(':'),i=Number(id)
  if(sheet.open)sheet.close()
 
+ if(action.startsWith('nx-'))return hubAction(action,id)
  if(action.startsWith('dock-'))return dockAction(action)
  switch(action){
  case 'shirt':case 'scene':return dress(action,i)
@@ -194,18 +196,17 @@ function actionFor(command){
   return run(async()=>{
    const item=person(i)
    if(current(i))await api.logout(i)
-   if(action==='forget'){write(key(i),null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
+   if(action==='forget'){write(key(i),null);for(const k of ['skin','hat','face','gesture','pants','frame','outfits','motion','pose'])write('nx.'+k+'.'+item.uid,null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
    if(active===i)active=-1
    render('accounts')
   })
  case 'switch':return modal('<h2>Chuyển đổi tài khoản</h2>'+list().map(i=>account(i)).join('')+(free()!==undefined?btn('login','Thêm tài khoản'):'')+btn('manage','Quản lý tài khoản','text'))
  case 'options':if(!ready)return notice('Đang kết nối. Hãy thử lại sau giây lát.');navigate(paths.options);return verifyGoogle()
  case 'google':return run(()=>sign('google'))
- case 'settings':navigate(paths.settings);return modal('<h2>Cài đặt</h2><p>Giới tính trên thiết bị '+esc(read('nx.gender.'+current(active).uid)||'Không chia sẻ')+'</p>'+btn('reset','Đặt lại mật khẩu')+btn('manage','Quản lý tài khoản')+'<a href="/quyen-rieng-tu">Quyền riêng tư</a>')
  default:render(action)
  }
 }
 route()
 import('./auth.js').then(async mod=>{
- api=mod;await api.connect(changed);ready=true;changed();if(['home','chat','avatar','search','friends','profile','settings','options'].some(k=>paths[k]===location.pathname) )route()
+ api=mod;await api.connect(changed);ready=true;changed();if([...signedPages,'options'].some(k=>paths[k]===location.pathname) )route()
 }).catch(()=>{loadFailed=true;if(!screenEl.querySelector('button'))render('accounts');changed();notice('Không tải được đăng nhập. Kiểm tra mạng và tải lại trang.')})

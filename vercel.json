@@ -34,11 +34,6 @@
       "source": "/game.html",
       "destination": "/home",
       "permanent": false
-    },
-    {
-      "source": "/notifications",
-      "destination": "/profile",
-      "permanent": false
     }
   ],
   "headers": [
@@ -57,7 +52,10 @@
     }
   ],
   "rewrites": [
-    {"source":"/friends","destination":"/index.html"},
+    {
+      "source": "/friends",
+      "destination": "/index.html"
+    },
     {
       "source": "/support",
       "destination": "/support.html"
@@ -116,6 +114,30 @@
     },
     {
       "source": "/search",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile/edit",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/communities",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/chat/new",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/party",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/communities/create",
       "destination": "/index.html"
     }
   ]

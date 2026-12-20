@@ -64,6 +64,86 @@ module.exports=async(req,res)=>{
   }
   const name=id=>id.startsWith('nxplayer_')?id.slice(9):'g-'+createHmac('sha256',key).update(id).digest('hex').slice(0,12)
   const friends=id=>'friends/'+id
+  // Profile data belongs to the authenticated user. Public IDs remain immutable.
+  const getRecord=async path=>{
+   const v=await db('/'+path)
+   return v?open(path,v):null
+  }
+  const self='profiles/'+me
+  const isFriend=async id=>(await getRecord(friends(me)+'/'+id))?.state==='friend'
+  if(op==='profile'||op==='edit'){
+   const owner=op==='profile'&&to?to:me
+   if(!valid(owner)||owner!==me&&!await isFriend(owner))return fail(403,'friendsOnly')
+   const path='profiles/'+owner
+   const p=await getRecord(path)||{}
+   if(op==='edit'){
+    if(typeof text!=='string')return fail(400,'invalid')
+    const value=text.trim().normalize('NFC')
+    if(to==='display'){
+     if(!/^[\p{L}\p{M}0-9 ]{2,20}$/u.test(value)||owner!=='nxplayer_noxeras'&&/^(noxeras|admin|support|moderator|system)$/i.test(value.replaceAll(' ','')))return fail(400,'display')
+     if(p.display&&value!==p.display&&Date.now()-p.changed<604800000)return fail(409,'week')
+     if(value!==p.display)p.changed=Date.now()
+    }else if(to!=='bio'||value.length>160)return fail(400,'invalid')
+    p[to]=value
+    await db('',{[self]:seal(path,p)})
+   }
+   const [contacts,followers,following]=await Promise.all([rows(friends(owner),500),rows('fans/'+owner,500),rows('watch/'+owner,500)])
+   return res.json({rows:{...p,id:name(owner),count:contacts.filter(x=>x.state==='friend').length,followers:followers.length,following:following.length,watched:followers.some(x=>x.uid===me)}})
+  }
+  if(op==='follow'||op==='unfollow'){
+   if(!valid(to)||to===me||op==='follow'&&!await isFriend(to))return fail(403,'friendsOnly')
+   const a='fans/'+to+'/'+me,b='watch/'+me+'/'+to,at=Date.now()
+   await db('',{[a]:op==='follow'?seal(a,{uid:me,name:name(me),at}):null,[b]:op==='follow'?seal(b,{uid:to,name:name(to),at}):null})
+   return res.json({ok:true})
+  }
+  if(op==='fans'||op==='watch')return res.json({rows:await rows(op+'/'+me,500)})
+  // Room invitations are restricted to existing friendships. Never trust a client membership list on read or send.
+  const rooms=id=>'spaces/'+id
+  if(op==='rooms')return res.json({rows:(await rows(rooms(me),100)).reverse()})
+  if(op==='start'){
+   if(!Array.isArray(to)||to.length>5||new Set(to).size!==to.length||to.some(x=>!valid(x)||x===me)||!['party','community','group'].includes(text?.kind)||typeof text.title!=='string'||!text.title.trim()||text.title.length>42||(!to.length&&text.kind!=='community'))return fail(400,'invalid')
+   if(!(await Promise.all(to.map(isFriend))).every(Boolean))return fail(403,'friendsOnly')
+   const at=Date.now(),id=randomUUID(),members=[me,...to],path='spacesMeta/'+id
+   if(at-Number(await db('/created/'+me))<5000)return fail(429,'limit')
+   const room={id,title:text.title.trim(),kind:text.kind,at,owner:me,members}
+   const patch={[path]:seal(path,room),['created/'+me]:at}
+   for(const uid of members){
+    const k=rooms(uid)+'/'+id
+    patch[k]=seal(k,room)
+   }
+   await db('',patch);return res.json({rows:room})
+  }
+  if(['roomRead','roomSend','leave','extend'].includes(op)){
+   if(!valid(to))return fail(400,'invalid')
+   const path='spacesMeta/'+to,room=await getRecord(path)
+   if(!room?.members.includes(me))return fail(403,'room')
+   const log='spaceLog/'+to
+   if(op==='roomRead')return res.json({rows:await rows(log,80)})
+   const patch={}
+   if(op==='leave'){
+    room.members=room.members.filter(x=>x!==me)
+    if(room.owner===me)room.owner=room.members[0]||null
+    patch[rooms(me)+'/'+to]=null
+    if(!room.members.length)patch[log]=null
+   }else if(op==='extend'){
+    if(room.owner!==me||!valid(text)||room.members.includes(text)||room.members.length>=6||!await isFriend(text))return fail(403,'room')
+    room.members.push(text)
+   }else{
+    if(typeof text!=='string'||text.length>800||!text.trim())return fail(400,'invalid')
+    const at=Date.now(),item=log+'/'+at+'-'+randomUUID()
+    if(at-Number(await db('/last/'+me))<1200)return fail(429,'limit')
+    patch['last/'+me]=at
+    patch[item]=seal(item,{from:me,name:name(me),text:text.trim(),at})
+    await db('',patch)
+    return res.json({ok:true})
+   }
+   patch[path]=room.members.length?seal(path,room):null
+   for(const uid of room.members){
+    const dest=rooms(uid)+'/'+to
+    patch[dest]=seal(dest,room)
+   }
+   await db('',patch);return res.json({rows:room})
+  }
   if(op==='friends'){
    const id=name(me)
    if(id.startsWith('g-')){
@@ -96,7 +176,7 @@ module.exports=async(req,res)=>{
    const at=Date.now()
    if(op==='remove'){
     if(state==='new')return fail(409,'changed')
-    await db('',{[mine]:null,[theirs]:null})
+    await db('',{[mine]:null,[theirs]:null,['fans/'+me+'/'+to]:null,['fans/'+to+'/'+me]:null,['watch/'+me+'/'+to]:null,['watch/'+to+'/'+me]:null})
    }else{
     const invite=op==='invite'
     if(state!==(invite?'new':'incoming'))return fail(409,'changed')

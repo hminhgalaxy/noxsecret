@@ -2,14 +2,17 @@ function appearance(uid){
  let h=2166136261
  for(const c of String(uid))h=Math.imul(h^c.charCodeAt(0),16777619)
  const shirt=typeof read==='function'?Number(read('nx.shirt.'+uid)):0
- return (h>>>0)+(Number.isInteger(shirt)&&shirt>0&&shirt<6?shirt:0)*4294967296
+ const part=k=>typeof pickValue==='function'?pickValue(k,uid):0
+ const variant=(Number.isInteger(shirt)&&shirt>0&&shirt<6?shirt:0)+8*part('skin')+64*part('hat')+256*part('face')+1024*part('pants')+4096*part('gesture')
+ return (h>>>0)+variant*4294967296
 }
 function palette(look){
- const variant=Math.floor(look/4294967296);look=look>>>0
+ const code=Math.floor(look/4294967296),variant=code%8;look=look>>>0
  return {
-  skin:[0xffca94,0xf0ad76,0xffd3a6,0xe8a16b,0xfbc18a][look%5],
+  hat:(code>>6)&3,face:(code>>8)&3,gesture:(code>>12)&3,
+  skin:[0,0xffdfbd,0xeaa46b,0x8b513a,0xbc7852][(code>>3)&7]||[0xffca94,0xf0ad76,0xffd3a6,0xe8a16b,0xfbc18a][look%5],
   orange:[0,0x8944ef,0x1687e6,0x11afa2,0xef496f,0x272337][variant]||[0xff740d,0xf86a18,0xff821a,0xff6812][(look>>>4)%4],
-  shorts:[0x707787,0x605b77,0x496674,0x545f7c][(look>>>7)%4],
+  shorts:[0,0x242437,0xf0eefc,0x3947ac][(code>>10)&3]||[0x707787,0x605b77,0x496674,0x545f7c][(look>>>7)%4],
   hue:190+((look>>>10)%95),turn:((look>>>18)%2?1:-1)*(.17+((look>>>16)%9)*.016)
  }
 }
@@ -32,7 +35,7 @@ function silhouette(uid,crop=false){
  let assets,viewer,scheduled=false
  function update(){
   scheduled=false
-  const root=document.getElementById('studio')
+  const root=document.querySelector('dialog[open] #previewModel')||document.getElementById('studio')
   const portraits=document.querySelectorAll('.avatar[data-portrait]:not([data-painted])')
   if(!root&&!portraits.length){viewer?.pause();return}
   if(!viewer){
@@ -46,6 +49,7 @@ function silhouette(uid,crop=false){
   if(root)viewer.open(root,portraits.length)
  }
  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(update)}}
+ document.getElementById('sheet').addEventListener('close',schedule)
  const observer=new MutationObserver(schedule)
  for(const id of ['screen','sheet'])observer.observe(document.getElementById(id),{childList:true,subtree:true})
  function createViewer(T){
@@ -91,28 +95,30 @@ function silhouette(uid,crop=false){
    if(!w||!h)return
    const scale=Math.min(2,devicePixelRatio||1,1800/Math.max(w,h))
    renderer.setSize(Math.round(w*scale),Math.round(h*scale),false)
-   lens(w,h,Math.max(7.75,5.85*h/w),2.65)
+   if(root.dataset.zoom==='face')lens(w,h,Math.max(2.6,2.6*h/w),4.46)
+   else lens(w,h,Math.max(7.75,5.85*h/w),2.65)
    draw()
   }
   function draw(){
-   model.pose(clock,turn,lean);renderer.render(scene,camera)
+   model.pose(clock,turn,lean,Number(root.dataset.pose)||0);renderer.render(scene,camera)
   }
   function tick(now){
    frame=0
-   if(!root?.isConnected||document.hidden)return
+   if(!root?.isConnected||!root.clientWidth||document.hidden||root.classList.contains('flat'))return
    const dt=Math.min(.05,(now-last)/1000)
    last=now
-   if(!reduce.matches)clock+=dt
+   const slow=reduce.matches||document.body.classList.contains("calm")
+   if(!slow)clock+=dt
    turn+=(goal-turn)*(1-Math.exp(-19*dt))
    if(!grab)lean*=Math.exp(-6*dt)
    draw()
-   if(!reduce.matches||Math.abs(turn-goal)>.001||Math.abs(lean)>.001)start()
+   if(!slow||Math.abs(turn-goal)>.001||Math.abs(lean)>.001)start()
   }
   function start(){if(!frame&&root&&!document.hidden)frame=requestAnimationFrame(tick)}
   function pause(){
-   observer.disconnect();cancelAnimationFrame(frame);frame=0;grab=null;root=null;canvas.remove()
+   root?.classList.remove('painted');observer.disconnect();cancelAnimationFrame(frame);frame=0;grab=null;root=null;canvas.remove()
   }
-  const observer=window.ResizeObserver?new ResizeObserver(resize):{observe(){},disconnect(){}}
+  const observer=window.ResizeObserver?new ResizeObserver(()=>{resize();start()}):{observe(){},disconnect(){}}
   function open(el,refresh){
    if(el===root&&look===Number(el.dataset.look)){if(refresh)resize();return}
    pause();root=el;select(Number(el.dataset.look))
@@ -132,7 +138,7 @@ function silhouette(uid,crop=false){
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
    if(e.pointerId===grab?.id){grab=null;start()}
   }
-  addEventListener('resize',resize)
+  addEventListener('resize',()=>{resize();start()})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)start()})
   canvas.addEventListener('webglcontextlost',()=>root?.classList.remove('painted'))
   canvas.addEventListener('webglcontextrestored',()=>{resize();root?.classList.add('painted');start()})

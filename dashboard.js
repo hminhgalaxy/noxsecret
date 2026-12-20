@@ -17,16 +17,17 @@ function glyph(id){
 }
 function dashboard(u){
  const tool=(id,label)=>btn('dock-'+id,glyph(id)+'<span class="sr">'+label+'</span>','tool')
- if(['chat','avatar','search','friends'].includes(page))return socialPage(u,tool)
+ if(!['home','chat','search','friends'].includes(page))return hubPage(u,tool)
+ if(['chat','search','friends'].includes(page))return socialPage(u,tool)
  const add=btn('friends','<span class="plus">'+glyph('add')+'</span><span>Thêm bạn</span>','bubble')
  return `<div class="lobby">
  <div class="mast">${tool('menu','Menu')}${btn('avatar','<strong><img src="/orbit.svg" alt="N">OXERAS</strong>','wordmark')}${tool('search','Tìm bạn')}${tool('bell','Thông báo')}</div>
  <div class="subnav">${btn('dock-feed','Dành cho bạn')}${btn('dock-rank','Bảng xếp hạng')}</div>
  <div class="feed">
  <nav class="people" aria-label="Bạn bè" id="buddies">${add}</nav>
- <h1>Nhân vật của bạn</h1>
+ <div class="identityBar">${btn('nx-quick',portrait(u.uid)+'<b>'+esc(u.name)+'</b>'+icon('right'))}${btn('avatar',glyph('shirt')+'Tùy chỉnh')}</div>
  <div class="showcase scene${sceneId(u.uid)}">
- <div id="studio" data-look="${appearance(u.uid)}" aria-label="Nhân vật Noxeras" role="img">${silhouette(u.uid)}</div>
+ <div id="studio" data-look="${appearance(u.uid)}" data-pose="${pickValue('pose',u.uid)}" aria-label="Nhân vật Noxeras" role="img">${silhouette(u.uid)}</div>
  ${tool('expand','Toàn màn hình')}
  </div>
  </div>
@@ -39,10 +40,10 @@ function dockAction(action){
  if(!root)return
  switch(action){
   case 'dock-menu':return sideMenu()
-  case 'dock-search':return render('search')
-  case 'dock-pen':return newChat()
+  case 'dock-search':return page==='chat'?filterInbox():render('search')
+  case 'dock-pen':return render('compose')
   case 'dock-switch':return actionFor('switch')
-  case 'dock-bell':return render('friends')
+  case 'dock-bell':return render('notifications')
   case 'dock-expand':{
    const expanded=root.classList.toggle('expanded')
    root.querySelector('.showcase .sr').textContent=expanded?'Thu nhỏ':'Toàn màn hình'
