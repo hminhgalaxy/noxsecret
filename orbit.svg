@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340">
+<defs>
+<linearGradient id="metal" x1="0" x2=".38" y1="0" y2="1"><stop stop-color="white"/><stop offset=".38" stop-color="#c2d4ff"/><stop offset=".6" stop-color="#899aff"/><stop offset="1" stop-color="#4543e2"/></linearGradient>
+<linearGradient id="rim"><stop stop-color="#5356ba"/><stop offset=".34" stop-color="#f9ffff"/><stop offset=".7" stop-color="#a399ff"/><stop offset="1" stop-color="#302998"/></linearGradient>
+<path id="n" d="M110 266 158 71H216L287 185 315 71H371L323 266H267L194 151 166 266Z"/>
+<path id="star" fill="#effbff" d="M0 -13Q1 -1 11 0Q1 1 0 13Q-1 1 -11 0Q-1 -1 0 -13"/>
+</defs>
+<g fill="none" stroke="url(#rim)" transform="rotate(-22 240 170)">
+<ellipse cx="240" cy="170" rx="225" ry="72" opacity=".58"/><ellipse cx="240" cy="170" rx="203" ry="57" opacity=".35"/>
+</g>
+<use href="#n" fill="#302690" transform="translate(0 10)"/><use href="#n" fill="url(#metal)" stroke="#d0daff" stroke-width="1.5"/>
+<path d="M158 71H216L287 185 267 266Z" fill="#fff" opacity=".24"/>
+<path d="M15 170A225 72 0 0 0 465 170" transform="rotate(-22 240 170)" fill="none" stroke="url(#rim)" stroke-width="3"/>
+<use href="#star" x="87" y="137"/><use href="#star" x="389" y="230"/><use href="#star" x="313" y="72"/>
+<circle cx="113" cy="278" r="6" fill="#fff"/><circle cx="407" cy="103" r="4" fill="#cecfff"/>
+</svg>

@@ -36,13 +36,24 @@ jumpButton.oncontextmenu=e=>e.preventDefault()
 jumpButton.onclick=e=>{if(e.detail===0&&!e.pointerType)requestJump()}
 $('center').onclick=()=>{yaw=player.rotation.y+PI;pitch=.29;distance=12}
 $('home').onclick=()=>{player.position.set(0,0,0);vy=0;player.rotation.y=0;yaw=.36;pitch=.29;distance=12;setDance(false)}
-function show(kind,html){
- panel.hidden=!panel.hidden&&panel.dataset.mode===kind
- panel.dataset.mode=kind;panel.innerHTML=html
+const tools=$('tools')
+$('pause').onclick=()=>{
+ panel.hidden=!panel.hidden
+ if(panel.hidden)return
+ panel.replaceChildren(tools)
+ tools.hidden=false
 }
-$('menu').onclick=()=>show('help','<strong>NOXERAS · Sân tập</strong><br>Kéo bên trái để đi, kéo xa để chạy. Vuốt bên phải để xoay, chụm hai ngón để đổi khoảng cách.<br>WASD · Di chuyển &nbsp; Giữ nút ↑ hoặc Space để nhảy liên tục<br>Shift · Đi chậm &nbsp; E · Nhảy múa<br>N · Về giữa sân &nbsp; ◎ · Nhìn từ sau')
+$('menu').textContent='Rời sân'
+$('menu').onclick=()=>{if(parent!==window)parent.postMessage('leave',location.origin);else location.replace('/')}
+$('home').textContent='Về giữa sân'
+$('center').textContent='Đặt lại góc nhìn'
+$('dance').textContent='Nhảy múa'
+$('sound').textContent='Âm thanh'
+$('settings').textContent='Camera'
 $('settings').onclick=()=>{
- show('settings','<b>Cài đặt</b><label>Độ nhạy<input id="sense" type="range" min=".3" max="2" step=".1"></label><label>Camera<input id="zoom" type="range" min="3" max="80"></label><label>Bóng đổ<input id="shadow" type="checkbox"></label>')
+ let box=$('cameraPrefs')
+ if(box){box.hidden=!box.hidden;return}
+ tools.insertAdjacentHTML('beforeend','<div id="cameraPrefs"><label>Độ nhạy<input id="sense" type="range" min=".3" max="2" step=".1"></label><label>Khoảng cách<input id="zoom" type="range" min="3" max="80"></label><label>Bóng đổ<input id="shadow" type="checkbox"></label></div>')
  $('sense').value=sensitivity;$('sense').oninput=e=>sensitivity=+e.target.value
  $('zoom').value=distance;$('zoom').oninput=e=>distance=+e.target.value
  $('shadow').checked=renderer.shadowMap.enabled

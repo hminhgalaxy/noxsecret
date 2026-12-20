@@ -25,3 +25,9 @@ aside label{display:flex;justify-content:space-between;align-items:center}input{
 #pad span{inset:0}
 #pad span em{inset:44%;background:#fff;will-change:transform,opacity}
 @media(prefers-reduced-motion:reduce){#pad{transition:none}}
+#pause{bottom:max(8px,env(safe-area-inset-bottom));position:fixed;left:50%;transform:translateX(-50%);width:54px;height:28px;background:#10121b66;letter-spacing:2px;font-size:14px}
+#panel{top:auto;bottom:46px;left:50%;transform:translateX(-50%);max-height:75dvh;overflow:auto;touch-action:pan-y}
+#tools:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#tools>div:first-of-type{display:contents}
+#tools button{width:100%;height:39px;border-radius:10px;font-size:13px;background:#ffffff15}
+#cameraPrefs{grid-column:span 2}
