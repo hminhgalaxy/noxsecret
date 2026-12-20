@@ -48,14 +48,28 @@ $('settings').onclick=()=>{
  $('shadow').checked=renderer.shadowMap.enabled
  $('shadow').onchange=e=>{renderer.shadowMap.enabled=e.target.checked;base.material.needsUpdate=true}
 }
-let origin
+let origin,padSize
+const thumb=pad.firstElementChild
+const dots=Array.from({length:7},()=>{
+ const dot=document.createElement('em')
+ pad.lastElementChild.appendChild(dot)
+ return dot
+})
 function joystick(p){
- let a=p.x-origin.x,b=p.y-origin.y,d=Math.hypot(a,b),r=pad.offsetWidth*.87
- let f=clamp((d-5)/(r-5),0,1)/(d||1)
- mx=a*f;mz=b*f
- pad.firstElementChild.style.transform='translate('+a+'px,'+b+'px)'
- pad.lastElementChild.style.width=Math.max(0,d-16)+'px'
- pad.lastElementChild.style.transform='rotate('+Math.atan2(b,a)+'rad)'
+ const dx=p.x-origin.x,dy=p.y-origin.y,d=Math.hypot(dx,dy)
+ const gain=clamp((d-5)/(padSize*.77-5),0,1)/(d||1)
+ mx=dx*gain;mz=dy*gain
+ thumb.style.transform='translate3d('+dx+'px,'+dy+'px,0)'
+ // Leave a clear space around the thumb. Spread dots out on long drags.
+ const reach=Math.max(0,d-padSize*.4)
+ const count=clamp(reach/(padSize*.18),0,dots.length)
+ dots.forEach(({style},i)=>{
+  const t=(i+1)/Math.max(1,count)
+  const fraction=t*reach/(d||1)
+  const alpha=clamp(count-i,0,1)*(.065+.44*t)*clamp(d/(padSize*.9),0,1)
+  style.opacity=alpha
+  if(alpha)style.transform='translate3d('+dx*fraction+'px,'+dy*fraction+'px,0)'
+ })
 }
 function span(){
  const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)
@@ -67,7 +81,9 @@ canvas.onpointerdown=e=>{
  canvas.setPointerCapture(e.pointerId)
  if(e.pointerType!=='mouse'&&stick===null&&!pointers.size&&p.x<innerWidth*.44&&p.y>innerHeight*.37){
   stick=e.pointerId;origin=p
-  pad.style.cssText='opacity:1;left:'+p.x+'px;top:'+p.y+'px;transform:translate(-50%,-50%)'
+  padSize=pad.offsetWidth
+  pad.style.left=p.x+'px';pad.style.top=p.y+'px'
+  pad.classList.add('active')
   joystick(p)
  }else pointers.set(e.pointerId,p)
 }
@@ -85,7 +101,7 @@ canvas.onpointermove=e=>{
 }
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
  pointers.delete(e.pointerId)
- if(stick===e.pointerId){stick=null;mx=mz=0;pad.style.cssText='';pad.firstElementChild.style.transform='';pad.lastElementChild.style.width='0'}
+ if(stick===e.pointerId){stick=null;mx=mz=0;pad.classList.remove('active')}
 }
 canvas.onwheel=e=>{e.preventDefault();distance=clamp(distance*Math.exp(.0015*e.deltaY),3,80)}
 onkeydown=e=>{

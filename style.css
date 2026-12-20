@@ -9,14 +9,19 @@ nav div{display:flex}nav div button{background:none}
 button.on{color:#ffb667;background:#263346}button:active{opacity:.68}
 aside{position:fixed;left:5vw;top:calc(var(--s) + 24px);padding:16px;border-radius:18px;width:min(315px,90vw);line-height:1.65;z-index:4}
 aside label{display:flex;justify-content:space-between;align-items:center}input{accent-color:#ffa447;width:115px}
-#jump,#pad{position:fixed;bottom:10%;border-radius:50%;width:clamp(70px,16vh,100px);aspect-ratio:1;height:auto;background:#0c101968;border:2px solid #1115;box-shadow:inset 0 0 0 2px #ffffff52}
+#jump{position:fixed;bottom:10%;border-radius:50%;width:clamp(70px,16vh,100px);aspect-ratio:1;height:auto;background:#0c101968;border:2px solid #1115;box-shadow:inset 0 0 0 2px #ffffff52}
 #jump{right:max(6%,env(safe-area-inset-right));color:#ffffffe6;background:#10131c80;border:1px solid #ffffff70;box-shadow:inset 0 0 0 3px #15192742,0 3px 10px #090b151f;transition:background .16s,color .16s;isolation:isolate}
 #jump::before{content:"";position:absolute;inset:4px;border:1.5px solid #ffffff61;border-radius:50%;transition:transform .18s}
 #jump svg{width:56%;pointer-events:none;transition:transform .19s cubic-bezier(.2,.85,.35,1.4)}
 #jump:active,#jump.pressed{opacity:1;background:#ffffffbb;color:#353948}
 #jump:is(:active,.pressed)::before{transform:scale(.93)}
 #jump:is(:active,.pressed) svg{transform:translateY(-5%) scale(.9);transition-duration:.075s}
-#pad{left:10%;pointer-events:none;opacity:.65;box-shadow:none}
-#pad i,#pad span{position:absolute;top:50%;left:50%;border-radius:50%;pointer-events:none}
-#pad i{width:45%;height:45%;background:#13141d77;translate:-50% -50%}
-#pad span{height:5px;translate:0 -50%;transform-origin:left;background:radial-gradient(circle,#fffb 2px,transparent 3px) 0 0/14px 5px}
+/* Floating thumbstick. Its centre is the initial touch point. */
+#pad{position:fixed;pointer-events:none;width:clamp(66px,18vmin,104px);aspect-ratio:1;transform:translate(-50%,-50%);opacity:0;transition:opacity .13s ease-out}
+#pad.active{opacity:1;transition-duration:.055s}
+#pad::before,#pad i,#pad span,#pad span em{position:absolute;border-radius:50%;pointer-events:none}
+#pad::before{content:"";inset:0;background:rgba(11,10,17,.54);border:2px solid #11101870;box-shadow:inset 0 0 0 1.5px #ffffff28,0 1px 3px #100c1914}
+#pad i{inset:26%;z-index:1;background:rgba(15,14,22,.5);border:1px solid #16131e6b;box-shadow:inset 0 0 0 1.4px #ffffff1f;will-change:transform}
+#pad span{inset:0}
+#pad span em{inset:44%;background:#fff;will-change:transform,opacity}
+@media(prefers-reduced-motion:reduce){#pad{transition:none}}
