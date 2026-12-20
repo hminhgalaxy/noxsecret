@@ -1,5 +1,6 @@
 let last=performance.now(),vy=0,time=0,foot=0
 const held=(a,b)=>Number(keys.has(a)||keys.has(b))
+const jumpSpeed=29,gravity=96,jumpHeight=jumpSpeed**2/(2*gravity)
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt
  const p=player.position
@@ -16,9 +17,9 @@ function frame(now){
   if(dance)setDance(false)
   if(!p.y && (foot+=speed*dt)>3.8){tone(104);foot=0}
  }
- if(jump>0&&p.y===0){vy=31;jump=0;setDance(false);tone(315)}
- jump-=dt
- p.y+=vy*dt-48*dt*dt;vy-=96*dt
+ if((jump>0||holdingJump())&&p.y===0){vy=jumpSpeed;jump=0;setDance(false);tone(315)}
+ jump=Math.max(0,jump-dt)
+ p.y+=vy*dt-gravity*dt*dt/2;vy-=gravity*dt
  if(p.y<=0){if(vy<-10)tone(74);p.y=vy=0}
  pose(dt,time,speed,p.y,vy,dance)
  const target=2.85+p.y*.84

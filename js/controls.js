@@ -15,21 +15,32 @@ $('sound').onclick=()=>{
 function setDance(v){dance=v;$('dance').classList.toggle('on',v)}
 $('dance').onclick=()=>setDance(!dance)
 const jumpButton=$('jump')
-function requestJump(){
- jump=.15
- jumpButton.classList.add('pressed')
- clearTimeout(requestJump.timer)
- requestJump.timer=setTimeout(()=>jumpButton.classList.remove('pressed'),145)
+const jumpTouches=new Set()
+function holdingJump(){return jumpTouches.size>0||keys.has('Space')}
+function refreshJump(){jumpButton.classList.toggle('pressed',holdingJump())}
+function requestJump(){jump=.15;refreshJump()}
+jumpButton.onpointerdown=e=>{
+ if(e.button!==0)return
+ e.preventDefault()
+ jumpButton.setPointerCapture(e.pointerId)
+ jumpTouches.add(e.pointerId)
+ requestJump()
 }
-jumpButton.onpointerdown=e=>{e.preventDefault();requestJump()}
-jumpButton.onclick=e=>{if(e.detail===0)requestJump()}
+function releaseJump(e){
+ if(!jumpTouches.delete(e.pointerId))return
+ if(e.type!=='pointerup'&&!holdingJump())jump=0
+ refreshJump()
+}
+jumpButton.onpointerup=jumpButton.onpointercancel=jumpButton.onlostpointercapture=releaseJump
+jumpButton.oncontextmenu=e=>e.preventDefault()
+jumpButton.onclick=e=>{if(e.detail===0&&!e.pointerType)requestJump()}
 $('center').onclick=()=>{yaw=player.rotation.y+PI;pitch=.29;distance=12}
 $('home').onclick=()=>{player.position.set(0,0,0);vy=0;player.rotation.y=0;yaw=.36;pitch=.29;distance=12;setDance(false)}
 function show(kind,html){
  panel.hidden=!panel.hidden&&panel.dataset.mode===kind
  panel.dataset.mode=kind;panel.innerHTML=html
 }
-$('menu').onclick=()=>show('help','<strong>NOXERAS · Sân tập</strong><br>Kéo bên trái để đi, kéo xa để chạy. Vuốt bên phải để xoay, chụm hai ngón để đổi khoảng cách.<br>WASD · Di chuyển &nbsp; Space · Nhảy<br>Shift · Đi chậm &nbsp; E · Nhảy múa<br>N · Về giữa sân &nbsp; ◎ · Nhìn từ sau')
+$('menu').onclick=()=>show('help','<strong>NOXERAS · Sân tập</strong><br>Kéo bên trái để đi, kéo xa để chạy. Vuốt bên phải để xoay, chụm hai ngón để đổi khoảng cách.<br>WASD · Di chuyển &nbsp; Giữ nút ↑ hoặc Space để nhảy liên tục<br>Shift · Đi chậm &nbsp; E · Nhảy múa<br>N · Về giữa sân &nbsp; ◎ · Nhìn từ sau')
 $('settings').onclick=()=>{
  show('settings','<b>Cài đặt</b><label>Độ nhạy<input id="sense" type="range" min=".3" max="2" step=".1"></label><label>Camera<input id="zoom" type="range" min="3" max="80"></label><label>Bóng đổ<input id="shadow" type="checkbox"></label>')
  $('sense').value=sensitivity;$('sense').oninput=e=>sensitivity=+e.target.value
@@ -82,5 +93,9 @@ onkeydown=e=>{
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)requestJump()}
  if(!e.repeat&&e.code==='KeyE')setDance(!dance)
 }
-onkeyup=e=>keys.delete(e.code)
-onblur=()=>{keys.clear();pointers.clear();canvas.onpointercancel({pointerId:stick})}
+onkeyup=e=>{keys.delete(e.code);refreshJump()}
+function resetInput(){keys.clear();jumpTouches.clear();jump=0;refreshJump();pointers.clear();canvas.onpointercancel({pointerId:stick})}
+
+addEventListener('blur',resetInput)
+addEventListener('pagehide',resetInput)
+addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()})

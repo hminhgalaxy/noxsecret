@@ -10,13 +10,29 @@ const player=joint(scene,0,0,0),hips=joint(player,0,2,0),torso=joint(hips,0,0,0)
 const skin=0xffca94,orange=0xff740d,shorts=0x777982
 block(hips,1.88,.38,.95,0,.13,0,shorts)
 block(torso,1.94,1.75,1,0,1.12,0,orange)
-block(torso,.38,.38,.04,-.53,1.55,.51,0xfff6dd).rotation.z=.17
-block(torso,.14,.14,.05,-.53,1.55,.53,orange).rotation.z=.17
 const head=joint(torso,0,2.64,0)
-block(head,1.27,1.3,1.24,0,0,0,skin,.305)
-for(const s of [-1,1])block(head,.088,.19,.045,s*.215,.14,.622,0x271821,.022)
-const smile=new T.QuadraticBezierCurve3(new T.Vector3(-.27,-.12,.625),new T.Vector3(0,-.47,.625),new T.Vector3(.27,-.12,.625))
-head.add(new T.Mesh(new T.TubeGeometry(smile,18,.029,6),new T.MeshBasicMaterial({color:0x261920})))
+// Revolve a rounded profile. The smile follows the cylinder instead of floating off it.
+const profile=[[0,-.65],[.39,-.65],[.48,-.63],[.555,-.58],[.612,-.505],[.634,-.43],[.64,-.36],[.64,.36],[.634,.43],[.612,.505],[.555,.58],[.48,.63],[.39,.65],[0,.65]]
+const skull=new T.Mesh(new T.LatheGeometry(profile.map(([r,y])=>new T.Vector2(r,y)),48),new T.MeshStandardMaterial({color:skin}))
+skull.castShadow=true
+head.add(skull)
+const ink=new T.MeshBasicMaterial({color:0x140f0e})
+const sphere=new T.SphereGeometry(1,20,14)
+function dot(point,w,h,d){
+ const mark=new T.Mesh(sphere,ink)
+ mark.position.copy(point);mark.scale.set(w,h,d)
+ mark.rotation.y=Math.atan2(point.x,point.z)
+ head.add(mark)
+}
+function facePoint(x,y){return new T.Vector3(x,y,Math.sqrt(.64**2-x*x)+.003)}
+for(const side of [-1,1])dot(facePoint(side*.134,.19),.047,.105,.013)
+const arc=[]
+for(let i=-12;i<=12;i++){
+ const t=i/12
+ arc.push(facePoint(.25*t,-.355+.194*t*t))
+}
+head.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(arc),32,.023,8),ink))
+for(const tip of [arc[0],arc[24]])dot(tip,.023,.023,.023)
 const limbs=[-1,1].map(s=>{
  const arm=joint(torso,s*1.45,1.86,0),elbow=joint(arm,0,-.92,0)
  block(arm,.91,1.065,.95,0,-.4225,0,skin)
@@ -49,7 +65,7 @@ function pose(dt,time,speed,height,vy,dance){
   leg.position.set(s*(.49+.038*idle),0,s*.073*idle)
   leg.rotation.y=s*.071*idle
   // Raise arms gradually toward the apex, then lower them before landing.
-  const lift=air*(.31+.49*clamp(height/5,0,1))
+  const lift=air*(.31+.49*clamp(height/jumpHeight,0,1))
   const reach=.055+.01*idle+.006*breath+.09*m+lift+groove*(.58+s*.22*sin(beat))
   arm.rotation.x=(.035+.053*s)*idle+.68*swing-.29*air-.3*groove
   arm.rotation.z=s*clamp(reach,.055,.87)
