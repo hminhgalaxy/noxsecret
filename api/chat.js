@@ -27,11 +27,24 @@ module.exports=async(req,res)=>{
  try{
   if(!auth){
    const c=JSON.parse(process.env.FIREBASE_ADMIN_JSON)
-   const url=new URL(process.env.FIREBASE_DATABASE_URL)
-   if(c.project_id!=='noxgalaxy-2cd71'||url.protocol!=='https:'||!/[.](firebaseio[.]com|firebasedatabase[.]app)$/.test(url.hostname))throw Error('badConfig')
+   if(c.project_id!=='noxgalaxy-2cd71')throw Error('badConfig')
+   cred=cert(c)
+   const approved=url=>url.protocol==='https:'&&/[.](firebaseio[.]com|firebasedatabase[.]app)$/.test(url.hostname)
+   let url
+   try{url=new URL(process.env.FIREBASE_DATABASE_URL.trim())}catch{}
+   if(!url||!approved(url)){
+    const token=await cred.getAccessToken()
+    const r=await fetch('https://firebasedatabase.googleapis.com/v1beta/projects/'+c.project_id+'/locations/-/instances',{headers:{Authorization:'Bearer '+token.access_token}})
+    if(!r.ok)throw Error('database'+r.status)
+    const items=(await r.json()).instances||[]
+    const instance=items.find(x=>x.type==='DEFAULT_DATABASE'&&x.state==='ACTIVE')
+    if(!instance)throw Error('noInstance')
+    url=new URL(instance.databaseUrl)
+    if(!approved(url))throw Error('badConfig')
+   }
    base=url.origin+'/nxMessagesV1'
    key=createHmac('sha256',process.env.INVENTORY_KEY).update('Noxeras/chat/v1').digest()
-   cred=cert(c);auth=getAuth(initializeApp({credential:cred},'messages'))
+   auth=getAuth(initializeApp({credential:cred},'messages'))
   }
   if(req.method==='GET'&&req.query?.op==='health'){
    await db('/health',null,1)
@@ -66,5 +79,5 @@ module.exports=async(req,res)=>{
   await db('',{[stamp]:at,[item]:seal(item,msg),[peer]:seal(peer,{...msg,uid:to,name:name(to)}),
    [recipient]:seal(recipient,{...msg,uid:me,name:name(me)})})
   return res.json({ok:true})
- }catch(e){if(req.method==='GET')return fail(503,['credential','badConfig','response'].includes(e.message)?e.message:['ERR_INVALID_URL','ENOTFOUND','ECONNRESET'].includes(e.code||e.cause?.code)?'url':e.name==='TypeError'?'network':/^database[0-9]+$/.test(e.message)?e.message:(e.code==='ERR_INVALID_ARG_TYPE'?'config':e.name==='TimeoutError'?'timeout':'setup'));return e.code==='auth/user-not-found'?fail(404,'unknown'):fail(503,'offline')}
+ }catch(e){if(req.method==='GET')return fail(503,['credential','badConfig','response','noInstance'].includes(e.message)?e.message:['ERR_INVALID_URL','ENOTFOUND','ECONNRESET'].includes(e.code||e.cause?.code)?'url':e.name==='TypeError'?'network':/^database[0-9]+$/.test(e.message)?e.message:(e.code==='ERR_INVALID_ARG_TYPE'?'config':e.name==='TimeoutError'?'timeout':'setup'));return e.code==='auth/user-not-found'?fail(404,'unknown'):fail(503,'offline')}
 }
