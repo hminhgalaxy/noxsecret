@@ -14,7 +14,15 @@ $('sound').onclick=()=>{
 }
 function setDance(v){dance=v;$('dance').classList.toggle('on',v)}
 $('dance').onclick=()=>setDance(!dance)
-$('jump').onpointerdown=()=>jump=.15
+const jumpButton=$('jump')
+function requestJump(){
+ jump=.15
+ jumpButton.classList.add('pressed')
+ clearTimeout(requestJump.timer)
+ requestJump.timer=setTimeout(()=>jumpButton.classList.remove('pressed'),145)
+}
+jumpButton.onpointerdown=e=>{e.preventDefault();requestJump()}
+jumpButton.onclick=e=>{if(e.detail===0)requestJump()}
 $('center').onclick=()=>{yaw=player.rotation.y+PI;pitch=.29;distance=12}
 $('home').onclick=()=>{player.position.set(0,0,0);vy=0;player.rotation.y=0;yaw=.36;pitch=.29;distance=12;setDance(false)}
 function show(kind,html){
@@ -71,7 +79,7 @@ canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>{
 canvas.onwheel=e=>{e.preventDefault();distance=clamp(distance*Math.exp(.0015*e.deltaY),3,80)}
 onkeydown=e=>{
  keys.add(e.code)
- if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump=.15}
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)requestJump()}
  if(!e.repeat&&e.code==='KeyE')setDance(!dance)
 }
 onkeyup=e=>keys.delete(e.code)
