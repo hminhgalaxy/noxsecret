@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320">
+<defs>
+<radialGradient id="halo"><stop stop-color="#608aff" stop-opacity=".52"/><stop offset="1" stop-color="#1b39aa" stop-opacity="0"/></radialGradient>
+<radialGradient id="p" cx=".22" cy=".12" r=".91"><stop stop-color="#e4faff"/><stop offset=".23" stop-color="#87c8ff"/><stop offset=".47" stop-color="#476cfc"/><stop offset=".7" stop-color="#243699"/><stop offset=".94" stop-color="#0d1541"/><stop offset="1" stop-color="#192456"/></radialGradient>
+<linearGradient id="r"><stop stop-color="#3357c1"/><stop offset=".35" stop-color="#e9fcff"/><stop offset=".57" stop-color="#a2bfff"/><stop offset="1" stop-color="#6353b2"/></linearGradient>
+<path id="s" d="M0-13Q1-1 11 0Q1 1 0 13Q-1 1-11 0Q-1-1 0-13" fill="#fff"/>
+<pattern id="dust" width="165" height="119" patternUnits="userSpaceOnUse"><circle cx="61" cy="87" r="1.5" fill="#abc7ff"/><circle cx="130" cy="22" r="1.2" fill="#fff"/><circle cx="9" cy="57" r="2" fill="#738eea"/><circle cx="84" cy="42" r=".9" fill="#e6edff"/></pattern>
+</defs>
+<ellipse cx="450" cy="155" rx="396" ry="158" fill="url(#halo)"/>
+<path fill="url(#dust)" d="M0 0H900V320H0Z"/>
+<g transform="translate(450 158) rotate(-18)">
+<ellipse rx="389" ry="99" stroke="#759cff" stroke-opacity=".22" fill="none" stroke-dasharray="4 10"/>
+<ellipse rx="278" ry="51" stroke="url(#r)" stroke-width="9" fill="none"/>
+<circle r="110" fill="url(#p)" stroke="#96bcff" stroke-opacity=".42" stroke-width="2"/>
+<path d="M-91-61Q-48-29 7-42T100-45M-92-48Q-47-17 5-28T104-34M-98 14Q-56 34 18 21T99 16" stroke="#f2f8ff" stroke-width="8" opacity=".09" fill="none"/>
+<path d="M-278 0A278 51 0 0 0 278 0" stroke="url(#r)" stroke-width="9" fill="none"/>
+<path d="M-305 0A305 60 0 0 0 305 0" stroke="#a8c6ff" stroke-width="2" fill="none"/>
+<circle cx="245" cy="77" r="18" fill="url(#p)"/><circle cx="-193" cy="-68" r="9" fill="url(#p)"/>
+</g>
+<use href="#s" x="302" y="84"/><use href="#s" x="608" y="216"/><use href="#s" x="737" y="93"/><use href="#s" x="154" y="193"/>
+</svg>

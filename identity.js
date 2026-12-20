@@ -26,7 +26,7 @@ async function googleOptions(){
    }})
   }
   box.replaceChildren()
-  gis.renderButton(box,{theme:'outline',size:'large',shape:'pill',locale:'vi',text:'continue_with',width:Math.max(180,Math.min(360,box.clientWidth-4))})
+  gis.renderButton(box,{theme:'filled_black',size:'large',shape:'rectangular',locale:'vi',text:'continue_with',width:Math.max(180,Math.min(360,box.clientWidth-4))})
  }catch{fallback()}
 }
 const criteria=name=>[/^[A-Za-z][A-Za-z0-9_]*$/.test(name)&&!name.includes('__')&&!name.endsWith('_')&&!/^(?:admin|support|noxeras|moderator|system)(?:_|$)/i.test(name),name.length>=3&&name.length<20]
@@ -40,7 +40,7 @@ function checkID(){
   const el=$(id);el.className=state;el.textContent=({pass:'✓ ',fail:'× ',wait:'○ '})[state]+label
  }
  const state=valid=>name?valid?'pass':'fail':'wait'
- mark('format',state(format),'Bắt đầu bằng chữ cái, dùng A–Z, 0–9 hoặc một dấu _ giữa các phần')
+ mark('format',state(format),'Bắt đầu bằng chữ cái, chỉ dùng A–Z, 0–9 và _')
  mark('length',state(length),'Từ 3 đến 19 ký tự · '+name.length+'/19')
  mark('available','wait',format&&length?'Đang kiểm tra ID…':'ID chưa được sử dụng')
  $('signup').disabled=true
@@ -67,6 +67,5 @@ async function registration(){
  }catch{if(field.isConnected)$('protect').textContent='Không tải được bước bảo vệ. Hãy tải lại trang.'}
 }
 function gender(label,male){
- const hair=male?'M6 11V8a6 6 0 0 1 12 0v3M6 8l5-3 7 3':'M4 15L6 7a6 6 0 0 1 12 0l2 8-4 1M4 15l4 1M7 9q4 0 6-4l4 4'
- return '<label><input type="radio" name="gender" value="'+label+'"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="'+hair+'M7 9q0 6 5 6t5-6M3 22q0-5 9-5t9 5"/></svg>'+label+'</span></label>'
+ return '<label><input type="radio" name="gender" value="'+label+'"><span>'+icon(male?'male':'female')+label+'</span></label>'
 }
