@@ -6,6 +6,13 @@
    if(!el || (['copy','cut'].includes(name)&&document.activeElement!==el))e.preventDefault()
   },true)
  }
+ // Keep touch scrolling and game controls independent of browser magnification.
+ const stopZoom=e=>{if(e.cancelable)e.preventDefault()}
+ document.addEventListener('gesturestart',stopZoom,{passive:false})
+ document.addEventListener('gesturechange',stopZoom,{passive:false})
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)stopZoom(e)},{passive:false})
+ document.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)stopZoom(e)},{passive:false,capture:true})
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','=','-','0'].includes(e.key))stopZoom(e)},true)
  const intro=document.getElementById('intro')
  if(!intro)return
  const start=performance.now()

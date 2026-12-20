@@ -36,7 +36,7 @@ function account(i,manage=false){
 function accounts(manage=false){
  const ids=list()
  const hero='<div class="hero"><div class="art"><span class="stars"></span><img src="/orbit.svg" alt=""><i class="comet"></i></div><h1>NOXERAS</h1><small>BETA</small></div>'
- const options=free()!==undefined?btn('login',ids.length?'Đăng nhập tài khoản khác':'Đăng nhập','primary')+btn('register','Tạo tài khoản'):'<p>Đã lưu 3 tài khoản. Gỡ một tài khoản để thêm tài khoản mới.</p>'
+ const options=free()!==undefined?btn('login',ids.length?'Thêm tài khoản':'Đăng nhập','primary')+btn('register','Tạo tài khoản'):'<p>Đã lưu 3 tài khoản. Gỡ một tài khoản để thêm tài khoản mới.</p>'
  return (ids.length?'':hero)+'<div class="stack">'+(ids.length?'<div class="between"><h2>'+(manage?'Quản lý tài khoản':'Tất cả tài khoản')+'</h2>'+btn(manage?'accounts':'manage',manage?'Xong':'Quản lý','text')+'</div>'+ids.map(i=>account(i,manage)).join(''):'')+(!manage?options:'<p>Gỡ khỏi thiết bị sẽ xóa tiến độ game trên trình duyệt này. Tài khoản vẫn còn.</p>')+(loadFailed?btn('reload','Thử kết nối lại'):'')+'</div>'
 }
 function authForm(mode){
@@ -52,7 +52,7 @@ function authForm(mode){
  <button type="button" id="eye" aria-label="Hiện mật khẩu" aria-pressed="false">${icon('eye')}</button></div></div>`
  const consent=`<p class="hint">ID không có email khôi phục. Hãy lưu mật khẩu ở nơi an toàn.</p><div id="protect"></div>
  <label class="agree"><input type="checkbox" required><span>Tôi đồng ý với <a href="/dieu-khoan">Điều khoản</a> và đã đọc <a href="/quyen-rieng-tu">Quyền riêng tư</a>. Nếu dưới 18 tuổi, tôi đã được người giám hộ cho phép.</span></label>`
- const more=btn('reset','Quên mật khẩu?','text forgot')+'<div class="or">HOẶC</div>'+btn('options','Các tùy chọn đăng nhập khác')+btn('register','Tạo tài khoản','text')
+ const more=btn('reset','Quên mật khẩu?','text forgot')+'<div class="or">HOẶC</div>'+btn('options','Tùy chọn đăng nhập khác')+btn('register','Tạo tài khoản','text')
  return title(reg?'Tạo tài khoản':reset?'Khôi phục tài khoản':'Đăng nhập',reset?'login':'accounts')+
   (reset?'':artwork)+'<form>'+fields+(reset?'<p>Liên kết đặt lại mật khẩu chỉ dành cho tài khoản đã liên kết email.</p>':password)+(reg?consent:'')+
   '<button '+(reg?'id="signup" disabled':'')+' class="primary" type="submit">'+(reset?'Gửi liên kết':reg?'Tạo tài khoản':'Đăng nhập')+'</button>'+(reg||reset?'':more)+'</form>'
@@ -62,7 +62,7 @@ function home(profile){
  const u=person(active)
  let completed=0
  try{completed=JSON.parse(read('nx.sky.1.'+u.uid))?.claimed?.length||0}catch{}
- const body=profile?'<h1>Hồ sơ</h1>'+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+btn('exit:'+active,'Đăng xuất','text'):'<div class="between"><h2>Chào, '+esc(u.name)+'</h2>'+btn('switch',icon('switch')+'<span class="sr">Đổi tài khoản</span>','icon')+'</div><div class="cover"><img src="/horizon.svg" alt="Đảo bay giữa biển mây"><div class="between"><h1>Quần đảo trên mây</h1><small>3D</small></div><p>31 đảo · 6 hành trình · Chơi đơn</p><progress max="30" value="'+completed+'"></progress><p>'+completed+' / 30 tinh thể</p></div>'+btn('play','▶　Vào chơi','primary')+btn('help','Cách chơi','text')
+ const body=profile?'<h1>Hồ sơ</h1>'+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+'<a class="assist" href="/support">Noxeras Support</a>'+btn('exit:'+active,'Đăng xuất','text'):'<div class="between"><h2>Chào, '+esc(u.name)+'</h2>'+btn('switch',icon('switch')+'<span class="sr">Đổi tài khoản</span>','icon')+'</div><div class="cover"><img src="/horizon.svg" alt="Đảo bay giữa biển mây"><div class="between"><h1>Quần đảo trên mây</h1><small>3D</small></div><p>31 đảo · 6 hành trình · Chơi đơn</p><progress max="30" value="'+completed+'"></progress><p>'+completed+' / 30 tinh thể</p></div>'+btn('play','▶　Vào chơi','primary')+btn('help','Cách chơi','text')
  return '<div class="stack">'+body+'<div class="tabs">'+btn('home','Trang chủ',profile?'':'current')+btn('news','Thông báo')+btn('profile','Tôi',profile?'current':'')+'</div></div>'
 }
 const paths={accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',profile:'/profile',manage:'/accounts/manage',options:'/login/options',play:'/play',settings:'/settings',news:'/notifications'}
@@ -84,7 +84,10 @@ function render(next,update=true){
 function changed(){
  if(busy)return
  if(active>=0&&(!current(active)||current(active).uid!==activeUID)){stop();sheet.close();active=-1;render('accounts')}
- else if(['accounts','manage','home','profile'].includes(page))render()
+ else if(['accounts','manage','home','profile'].includes(page)){
+  if(page==='accounts'&&!list().length&&screenEl.querySelector('.hero')&&!loadFailed)return
+  render()
+ }
 }
 function stop(){
  if(game){game.remove();game=null;document.querySelector('main').hidden=false}

@@ -100,13 +100,84 @@ article button{background:#2a3040}
 .comet:after{content:"";position:absolute;inset:-140%;background:#fff;clip-path:polygon(50% 0,57% 42%,100% 50%,57% 58%,50% 100%,43% 58%,0 50%,43% 42%)}
 #intro.launch{animation:depart .32s .55s both}
 .launch .comet{animation:fly .73s cubic-bezier(.48,.05,.3,.96) both}
-.sky .comet,.art .comet{width:5px;height:5px;box-shadow:0 0 7px 2px #87bbff;animation:drift 6s 1.5s infinite}
-.sky .comet:before,.art .comet:before{width:85px}
+.sky .comet,.art .comet{width:5px;height:5px;box-shadow:0 0 7px 2px #87bbff;animation:drift 4.8s .85s linear infinite;left:50%;top:50%;width:100%;height:0;background:none;box-shadow:none;will-change:transform,opacity}
+.sky .comet:before,.art .comet:before{width:102px;right:100%;height:2px;top:-1px}
+.sky .comet:after,.art .comet:after{inset:-9px auto auto -9px;width:18px;height:18px}
+.sky .comet,.art .comet{transform-origin:0 50%;filter:drop-shadow(0 0 3px #a1e1ff) drop-shadow(0 0 7px #538bff)}
 @keyframes arrive{from{opacity:0;transform:scale(.91);filter:blur(5px)}}
 @keyframes fly{0%{left:-65%;top:180%;opacity:0}17%,75%{opacity:1}100%{left:177%;top:-100%;opacity:0}}
-@keyframes drift{0%{left:0;top:90%;opacity:0}3%,12%{opacity:1}18%,100%{left:123%;top:-12%;opacity:0}}
+@keyframes drift{
+ 0%{transform:rotate(-6deg) translate3d(-55%,0,0);opacity:0}
+ 4%,28%{opacity:1}
+ 38%,100%{transform:rotate(-6deg) translate3d(78%,0,0);opacity:0}
+}
 @keyframes depart{to{opacity:0;visibility:hidden}}
 @keyframes safety{to{visibility:hidden}}
 @media(min-width:900px){body.start main{width:min(94%,970px)}.start #screen{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:8vw}.hero{margin:0}.start .stack{padding:24px;background:#141a29;border:1px solid #ffffff15;border-radius:12px}}
 @media(max-height:550px){.sky,[data-page=register] .sky{height:62px}.hero{margin-bottom:24px}.art{height:120px}main{gap:12px;padding-block:12px}}
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{transition:none!important;animation:none!important}#intro{display:none}}
+html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{--space:radial-gradient(ellipse at 14% 110%,#654ee94f,transparent 56%),radial-gradient(ellipse at 90% -10%,#508cff4a,transparent 55%),linear-gradient(110deg,#38589340,#1f2c5a55)}
+button.primary,button[data-go=options],button[data-go=register]:not(.text),.assist,.supportLink{
+ background:var(--space);position:relative;isolation:isolate;overflow:hidden;border:1px solid #8aaaff62;
+ box-shadow:inset 0 1px 0 #e2f3ff24,0 6px 22px #03081a26;
+ -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);text-shadow:0 1px 5px #071536;
+}
+button.primary{background:radial-gradient(ellipse at 7% 120%,#7064f483,transparent 55%),radial-gradient(ellipse at 88% -10%,#539fff77,transparent 62%),linear-gradient(110deg,#274ca088,#294ba25c);border-color:#83aaffb3}
+:is(button.primary,button[data-go=options],button[data-go=register]:not(.text),.assist,.supportLink)::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:url('/stardust.svg') center/100% 100% no-repeat;opacity:.55
+}
+button.primary:before{opacity:.97}
+button[data-go=options]:before{mask-image:linear-gradient(90deg,black,transparent 21% 79%,black)}
+button.primary:disabled{opacity:.49}
+button.primary:enabled:hover,.assist:hover,.supportLink:hover{border-color:#aecaff;box-shadow:inset 0 0 21px #6b9eff30,0 6px 24px #0d2b6660}
+.assist,.supportLink{display:block;padding:13px;text-align:center;border-radius:8px;text-decoration:none;color:white;font-weight:650}
+footer{gap:clamp(4px,1.3vw,9px);font-size:clamp(11px,3.25vw,13px);flex-wrap:wrap}
+footer a{padding:8px 0;white-space:nowrap}
+button,.assist,.supportLink,.title h1,article h2{text-wrap:balance}
+p,.agree span{text-wrap:pretty}
+.tabs button,.gender span,.between .text,.back,small{white-space:nowrap}
+.between h2,.account>div{min-width:0;overflow-wrap:anywhere}
+.between button{flex-shrink:0}
+.title h1{font-size:clamp(20px,5.8vw,25px)}
+form{grid-template-columns:minmax(0,1fr)}
+@media(max-width:390px){
+ main{padding-inline:15px;gap:18px}
+ .gender span{gap:4px;font-size:13px}
+ .between h2,article h2{font-size:18px}
+ .tabs button{font-size:12px;padding-inline:3px}
+ button{font-size:14px;padding-inline:10px}
+ .criteria{font-size:11.5px}
+ .cover h1{font-size:18px}
+ .title{padding-inline:27px}
+ .legal h1{font-size:26px}
+}
+@media(max-width:345px){footer{gap:3px;font-size:10.5px}.gender svg{width:20px}}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:white}
+.legal .return{font-size:14px;text-decoration:none}
+.legal h2{display:flex;align-items:baseline;gap:12px;font-size:clamp(18px,4.6vw,21px);text-wrap:balance}
+.legal h2 span{color:#90b0ff;font-size:12px;letter-spacing:.08em}
+.legal p.updated,.legal .request p{font-size:13px;line-height:1.55}
+.legal section{scroll-margin-top:24px}
+.legal section:target{border-left:2px solid #87aaff;padding-left:16px}
+.legal details{border-bottom:1px solid var(--line)}
+.legal summary{cursor:pointer;font-weight:600;font-size:15px;padding:14px 0;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.legal summary::-webkit-details-marker{display:none}
+.legal summary:after{content:'+';color:#a7c0ff;font-size:20px}
+.legal details[open] summary:after{content:'−'}
+.legal .contents,.request{padding:0 18px;border:1px solid var(--line);border-radius:10px;background:#18203a66}
+.legal nav{display:grid;gap:10px;font-size:14px;padding-bottom:16px}
+.legal nav a{text-decoration:none}
+.legal .faq p{font-size:14px;padding-bottom:16px}
+.legal .request{padding:20px}
+.legal .request h2{margin-bottom:16px}
+textarea{font:400 16px/1.5 system-ui;color:white;resize:vertical;min-width:0;max-width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:#0e121c}
+#reply:not(:empty){padding-top:16px;color:#c7dcff}
+form[hidden]{display:none}
+@media(max-width:380px){.legal .request{padding:14px 10px}}
+@media(max-width:370px){
+ .request #protect{margin-inline:-10px;display:grid;justify-content:center}
+ .request #protect>div{width:300px}
+ .legal .request{padding-inline:10px}
+}
+@media(max-width:331px){#protect{margin-inline:-7px;transform:scale(.93);transform-origin:left center}}

@@ -43,6 +43,10 @@
   ],
   "rewrites": [
     {
+      "source": "/support",
+      "destination": "/support.html"
+    },
+    {
       "source": "/dieu-khoan",
       "destination": "/dieu-khoan.html"
     },
