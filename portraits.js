@@ -1,9 +1,9 @@
-function appearance(uid){
+function appearance(uid,values){
  let h=2166136261
  for(const c of String(uid))h=Math.imul(h^c.charCodeAt(0),16777619)
- const shirt=typeof read==='function'?Number(read('nx.shirt.'+uid)):0
- const part=k=>typeof pickValue==='function'?pickValue(k,uid):0
- const variant=(Number.isInteger(shirt)&&shirt>0&&shirt<8?shirt:0)+8*part('skin')+64*part('hat')+256*part('face')+1024*part('pants')+4096*part('gesture')+16384*part('wings')+65536*part('shape')
+ const shirt=values?values.shirt:typeof read==='function'?Number(read('nx.shirt.'+uid)):0
+ const part=k=>values?values[k]:typeof pickValue==='function'?pickValue(k,uid):0
+ const variant=(Number.isInteger(shirt)&&shirt>0&&shirt<8?shirt:0)+8*part('skin')+64*part('hat')+256*part('face')+1024*part('pants')+4096*(part('gesture')%4)+16384*part('wings')+65536*part('shape')
  return (h>>>0)+variant*4294967296
 }
 function palette(look){
@@ -18,7 +18,7 @@ function palette(look){
 }
 function portrait(uid){
  const look=appearance(uid),c=palette(look)
- return '<span class="avatar" data-portrait="'+look+'" style="--h:'+c.hue+'">'+silhouette(uid,true)+'</span>'
+ return '<span class="avatar" data-extra="'+(typeof gearCode==="function"?gearCode(uid):"")+'" data-portrait="'+look+'" style="--h:'+c.hue+'">'+silhouette(uid,true)+'</span>'
 }
 function silhouette(uid,crop=false){
  const c=palette(appearance(uid)),skin='#'+c.skin.toString(16),top='#'+c.orange.toString(16).padStart(6,'0')
@@ -45,10 +45,20 @@ function silhouette(uid,crop=false){
    return
   }
   if(!root)viewer.pause()
-  for(const node of portraits)viewer.paint(node)
+  let count=0
+  for(const node of portraits){
+   if(node.dataset.crop&&node.closest('#shelf')){
+    const r=node.getBoundingClientRect(),box=node.closest('#shelf').getBoundingClientRect()
+    if(r.top>box.bottom+100||r.bottom<box.top-100)continue
+   }
+   if(node.dataset.crop&&count++>=3){schedule();break}
+   viewer.paint(node)
+  }
   if(root)viewer.open(root,portraits.length)
  }
  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(update)}}
+ document.addEventListener('scroll',e=>{if(e.target.id==='shelf')schedule()},true)
+ addEventListener('resize',schedule)
  document.getElementById('sheet').addEventListener('close',schedule)
  const observer=new MutationObserver(schedule)
  for(const id of ['screen','sheet'])observer.observe(document.getElementById(id),{childList:true,subtree:true})
@@ -62,15 +72,15 @@ function silhouette(uid,crop=false){
    light.position.set(x,y,z);scene.add(light)
   }
   lamp(0xffeee1,1.89,-4,7,5);lamp(0xa5d7ff,2.9,3,5,-4);lamp(0x9fb2ff,.53,5,1,3)
-  let root,model,look,frame=0,turn=0,goal=0,lean=0,grab,last=0,clock=0
+  let root,model,look,extra,frame=0,turn=0,goal=0,lean=0,grab,last=0,clock=0
   const images=new Map()
-  function select(id){
-   if(id===look)return
+  function select(id,code=''){
+   if(id===look&&code===extra)return
    if(model){
     scene.remove(model.player)
     model.player.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
    }
-   look=id;model=makeCharacter(T,scene,id)
+   look=id;extra=code;model=makeCharacter(T,scene,id,decodeGear(code))
   }
   function lens(w,h,span,center){
    const half=span/2
@@ -80,13 +90,16 @@ function silhouette(uid,crop=false){
   }
   function paint(node){
    const id=Number(node.dataset.portrait)
-   if(!images.has(id)){
-    select(id);renderer.setSize(180,180,false);lens(180,180,2.23,4.48)
-    model.pose(.45,palette(id).turn,0);renderer.render(scene,camera)
-    if(images.size>=6)images.delete(images.keys().next().value)
-    images.set(id,canvas.toDataURL('image/png'))
+   const code=node.dataset.extra||'',crop=node.dataset.crop||'portrait',key=[id,code,crop,node.dataset.pose].join('/')
+   if(!images.has(key)){
+    select(id,code);renderer.setSize(160,160,false)
+    const specs={portrait:[2.23,4.48],face:[2.15,4.57],chest:[3.72,3.07],legs:[3.1,1.31],feet:[2.45,.87],body:[palette(id).wings?8.5:6.4,2.69]}
+    lens(160,160,...specs[crop])
+    model.pose(.45,palette(id).turn,0,Number(node.dataset.pose)||0);renderer.render(scene,camera)
+    if(images.size>=96)images.delete(images.keys().next().value)
+    images.set(key,canvas.toDataURL('image/png'))
    }
-   const img=new Image();img.alt='';img.src=images.get(id)
+   const img=new Image();img.alt='';img.src=images.get(key)
    node.dataset.painted='1';node.replaceChildren(img)
   }
   function resize(){
@@ -96,6 +109,8 @@ function silhouette(uid,crop=false){
    const scale=Math.min(2,devicePixelRatio||1,1800/Math.max(w,h))
    renderer.setSize(Math.round(w*scale),Math.round(h*scale),false)
    if(root.dataset.zoom==='face')lens(w,h,Math.max(2.6,2.6*h/w),4.46)
+   else if(root.dataset.zoom==='chest')lens(w,h,Math.max(3.35,4.5*h/w),3.13)
+   else if(root.dataset.zoom==='feet')lens(w,h,Math.max(2.65,3.2*h/w),.96)
    else if(root.dataset.zoom==='legs')lens(w,h,Math.max(3.6,3.3*h/w),1.52)
    else lens(w,h,Math.max(7.75,(palette(look).wings?8.6:5.85)*h/w),2.65)
    draw()
@@ -121,9 +136,9 @@ function silhouette(uid,crop=false){
   }
   const observer=window.ResizeObserver?new ResizeObserver(()=>{resize();start()}):{observe(){},disconnect(){}}
   function open(el,refresh){
-   if(el===root&&look===Number(el.dataset.look)){if(refresh)resize();return}
-   pause();root=el;select(Number(el.dataset.look))
-   goal=turn=palette(look).turn;lean=0;clock=.45
+   if(el===root&&look===Number(el.dataset.look)&&extra===(el.dataset.extra||'')){if(refresh)resize();return}
+   const keep=root?.id==='studio'&&el.id==='studio';pause();root=el;select(Number(el.dataset.look),el.dataset.extra)
+   if(!keep){goal=turn=palette(look).turn;lean=0;clock=.45}
    el.append(canvas);observer.observe(el);resize();el.classList.add('painted');start()
   }
   canvas.onpointerdown=e=>{

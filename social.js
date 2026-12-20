@@ -1,10 +1,10 @@
 const sceneId=uid=>[1,2].includes(Number(read('nx.scene.'+uid)))?Number(read('nx.scene.'+uid)):0
 function bottomBar(u){
- return '<nav class="dock">'+btn('dock-feed',glyph('home')+'Trang chủ',page==='home'?'selected':'')+btn('chat',glyph('chat')+'Trò chuyện',page==='chat'?'selected':'')+btn('avatar',portrait(u.uid)+'Tôi',['profile','avatar','edit'].includes(page)?'selected':'')+'</nav>'
+ return '<nav class="dock">'+btn('dock-feed',glyph('home')+'Trang chủ',page==='home'?'selected':'')+btn('chat',glyph('chat')+'Trò chuyện',page==='chat'?'selected':'')+btn('avatar',portrait(u.uid)+'Tôi',['profile','avatar','inventory','edit'].includes(page)?'selected':'')+'</nav>'
 }
 function sideMenu(){
  const row=(action,icon,text)=>btn(action,glyph(icon)+text,'line')
- modal('<div class="drawer"><h2>Noxeras</h2>'+btn('nx-quick',portrait(person(active).uid)+'<span data-own-name>'+userLabel(person(active))+'</span>'+icon('right'),'account')+row('home','home','Trang chủ')+row('profile','user','Hồ sơ')+row('avatar','shirt','Tùy chỉnh nhân vật')+row('friends','add','Bạn bè')+row('teams','group','Cộng đồng')+row('chat','chat','Tin nhắn')+row('search','search','Tìm kiếm')+row('dock-bell','bell','Thông báo')+row('settings','gear','Cài đặt')+row('safety','help','Trợ giúp và an toàn')+'<div class="stack">'+btn('switch','Chuyển đổi tài khoản')+btn('manage','Quản lý tài khoản')+btn('exit:'+active,'Đăng xuất')+'</div></div>')
+ modal('<div class="drawer"><h2>Noxeras</h2>'+btn('nx-quick',portrait(person(active).uid)+'<span data-own-name>'+userLabel(person(active))+'</span>'+icon('right'),'account')+row('home','home','Trang chủ')+row('profile','user','Hồ sơ')+row('avatar','shirt','Tùy chỉnh nhân vật')+row('friends','add','Bạn bè')+row('teams','group','Cộng đồng')+row('inventory','bag','Kho đồ')+row('chat','chat','Tin nhắn')+row('search','search','Tìm kiếm')+row('dock-bell','bell','Thông báo')+row('settings','gear','Cài đặt')+row('safety','help','Trợ giúp và an toàn')+'<div class="stack">'+btn('switch','Chuyển đổi tài khoản')+btn('manage','Quản lý tài khoản')+btn('exit:'+active,'Đăng xuất')+'</div></div>')
 }
 function socialPage(u,tool){
  const head=label=>'<div class="mast">'+tool('menu','Menu')+'<h1>'+label+'</h1>'+tool('search','Tìm kiếm')+(page==='chat'?tool('pen','Tin nhắn mới'):'')+'</div>'

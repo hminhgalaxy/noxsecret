@@ -68,11 +68,11 @@ function authForm(mode){
   '<button '+(reg?'id="signup" disabled':'')+' class="primary" type="submit">'+(reset?'Gửi liên kết':reg?'Tạo tài khoản':'Đăng nhập')+'</button>'+(reg||reset?'':more)+'</form>'
 
 }
-const signedPages=[...Object.keys(sections),'home','chat','avatar','search','friends','profile','settings','edit','teams','compose','party','notifications','createTeam']
+const signedPages=[...Object.keys(sections),'home','chat','avatar','inventory','search','friends','profile','settings','edit','teams','compose','party','notifications','createTeam']
 function home(){
  return dashboard(person(active))
 }
-const paths={...{"accountInfo": "/settings/account", "security": "/settings/security", "privacy": "/settings/privacy", "communication": "/settings/communication", "blocked": "/settings/blocked", "alerts": "/settings/notifications", "device": "/settings/device", "usage": "/settings/screen-time", "dataCenter": "/settings/data", "safety": "/safety", "tickets": "/safety/history", "about": "/about"},...{"edit": "/profile/edit", "teams": "/communities", "compose": "/chat/new", "party": "/party", "notifications": "/notifications", "createTeam": "/communities/create"},accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
+const paths={...{"accountInfo": "/settings/account", "security": "/settings/security", "privacy": "/settings/privacy", "communication": "/settings/communication", "blocked": "/settings/blocked", "alerts": "/settings/notifications", "device": "/settings/device", "usage": "/settings/screen-time", "dataCenter": "/settings/data", "safety": "/safety", "tickets": "/safety/history", "about": "/about"},...{"edit": "/profile/edit", "teams": "/communities", "compose": "/chat/new", "party": "/party", "notifications": "/notifications", "createTeam": "/communities/create"},accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',inventory:'/inventory',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
 function navigate(to,replace=false){
  if(location.pathname!==to)history[replace?'replaceState':'pushState']({nx:true},'',to)
 }
@@ -198,7 +198,7 @@ function actionFor(command){
   return run(async()=>{
    const item=person(i)
    if(current(i))await api.logout(i)
-   if(action==='forget'){write(key(i),null);for(const k of ['shape','wings','skin','hat','face','gesture','pants','frame','outfits','motion','pose','handle','label','tickets','contrast','large','limit','reminded'])write('nx.'+k+'.'+item.uid,null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
+   if(action==='forget'){write(key(i),null);for(const k of [...Object.keys(variants),'favorites','shape','wings','skin','hat','face','gesture','pants','frame','outfits','motion','pose','handle','label','tickets','contrast','large','limit','reminded'])write('nx.'+k+'.'+item.uid,null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
    if(active===i)active=-1
    render('accounts')
   })

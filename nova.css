@@ -162,3 +162,53 @@ body[data-page=home] dialog:has(.peek){width:min(100vw,530px);margin:auto auto 0
 #shelf .swatch.scene0{background:linear-gradient(140deg,#49357e,#835fa8)}
 #shelf .swatch.scene1{background:linear-gradient(140deg,#152e55,#58a6bf)}
 #shelf .swatch.scene2{background:linear-gradient(140deg,#62285a,#e88972)}
+
+/* Wardrobe */
+.wardModes,.rack,#parts{display:flex;align-items:center;min-width:0;flex:none}
+.wardModes{margin:auto;padding:4px;background:#d6c8ff13;border:var(--hair);border-radius:13px}
+.wardModes button{padding:8px 14px;font-size:14px;color:#cbbce7;white-space:nowrap}
+.wardModes .current,.lobby .chip[aria-pressed=true],#wardChoices [aria-pressed=true]{background:linear-gradient(145deg,#8453df,#5536ab);color:white;box-shadow:inset 0 1px #ffffff38,0 3px 13px #11072450}
+.view-avatar .closet{height:var(--height,43dvh);flex:none;padding-top:0;background:radial-gradient(ellipse at 20% -60%,#573479,transparent 65%),linear-gradient(#241a39,#19122b);border-top:1px solid #dabcff44;box-shadow:0 -9px 30px #10092235}
+#grip{width:100%;height:25px;flex:none;touch-action:none;cursor:ns-resize}
+#grip .handle{background:#ceb3ed77}
+.rack{gap:8px}
+.rack #categories{flex:1}
+.rack #categories button{padding:7px 0 12px;white-space:nowrap;min-width:max-content}
+#sortGear{width:39px;height:39px;flex:none}
+#sortGear.lit{color:#dcbbff;background:#8957e33d}
+#parts{overflow-x:auto;gap:7px;position:relative;scrollbar-width:none}
+#parts:not(:empty){padding:10px 1px}
+.lobby button.chip{border:var(--hair);font-size:13px;padding:8px 12px;background:#ceb5ff12;white-space:nowrap;flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#shelf{flex:1;min-height:0}
+.wardGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(21%,100px),1fr));gap:15px 8px;margin:9px 0 20px}
+.wardGrid .tile{position:relative;min-width:0}
+.wardGrid .tile>button:first-child{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:12px}
+.wardGrid button span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wardGrid .sample,.gearDetail .sample{display:grid;place-items:center;width:100%;height:auto;aspect-ratio:1;margin:0;border-radius:12px;border:1px solid #d8c6ff20;overflow:hidden;color:#dbc9ff}
+.wardGrid .avatar.sample,.gearDetail .avatar.sample{background:radial-gradient(ellipse at 58% 30%,#5a477b,#302342)}
+.sample img{width:100%;height:100%;object-fit:contain}
+.wardGrid [aria-pressed=true] .sample{border:2px solid #cca6ff;box-shadow:0 0 12px #8844de40}
+.wardGrid .tile .details{position:absolute;top:2px;right:2px;background:#130a24b8;color:white;font-size:11px;padding:0 6px;min-width:29px;min-height:26px}
+.wardGrid .details svg{width:14px;height:14px;color:#ffd989;fill:currentColor}
+.wardGrid [aria-pressed=true]+.details{top:auto;bottom:20px;left:2px}
+.gearDetail{width:min(165px,35dvh);margin:auto}
+#wardChoices,#wardForm{display:grid;gap:7px}
+#wardChoices button{text-align:left}
+#wardChoices [aria-pressed=true]:after{content:'✓';float:right}
+#wardOK,#tryGear,#wardForm button{background:linear-gradient(120deg,#7343de,#9055e5)}
+#removeSet{color:#ffa5bc}
+@media(prefers-reduced-motion:no-preference){
+ .view-avatar:not(.drag) .closet:not(.drag){transition:height .24s ease}
+ .lobby .sample img{animation:riseSoft .22s ease-out}
+ .lobby .tile button:active{transform:scale(.96)}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .view-avatar .closet{height:100%;padding-inline:10px}
+ #grip{display:none}
+ .view-avatar .mast{min-height:46px}
+}
+.wardRail{position:absolute;top:12px;left:12px;z-index:2;display:grid;background:#150d29a6;border-radius:12px;backdrop-filter:blur(8px)}
+.wardRail button{width:39px;height:39px;display:grid;place-items:center}
+.wardRail button svg{width:20px;height:20px}
+.expanded .wardRail{display:none}
+#wardForm input{width:100%}

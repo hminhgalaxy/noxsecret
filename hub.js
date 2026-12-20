@@ -8,12 +8,12 @@ Object.assign(dockIcons,{
 function line(route,key,label,sub=''){
  return btn(route,glyph(key)+'<span><b>'+label+'</b>'+(sub?'<em>'+esc(sub)+'</em>':'')+'</span>'+icon('right'),'nxLine')
 }
-const heroModel=(u,tools='',pose=0)=>'<div class="showcase scene'+sceneId(u.uid)+'"><div id="studio" data-look="'+appearance(u.uid)+'" data-pose="'+pose+'">'+silhouette(u.uid)+'</div>'+tools+'</div>'
+const heroModel=(u,tools='',pose=0)=>'<div class="showcase scene'+sceneId(u.uid)+'"><div id="studio" data-extra="'+gearCode(u.uid)+'" data-look="'+appearance(u.uid)+'" data-pose="'+pose+'">'+silhouette(u.uid)+'</div>'+tools+'</div>'
 const frameClass=uid=>'trim'+(Number(read('nx.frame.'+uid))||0)
 function hubPage(u,tool){
  const bar=(name,to='home')=>'<div class="mast">'+btn(to,icon('back')+'<span class="sr">Quay lại</span>','tool')+'<h1>'+name+'</h1>'+tool('menu','Menu')+'</div>'
  const wrap=html=>'<div class="lobby view-'+page+'">'+html+bottomBar(u)+'</div>'
- if(page==='avatar')return wrap(wardrobe(u,tool))
+ if(['avatar','inventory'].includes(page))return wrap(wardrobe(u,tool)).replace('view-inventory','view-avatar view-inventory')
  if(page==='profile')return wrap(bar('Hồ sơ')+'<div class="scroll profileBody">'+heroModel(u,btn('nx-flat','2D','viewMode'),1)+'<div class="nameplate '+frameClass(u.uid)+'">'+portrait(u.uid)+'<div id="publicName">'+esc(u.name)+'</div></div><div id="stats"></div><p id="bioLine"></p><div class="pair">'+btn('edit','Chỉnh sửa hồ sơ')+btn('avatar','Chỉnh sửa avatar')+'</div><h2>Hiện đang mặc</h2>'+worn(u)+'<h2>Bạn bè</h2><div class="people" id="buddies">'+btn('friends',glyph('add')+'<span>Thêm bạn</span>','bubble')+'</div><h2>Cộng đồng</h2><div id="myTeams"></div><h2>Huy hiệu</h2><div id="medals"></div></div>')
  if(page==='edit')return wrap(bar('Chỉnh sửa hồ sơ','profile')+'<div class="scroll"><div class="editPic '+frameClass(u.uid)+'">'+portrait(u.uid)+'</div><div id="fields" class="rows"><p>Đang tải hồ sơ</p></div></div>')
  if(Object.hasOwn(sections,page))return wrap(preferencesView(u,bar))
@@ -29,7 +29,7 @@ function mountHub(){
  if(page!=='chat')activeRoom=null
  document.body.classList.toggle('calm',read('nx.motion.'+activeUID)==='1')
  if(Object.hasOwn(sections,page))mountPreferences()
- if(page==='avatar')setupWardrobe()
+ if(['avatar','inventory'].includes(page))setupWardrobe()
  if(page==='profile'||page==='edit')fillProfile(root)
  if(page==='teams')teamList()
  if(['compose','createTeam','party'].includes(page))composeRoom()
