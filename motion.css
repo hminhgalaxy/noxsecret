@@ -1,0 +1,43 @@
+body[data-page=home]{overflow:hidden;background:#080d1c}
+body[data-page=home] main{padding:0;margin:0;width:100%;max-width:none;height:100dvh}
+body[data-page=home] :is(header,footer,#notice){display:none}
+body[data-page=home] #screen{margin:0;display:block;width:100%;height:100%}
+#studio{position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;touch-action:none;
+ background:radial-gradient(ellipse 42% 75% at 54% 45%,#293c7338,transparent),radial-gradient(ellipse at 45% 47%,#182a52,#0b142e 56%,#050916)}
+#studio canvas,#studio>.standin{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;cursor:grab}
+#studio canvas:active{cursor:grabbing}
+#studio>.standin{width:min(64vw,50vh);margin:auto;height:min(68vh,90vw)}
+#studio.painted>.standin{display:none}
+#studio:before,#studio:after,.sky:after{content:"";position:absolute;inset:-56px;pointer-events:none;z-index:-1}
+#studio:before,.sky:after{
+ background:radial-gradient(1.4px 1.4px at 33% 41%,#d0e8ff,transparent) 0 0/110px 133px,
+ radial-gradient(1px 1px at 86% 32%,#b1ceff,transparent) 0 0/53px 97px,
+ radial-gradient(1.8px 1.8px at 7% 65%,#91baff,transparent) 0 0/237px 161px;
+ animation:stardrift 16s ease-in-out infinite alternate}
+#studio:after{background:radial-gradient(ellipse min(30vw,25vh) 3vh at 50% calc(50% + min(34vh,45vw)),#01051cc2,transparent 94%)}
+@keyframes stardrift{from{opacity:.47;transform:translate3d(-9px,10px,0)}to{opacity:.96;transform:translate3d(11px,-15px,0)}}
+.account .avatar[data-portrait]{overflow:hidden;background:radial-gradient(ellipse at 54% 78%,hsl(var(--h) 79% 64%),hsl(var(--h) 46% 24%));box-shadow:inset 0 0 0 1px #ffffff2c;width:54px;height:54px}
+.avatar img,.avatar svg.standin{width:100%;height:100%;display:block}
+@media(prefers-reduced-motion:no-preference){
+ button,summary,a,.gender label span{transition:transform .21s cubic-bezier(.2,.9,.3,1.4),background-color .22s,border-color .22s,box-shadow .22s,filter .22s,color .22s}
+ button:not(:disabled):active,.gender label:active span,summary:active{transform:scale(.96);transition-duration:.07s}
+ button svg,button .avatar,.gender svg,.brand img{transition:transform .32s cubic-bezier(.18,.88,.33,1.42)}
+ button:active svg,.gender input:checked+span svg{transform:scale(1.13) rotate(-6deg)}
+ button.account:active .avatar{transform:scale(1.08)}
+ #eye[aria-pressed=true] svg{animation:eyeOpen .32s}
+ @keyframes eyeOpen{0%{transform:scaleY(.12)}100%{transform:scaleY(1)}}
+ :is(button.primary,button[data-go=options],button[data-go=register]:not(.text),.assist,.supportLink)::before{
+  animation:glints 5s ease-in-out infinite alternate}
+ button[data-go=options]::before,button[data-go=register]::before{animation-delay:-3.2s}
+ @keyframes glints{from{transform:translate3d(-2px,1px,0);filter:brightness(.83)}to{transform:translate3d(3px,-2px,0);filter:brightness(1.32)}}
+ button:disabled::before{animation-play-state:paused}
+ @media(hover:hover){
+  button:enabled:hover,.supportLink:hover,.assist:hover{transform:translateY(-2px)}
+  button:enabled:active{transform:scale(.96)}
+  button.account:hover .avatar,.brand:hover img{transform:rotate(-5deg) scale(1.06)}
+  button.close:hover svg{transform:rotate(90deg)}
+  button.back:hover svg{transform:translateX(-3px)}
+  footer a:hover{transform:translateY(-2px)}
+ }
+}
+.avatar[data-portrait]{grid-template:100% / 100%}

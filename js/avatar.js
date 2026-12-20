@@ -1,3 +1,5 @@
+// Shared model for the account portraits and the full screen viewer.
+window.makeCharacter=function(T,scene,look){
 // Local forward is +Z. Each limb pivots at its upper joint.
 function joint(parent,x,y,z){
  const j=new T.Group();j.position.set(x,y,z);parent.add(j);return j
@@ -7,7 +9,7 @@ function block(parent,w,h,d,x,y,z,color,r=.03){
  mesh.position.set(x,y,z);mesh.castShadow=true;parent.add(mesh);return mesh
 }
 const player=joint(scene,0,0,0),hips=joint(player,0,2,0),torso=joint(hips,0,0,0)
-const skin=0xffca94,orange=0xff740d,shorts=0x777982
+const {skin,orange,shorts}=palette(look)
 block(hips,1.88,.38,.95,0,.13,0,shorts)
 block(torso,1.94,1.75,1,0,1.12,0,orange)
 const head=joint(torso,0,2.64,0)
@@ -45,32 +47,23 @@ const limbs=[-1,1].map(s=>{
  block(knee,.93,.255,1.02,0,-.91,.047,skin,.04)
  return {s,arm,elbow,leg,knee}
 })
-let phase=0,stride=0,air=0,groove=0
-function pose(dt,time,speed,height,vy,dance){
- const ease=1-Math.exp(-17*dt)
- stride+=(Math.min(1,speed/13)-stride)*ease
- air+=((height>.015?1:0)-air)*ease
- groove+=((dance?1:0)-groove)*ease
- phase+=dt*(5+speed*.51)
- const beat=time*6,m=stride*(1-air),step=sin(phase)*m
- const idle=(1-stride)*(1-air)*(1-groove)
- const breath=idle*sin(time*2.3)
- torso.position.y=.014*breath
- hips.position.y=2+Math.abs(step)*.14-.15*groove*(1+sin(beat*2))
- hips.position.x=.28*sin(beat)*groove
- torso.rotation.set(.13*m-.016*idle,.058*idle+.19*step+.47*groove*cos(beat),.015*idle+.12*groove*sin(beat))
- head.rotation.y=-torso.rotation.y*.6
- for(const {s,arm,elbow,leg,knee} of limbs){
-  const swing=step*s
-  leg.position.set(s*(.49+.038*idle),0,s*.073*idle)
-  leg.rotation.y=s*.071*idle
-  // Raise arms gradually toward the apex, then lower them before landing.
-  const lift=air*(.31+.49*clamp(height/jumpHeight,0,1))
-  const reach=.055+.01*idle+.006*breath+.09*m+lift+groove*(.58+s*.22*sin(beat))
-  arm.rotation.x=(.035+.053*s)*idle+.68*swing-.29*air-.3*groove
-  arm.rotation.z=s*clamp(reach,.055,.87)
-  elbow.rotation.x=-clamp(.08+.12*idle+.48*m+.15*swing+.22*air+.32*groove,.08,.74)
-  leg.rotation.x=-.89*swing-.22*m-air*(.28+s*.24)-groove*(.22+.29*s*sin(beat))
-  knee.rotation.x=m*(.15+.91*Math.max(0,-cos(phase)*s))+air*(.58+s*.24)+groove*.42
+
+ const eyes=head.children.filter(mesh=>mesh.geometry===sphere&&mesh.scale.y>.08)
+ function pose(time,turn,tilt){
+  const breath=Math.sin(time*2.05)
+  const sway=Math.sin(time*.82)
+  player.rotation.y=turn
+  torso.position.y=.018*breath
+  torso.rotation.set(-.025-.01*breath,.046+.022*sway,.019+.013*sway)
+  head.rotation.set(tilt+.014*breath,-.035+.072*Math.sin(time*.73),-.023*sway)
+  const blink=Math.max(0,1-Math.abs((time+1.3)%4.9-2.45)*10)
+  for(const eye of eyes)eye.scale.y=.105-.093*blink
+  for(const {s,arm,elbow,leg} of limbs){
+   arm.rotation.x=.045+s*.061+.024*Math.sin(time*1.12+s)
+   arm.rotation.z=s*(.085+.012*breath)
+   elbow.rotation.x=-.206+.014*sway
+   leg.position.set(s*.534,0,s*.08);leg.rotation.y=s*.083
+  }
  }
+ return {player,pose}
 }

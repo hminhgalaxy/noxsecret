@@ -1,5 +1,5 @@
 const {randomUUID}=require('node:crypto')
-const topics={login:'Đăng nhập',play:'Lỗi trò chơi',privacy:'Dữ liệu cá nhân',other:'Góp ý'}
+const topics={login:'Đăng nhập',play:'Hiển thị nhân vật',privacy:'Dữ liệu cá nhân',other:'Góp ý'}
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','private, no-store')
  const {DEV_EMAIL,MAIL_FROM_EMAIL,BREVO_API_KEY,TURNSTILE_SECRET_KEY}=process.env

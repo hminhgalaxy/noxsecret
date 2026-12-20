@@ -24,6 +24,21 @@
       "source": "/shop/:path*",
       "destination": "/",
       "permanent": false
+    },
+    {
+      "source": "/play",
+      "destination": "/home",
+      "permanent": false
+    },
+    {
+      "source": "/game.html",
+      "destination": "/home",
+      "permanent": false
+    },
+    {
+      "source": "/notifications",
+      "destination": "/profile",
+      "permanent": false
     }
   ],
   "headers": [
@@ -83,15 +98,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/play",
-      "destination": "/index.html"
-    },
-    {
       "source": "/settings",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/notifications",
       "destination": "/index.html"
     },
     {
