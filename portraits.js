@@ -1,12 +1,14 @@
 function appearance(uid){
  let h=2166136261
  for(const c of String(uid))h=Math.imul(h^c.charCodeAt(0),16777619)
- return h>>>0
+ const shirt=typeof read==='function'?Number(read('nx.shirt.'+uid)):0
+ return (h>>>0)+(Number.isInteger(shirt)&&shirt>0&&shirt<6?shirt:0)*4294967296
 }
 function palette(look){
+ const variant=Math.floor(look/4294967296);look=look>>>0
  return {
   skin:[0xffca94,0xf0ad76,0xffd3a6,0xe8a16b,0xfbc18a][look%5],
-  orange:[0xff740d,0xf86a18,0xff821a,0xff6812][(look>>>4)%4],
+  orange:[0,0x8944ef,0x1687e6,0x11afa2,0xef496f,0x272337][variant]||[0xff740d,0xf86a18,0xff821a,0xff6812][(look>>>4)%4],
   shorts:[0x707787,0x605b77,0x496674,0x545f7c][(look>>>7)%4],
   hue:190+((look>>>10)%95),turn:((look>>>18)%2?1:-1)*(.17+((look>>>16)%9)*.016)
  }
@@ -16,7 +18,7 @@ function portrait(uid){
  return '<span class="avatar" data-portrait="'+look+'" style="--h:'+c.hue+'">'+silhouette(uid,true)+'</span>'
 }
 function silhouette(uid,crop=false){
- const c=palette(appearance(uid)),skin='#'+c.skin.toString(16),top='#'+c.orange.toString(16)
+ const c=palette(appearance(uid)),skin='#'+c.skin.toString(16),top='#'+c.orange.toString(16).padStart(6,'0')
  return `<svg class="standin" aria-hidden="true" viewBox="${crop?'20 0 160 160':'0 0 200 300'}">
  <g fill="${skin}"><rect x="65" y="13" width="70" height="73" rx="16"/>
  <rect x="4" y="86" width="44" height="108" rx="5" transform="rotate(4 26 140)"/>

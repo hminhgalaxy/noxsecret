@@ -1,4 +1,4 @@
-body[data-page=home],body[data-page=home] main{background:white}
+
 body[data-page=home] main{margin:auto;max-width:960px}
 .lobby{height:100%;display:flex;flex-direction:column;color:#212329;color-scheme:light;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);--pad:clamp(15px,5vw,32px)}
 .lobby button,.lobby a{background:none;border:0;color:inherit;text-decoration:none;min-height:0;padding:0;font-weight:500}
@@ -38,9 +38,7 @@ body[data-page=home] main{margin:auto;max-width:960px}
 .rank .feed{display:none}
 .ranking p{color:#616676}
 .ranking svg:first-child{width:50px;height:50px;color:#5877e6;margin-bottom:12px}
-body[data-page=home] dialog{color-scheme:light;background:white;color:#20222b;--dim:#636978}
-body[data-page=home] dialog :is(button,input){background:#f0f2f6;color:#22252c;border-color:transparent}
-body[data-page=home] dialog .close{background:none}
+body[data-page=home] dialog .close{background:none;color:white}
 body[data-page=home] dialog a{color:#3551c1}
 body[data-page=home] dialog .account svg{color:#404653}
 @media(max-height:570px){.mast{padding-block:0}.subnav button{height:36px}.people{padding:12px 0}.people .bubble{width:55px}.dock{padding:4px}}
@@ -48,3 +46,79 @@ body[data-page=home] dialog .account svg{color:#404653}
 .expanded .showcase{position:relative;min-height:0}
 .showcase #studio>.standin{max-height:80%;max-width:76%}
 .lobby .tool:hover,.dock a:hover{color:#3458d5}
+body[data-page=home] main{background:none}
+.lobby{color:#fcfaff;color-scheme:dark}
+.lobby .wordmark,.mast h1{margin-right:auto}
+.mast img{filter:none}
+.lobby .tool:hover,.lobby .subnav button,.lobby .dock button,.ranking p{color:#c9bde2}
+.lobby:not(.rank) .subnav button:first-child,.rank .subnav button:last-child,.lobby .dock button.selected{color:white}
+.dock,.subnav{border-color:#ffffff25}
+.lobby .dock button.selected svg:not(.standin){color:#c39aff}
+.lobby .dock button.selected .avatar{outline:2px solid #be96ff}
+.lobby .plus{background:#fff1;color:#eee6ff;border:1px solid #ffffff30}
+.mine:after{border-color:#311e52}
+.lobby .showcase{box-shadow:inset 0 0 0 1px #ffffff27}
+.scene0,.showcase.scene0 #studio{background:radial-gradient(ellipse at 50% 72%,#8156bf88,transparent 56%),linear-gradient(150deg,#362461,#1f1741 54%,#56388d)}
+.scene1,.showcase.scene1 #studio{background:linear-gradient(155deg,#142a58,#4186ad)}
+.scene2,.showcase.scene2 #studio{background:linear-gradient(150deg,#381653,#c76870)}
+.showcase #studio:after{background:radial-gradient(ellipse 24% 5% at 50% 84%,#10092199,transparent),radial-gradient(ellipse 36% 7% at 50% 84%,transparent 95%,#e3ccff9e 98%,transparent 100%)}
+.showcase .tool{background:#160d3077;color:white}
+body[data-page=home] dialog a,body[data-page=home] dialog .account svg{color:#d8c8ff}
+body[data-page=home] dialog:has(.drawer){margin:0 auto 0 0;width:min(86vw,390px);height:100dvh;max-height:100dvh;border-radius:0 18px 18px 0;padding:24px 16px;animation:slideIn .23s ease-out}
+@keyframes slideIn{from{transform:translateX(-100%)}}
+.drawer{display:flex;flex-direction:column;gap:4px;min-height:calc(100dvh - 56px)}
+.drawer h2{padding-left:12px}.drawer .account{margin:14px 0}
+.drawer .stack{margin-top:auto;gap:8px;padding-top:20px}
+body[data-page=home] dialog .line,.lobby .compose,.finder,.type,.thread,.peer{display:flex;align-items:center;gap:14px}
+body[data-page=home] dialog .line{background:none;text-align:left}
+.line svg{width:22px;height:22px}
+.drawer .line:hover{background:#ffffff12!important}
+.lobby .scroll{flex:1;overflow:auto;min-height:0;padding:6px var(--pad) 14px}
+.lobby h2{font-size:18px;margin:18px 0 12px}
+.lobby .quick,.lobby .account,.lobby .compose,.lobby #send,.lobby .colors button{background:#ffffff10;padding:12px 16px;border:1px solid #ffffff17}
+.lobby .quick{margin:0 7px 7px 0;border-radius:22px;font-size:14px}
+.lobby .account{margin-bottom:8px}
+.finder{margin:12px var(--pad);position:relative}
+.finder svg{position:absolute;left:10px}
+.finder input{padding-left:43px}.finder button{white-space:nowrap}
+.lobby input{background:#1e1435;color:white}
+.lobby .compose{width:100%;font-weight:650;margin-top:10px}
+.lobby .thread{width:100%;padding:12px 0;text-align:left;border-bottom:1px solid #ffffff17}
+.thread .avatar,.lobby .account .avatar{width:49px;height:49px;margin:0;flex:none}
+.thread span+span{min-width:0;flex:1}
+.thread em,.thread b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread em{font-style:normal;color:#cabbe2;font-size:14px}
+.lobby time{font-size:11px;opacity:.76}
+.conversation{display:flex;height:100%;flex-direction:column;gap:10px}
+.lobby .peer{padding:10px 0;font-weight:bold}
+.log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.log div{border-radius:14px;max-width:84%;padding:10px 14px;align-self:flex-start;background:#39295a;overflow-wrap:anywhere;white-space:pre-wrap}
+.log .out{align-self:flex-end;background:#7542d1}.log time{display:block;text-align:right}
+.lobby #send{background:#7742cc}
+.view-avatar .showcase{min-height:0;margin:0 var(--pad)}
+.view-avatar .showcase #studio{border-radius:15px}
+.closet{background:#241738df;border-radius:20px 20px 0 0;margin-top:10px;padding:0 var(--pad) 15px;max-height:36dvh;overflow:auto}
+.closet h2{font-size:16px;margin:12px 0 8px}
+.colors,.scenes{display:flex;gap:9px}
+.lobby .colors button,.lobby .scenes button{flex:1;padding:10px 0;font-size:13px}
+.colors svg{fill:currentColor;stroke:#ffffffab;display:block;margin:auto}
+.scenes button{min-height:48px}
+.lobby .chosen{outline:2px solid #d7baff;outline-offset:1px}
+.expanded .closet{display:none}
+.view-avatar.expanded .showcase{margin:0}
+@media(max-height:500px){.view-avatar .closet{max-height:27dvh}}
+#result:not(:empty){padding:12px 0 20px;color:#e0d3ff}
+.friendRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #ffffff19}
+.friendRow .avatar{width:43px;height:43px;margin:0}
+.friendRow b{flex:1;min-width:94px;overflow-wrap:anywhere;font-size:14px}
+.friendRow button.quick{padding:8px 10px;font-size:13px;margin:0}
+.friendRow p{width:100%;color:#ffbcca}
+.friendRow button:first-of-type{background:#794bd1}
+.lobby .account{color:white}
+.lobby .account .avatar svg.standin,.lobby .avatar svg.standin{width:100%;height:100%}
+#friendsList input{color:#d4c5ff}
+.lobby .tool:focus-visible{outline-offset:-2px}
+.lobby .tool svg{flex-shrink:0}
+.drawer .line svg{flex:none}
+.lobby #studio>.standin{max-height:80%;max-width:76%}
+body[data-page=home] dialog[open]::backdrop{background:#09051a9c;backdrop-filter:blur(2px)}

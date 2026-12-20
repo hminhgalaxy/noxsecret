@@ -61,9 +61,9 @@ function authForm(mode){
 function home(profile){
  const u=person(active)
  if(!profile)return dashboard(u)
- return '<div class="stack">'+title('Hồ sơ','home')+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+'<a class="assist" href="/support">Noxeras Support</a>'+btn('exit:'+active,'Đăng xuất','text')+'</div>'
+ return '<div class="stack">'+title('Hồ sơ','home')+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+btn('chat','Trò chuyện')+btn('exit:'+active,'Đăng xuất','text')+'</div>'
 }
-const paths={accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
+const paths={accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',chat:'/chat',friends:'/friends',avatar:'/avatar',search:'/search',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
 function navigate(to,replace=false){
  if(location.pathname!==to)history[replace?'replaceState':'pushState']({nx:true},'',to)
 }
@@ -71,15 +71,16 @@ function render(next,update=true){
  if(next&&typeof widget!=='undefined'&&window.turnstile){turnstile.remove(widget);widget=undefined}
 
  if(next)page=next
- if(['home','profile'].includes(page)&&!current(active)||page==='manage'&&!list().length)page='accounts'
+ if(['home','chat','avatar','search','friends','profile'].includes(page)&&!current(active)||page==='manage'&&!list().length)page='accounts'
  document.body.classList.toggle('start',page==='accounts'&&!list().length)
- screenEl.innerHTML=['home','profile'].includes(page)?home(page==='profile'):['login','register','reset'].includes(page)?authForm(page):accounts(page==='manage')
+ screenEl.innerHTML=['home','chat','avatar','search','friends','profile'].includes(page)?home(page==='profile'):['login','register','reset'].includes(page)?authForm(page):accounts(page==='manage')
  if(next&&update){
   if(page==='home'&&['/login','/register','/login/options'].includes(location.pathname))navigate('/accounts',true)
   navigate(page==='accounts'&&!list().length?'/':paths[page])
  }
- document.body.dataset.page=page
- if(page==='home'){target=-1;$('notice').hidden=true}
+ document.body.dataset.page=['chat','avatar','search','friends'].includes(page)?'home':page
+ if(typeof mountSocial==='function')mountSocial()
+ if(document.body.dataset.page==='home'){target=-1;$('notice').hidden=true}
  if(page==='register')registration()
  if(next)scrollTo(0,0)
 }
@@ -95,7 +96,7 @@ function route(){
  const path=location.pathname
  const dest=Object.keys(paths).find(k=>paths[k]===path)||'accounts'
  if(sheet.open)sheet.close()
- if(['home','profile','settings'].includes(dest)){
+ if(['home','chat','avatar','search','friends','profile','settings'].includes(dest)){
   if(!ready)return
   if(!current(active)){
    const i=Number(sessionStorage.getItem('nx.active')??-1)
@@ -164,6 +165,7 @@ function actionFor(command){
 
  if(action.startsWith('dock-'))return dockAction(action)
  switch(action){
+ case 'shirt':case 'scene':return dress(action,i)
  case 'reload':return location.reload()
  case 'accounts':target=-1;active=-1;return render('accounts')
  case 'pick':
@@ -181,7 +183,7 @@ function actionFor(command){
   return run(async()=>{
    const item=person(i)
    if(current(i))await api.logout(i)
-   if(action==='forget'){write(key(i),null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
+   if(action==='forget'){write(key(i),null);write('nx.shirt.'+item.uid,null);write('nx.scene.'+item.uid,null);write('nx.gender.'+item.uid,null);write('nx.sky.1.'+item.uid,null)}
    if(active===i)active=-1
    render('accounts')
   })
@@ -194,5 +196,5 @@ function actionFor(command){
 }
 route()
 import('./auth.js').then(async mod=>{
- api=mod;await api.connect(changed);ready=true;changed();if(['home','profile','settings'].some(k=>paths[k]===location.pathname) )route()
+ api=mod;await api.connect(changed);ready=true;changed();if(['home','chat','avatar','search','friends','profile','settings'].some(k=>paths[k]===location.pathname) )route()
 }).catch(()=>{loadFailed=true;if(!screenEl.querySelector('button'))render('accounts');changed();notice('Không tải được đăng nhập. Kiểm tra mạng và tải lại trang.')})

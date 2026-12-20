@@ -41,3 +41,14 @@ body[data-page=home] #screen{margin:0;display:block;width:100%;height:100%}
  }
 }
 .avatar[data-portrait]{grid-template:100% / 100%}
+:root{--bg:#120b26;--panel:#25193e;--line:#48345f;--blue:#9462ff;--accent:#c8acff;--dim:#beb4d6}
+body,body[data-page=home]{isolation:isolate;background:radial-gradient(ellipse at 20% 16%,#49247788,transparent 60%),radial-gradient(ellipse at 93% 85%,#391c68a1,transparent 65%),#100b22}
+body:before{content:"";position:fixed;inset:-30px;z-index:-1;pointer-events:none;background:
+ radial-gradient(1.3px 1.3px at 21% 9%,#fff,transparent) 0 0/97px 132px,
+ radial-gradient(1px 1px at 47% 27%,#d7bcff,transparent) 0 0/69px 87px,
+ radial-gradient(2px 2px at 75% 58%,#c59aff,transparent) 0 0/163px 183px,
+ radial-gradient(1.5px 1.5px at 80% 74%,#fff,transparent) 0 0/123px 98px;
+ animation:stardrift 19s ease-in-out infinite alternate}
+body button.primary:enabled{background:linear-gradient(110deg,#693fd9d9,#9444c7c9)}
+body dialog,body[data-page=home] dialog{background:linear-gradient(145deg,#2c1c49,#19122f);color:white;--dim:#d0c3e4;color-scheme:dark}
+body .account,body article button,body[data-page=home] dialog :is(button,input){background:#ffffff0e;color:#faf8ff}
