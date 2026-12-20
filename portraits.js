@@ -41,7 +41,7 @@ function silhouette(uid,crop=false){
   }
   if(!root)viewer.pause()
   for(const node of portraits)viewer.paint(node)
-  if(root)viewer.open(root)
+  if(root)viewer.open(root,portraits.length)
  }
  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(update)}}
  const observer=new MutationObserver(schedule)
@@ -108,13 +108,14 @@ function silhouette(uid,crop=false){
   }
   function start(){if(!frame&&root&&!document.hidden)frame=requestAnimationFrame(tick)}
   function pause(){
-   cancelAnimationFrame(frame);frame=0;grab=null;root=null;canvas.remove()
+   observer.disconnect();cancelAnimationFrame(frame);frame=0;grab=null;root=null;canvas.remove()
   }
-  function open(el){
-   if(el===root&&look===Number(el.dataset.look))return
+  const observer=window.ResizeObserver?new ResizeObserver(resize):{observe(){},disconnect(){}}
+  function open(el,refresh){
+   if(el===root&&look===Number(el.dataset.look)){if(refresh)resize();return}
    pause();root=el;select(Number(el.dataset.look))
    goal=turn=palette(look).turn;lean=0;clock=.45
-   el.append(canvas);resize();el.classList.add('painted');start()
+   el.append(canvas);observer.observe(el);resize();el.classList.add('painted');start()
   }
   canvas.onpointerdown=e=>{
    if(grab)return

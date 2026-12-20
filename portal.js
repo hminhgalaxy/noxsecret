@@ -60,8 +60,8 @@ function authForm(mode){
 }
 function home(profile){
  const u=person(active)
- if(!profile)return '<div id="studio" data-look="'+appearance(u.uid)+'" aria-label="Nhân vật Noxeras" role="img">'+silhouette(u.uid)+'</div>'
- return '<div class="stack">'+title('Hồ sơ')+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+'<a class="assist" href="/support">Noxeras Support</a>'+btn('exit:'+active,'Đăng xuất','text')+'</div>'
+ if(!profile)return dashboard(u)
+ return '<div class="stack">'+title('Hồ sơ','home')+account(active)+'<p>'+esc(current(active).uid.startsWith('nxplayer_')?'@'+u.name:current(active).email)+'</p>'+btn('switch','Chuyển đổi tài khoản')+btn('settings','Cài đặt')+'<a class="assist" href="/support">Noxeras Support</a>'+btn('exit:'+active,'Đăng xuất','text')+'</div>'
 }
 const paths={accounts:'/accounts',login:'/login',register:'/register',reset:'/forgot-password',home:'/home',profile:'/profile',manage:'/accounts/manage',options:'/login/options',settings:'/settings'}
 function navigate(to,replace=false){
@@ -79,7 +79,7 @@ function render(next,update=true){
   navigate(page==='accounts'&&!list().length?'/':paths[page])
  }
  document.body.dataset.page=page
- if(page==='home')$('notice').hidden=true
+ if(page==='home'){target=-1;$('notice').hidden=true}
  if(page==='register')registration()
  if(next)scrollTo(0,0)
 }
@@ -162,6 +162,7 @@ function actionFor(command){
  const [action,id]=command.split(':'),i=Number(id)
  if(sheet.open)sheet.close()
 
+ if(action.startsWith('dock-'))return dockAction(action)
  switch(action){
  case 'reload':return location.reload()
  case 'accounts':target=-1;active=-1;return render('accounts')

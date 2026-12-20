@@ -1,0 +1,50 @@
+body[data-page=home],body[data-page=home] main{background:white}
+body[data-page=home] main{margin:auto;max-width:960px}
+.lobby{height:100%;display:flex;flex-direction:column;color:#212329;color-scheme:light;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);--pad:clamp(15px,5vw,32px)}
+.lobby button,.lobby a{background:none;border:0;color:inherit;text-decoration:none;min-height:0;padding:0;font-weight:500}
+.lobby svg:not(.standin){width:24px;height:24px}
+.mast,.mast strong,.subnav,.people,.dock{display:flex;align-items:center}
+.mast{padding:6px calc(var(--pad) - 10px);gap:2px}
+.mast strong{margin-right:auto;letter-spacing:-.05em;font:1000 clamp(18px,5.5vw,24px)/1 system-ui;gap:1px}
+.mast img{width:1.15em;filter:brightness(.15)}
+.tool{width:44px;height:44px;display:grid;place-items:center}
+.subnav{margin:0 var(--pad);border-bottom:1px solid #dedfe5}
+.subnav button{flex:1;color:#555861;height:45px;font-size:15px;position:relative}
+.lobby:not(.rank) .subnav button:first-child,.rank .subnav button:last-child{color:#16191f;box-shadow:0 2px currentColor;border-radius:0;font-weight:650}
+.feed{flex:1;min-height:0;overflow:auto;padding:0 var(--pad) 16px;display:flex;flex-direction:column}
+.people{flex:none;gap:clamp(9px,3vw,22px);overflow-x:auto;padding:22px 0 19px}
+.people .bubble{width:clamp(60px,18vw,84px);flex:none;font-size:12px;font-weight:660;position:relative}
+.bubble span:last-child{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lobby .avatar,.plus{display:grid;place-items:center;border-radius:50%;width:100%;height:auto;aspect-ratio:1;overflow:hidden;background:#eceef3;color:#525661;margin-bottom:8px}
+.lobby .avatar{background:linear-gradient(150deg,hsl(var(--h) 80% 94%),hsl(var(--h) 73% 81%))}
+.people .plus svg{width:45%;height:45%}
+.mine:after{content:"";position:absolute;bottom:25px;right:0;width:17%;aspect-ratio:1;background:#26bc8e;border:3px solid white;border-radius:50%}
+.feed h1{font-size:21px;letter-spacing:-.035em;margin-bottom:13px}
+.showcase{flex:1;min-height:270px;position:relative;border-radius:14px;overflow:hidden}
+.showcase #studio{position:absolute;inset:0;background:radial-gradient(ellipse at 51% 53%,#fafcff,transparent 60%),linear-gradient(145deg,#e8edff,#d4eaff 58%,#ede7ff)}
+.showcase #studio:before{background:radial-gradient(2px 2px at 29% 15%,white,transparent) 0 0/68px 89px,radial-gradient(3px 3px at 27% 40%,white,transparent) 0 0/122px 114px,radial-gradient(2px 2px at 20% 80%,#8ea3ed,transparent) 0 0/110px 122px}
+.showcase #studio:after{inset:0;background:radial-gradient(ellipse 23% 4% at 50% 84%,#51649b47,transparent),radial-gradient(ellipse 38% 7% at 50% 84%,transparent 96%,#ffffffa3 98%,transparent 100%)}
+.showcase .tool{position:absolute;top:12px;right:12px;width:38px;height:38px;background:#ffffffbd;color:#293149;border-radius:10px}
+.showcase .tool svg{width:19px}
+.expanded .showcase{position:fixed;inset:0;z-index:5;border-radius:0}
+.expanded .tool{top:max(env(safe-area-inset-top),12px)}
+.expanded :is(.mast,.subnav,.dock,.people,h1){display:none}
+.dock{border-top:1px solid #ebecf0;padding:7px 0 6px;flex:none}
+.dock>*{display:grid;justify-items:center;align-items:center;gap:4px;font-size:12px;flex:1}
+.dock .avatar{width:25px;height:25px;margin:0}
+.dock button:first-child{font-weight:700}
+.ranking{display:none}
+.rank .ranking{flex:1;display:grid;justify-items:center;align-content:center;gap:8px}
+.rank .feed{display:none}
+.ranking p{color:#616676}
+.ranking svg:first-child{width:50px;height:50px;color:#5877e6;margin-bottom:12px}
+body[data-page=home] dialog{color-scheme:light;background:white;color:#20222b;--dim:#636978}
+body[data-page=home] dialog :is(button,input){background:#f0f2f6;color:#22252c;border-color:transparent}
+body[data-page=home] dialog .close{background:none}
+body[data-page=home] dialog a{color:#3551c1}
+body[data-page=home] dialog .account svg{color:#404653}
+@media(max-height:570px){.mast{padding-block:0}.subnav button{height:36px}.people{padding:12px 0}.people .bubble{width:55px}.dock{padding:4px}}
+.expanded .feed{padding:0;overflow:hidden}
+.expanded .showcase{position:relative;min-height:0}
+.showcase #studio>.standin{max-height:80%;max-width:76%}
+.lobby .tool:hover,.dock a:hover{color:#3458d5}
