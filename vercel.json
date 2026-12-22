@@ -12,6 +12,6 @@
   "rewrites": [
     {"source": "/bai/:id", "destination": "/index.html"},
     {"source": "/chu-de/:id", "destination": "/index.html"},
-    {"source": "/(kham-pha|da-luu|viet|login|cua-toi|dieu-khoan|quyen-rieng-tu|home)", "destination": "/index.html"}
+    {"source": "/(thu-vien|chu-de|theo-doi|lich-su|ban-nhap|cai-dat|tro-giup|kham-pha|da-luu|viet|login|cua-toi|dieu-khoan|quyen-rieng-tu|home)", "destination": "/index.html"}
   ]
 }

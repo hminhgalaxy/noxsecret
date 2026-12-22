@@ -1,4 +1,4 @@
-import {topics,stories} from './stories.js'
+import {topics} from './topics.js'
 import {illustrate} from './art.js'
 import {icon} from './icons.js'
 import {login} from './login.js'
@@ -9,8 +9,8 @@ function get(key,fallback){try{return JSON.parse(localStorage.getItem('nx:'+key)
 function put(key,value){try{localStorage.setItem('nx:'+key,JSON.stringify(value));return true}catch{return false}}
 const attempted=new Set()
 const saved=new Set(get('saved',[]))
-let member=null,mode=get('mode','grid'),slide=0,feed=[],more=false,offline=false,timer,loading=true,cursor=''
-const find=id=>[...feed,...stories].find(p=>p.id===id)
+let member=null,mode=get('mode','grid'),feed=[],more=false,offline=false,timer,loading=true,cursor=''
+const find=id=>feed.find(p=>p.id===id)
 const path=()=>location.pathname
 const url=p=>'/bai/'+p.id
 const art=p=>`<canvas data-art="${+p.cover}" aria-hidden="true"></canvas>`
@@ -35,7 +35,7 @@ async function api(op,data){
 }
 function header(){
  const here=path()
- $('nav').innerHTML=[['/','home','Bảng tin'],['/kham-pha','explore','Khám phá'],['/da-luu','save','Đã lưu']].map(([href,s,name])=>`<a href="${href}" class="${here===href||href==='/'&&here.startsWith('/chu-de/')?'on':''}">${icon(s,19)}${name}</a>`).join('')
+ $('nav').innerHTML=[['/','home','Bảng tin'],['/kham-pha','explore','Khám phá'],['/da-luu','save','Đã lưu'],['/thu-vien','list','Thư viện']].map(([href,s,name])=>`<a href="${href}" class="${here===href||href==='/'&&here.startsWith('/chu-de/')?'on':''}">${icon(s,19)}${name}</a>`).join('')
  $('.actions').innerHTML=btn('search','Tìm kiếm','search','search')+
  (member?`<button class="avatar" data-do="profile" aria-label="Tài khoản">${esc(member.name[0].toUpperCase())}</button>`:'<button data-do="login" class="signin">'+icon('user')+'<span>Đăng nhập</span></button>')+
  `<a class="primary" href="/viet">${icon('pen',17)}Viết bài</a>`
@@ -43,14 +43,69 @@ function header(){
  const active=$('.categories .active')
  if(active)active.parentElement.scrollLeft=Math.max(0,active.offsetLeft-45)
 }
-const featured=[stories[0],stories[5],stories[4]]
-function hero(){
- const p=featured[slide]
- return `<div class="hero">${art(p)}<a href="${url(p)}"><span class="flag">${icon('star',14)}Tiêu điểm</span><div class="heroText"><small>${topics[p.topic]}</small><h1>${p.title}</h1>${meta(p)}</div></a><div class="arrows">${btn('prev','Bài trước','left')}${btn('next','Bài sau','right')}</div><div class="dots">${featured.map((_,i)=>`<button aria-label="Tiêu điểm ${i+1}" data-do="slide${i}" class="${slide===i?'current':''}"></button>`).join('')}</div></div>`
+
+const follows=new Set(get('following',[]))
+let recent=get('history',[])
+const pages=[
+ ['chu-de','Chuyên mục','grid'],['theo-doi','Đang theo dõi','star'],['lich-su','Đã đọc','time'],['da-luu','Đã lưu','save'],['ban-nhap','Bản nháp','pen'],['cua-toi','Bài của tôi','user'],['cai-dat','Cài đặt','list'],['tro-giup','Trợ giúp','explore']
+]
+const covers=[1,5,2,7,3,4,6]
+const links=rows=>rows.map(([key,label,s])=>`<a class="shortcut" href="/${key}"><span>${icon(s)}</span>${label}${icon('right',17)}</a>`).join('')
+const follow=id=>`<button class="follow" data-follow="${id}" aria-pressed="${follows.has(id)}">${follows.has(id)?'✓ Đang theo dõi':'+ Theo dõi'}</button>`
+function directory(){
+ return `<div class="tiles">${Object.entries(topics).map(([id,name],i)=>`<div class="tile"><a href="/chu-de/${id}">${art({cover:covers[i]})}<strong>${name}</strong></a>${follow(id)}</div>`).join('')}</div>`
 }
-function highlights(){
- return `<div class="lead">${hero()}<aside class="highlights"><h2>${icon('trend',25)}Đáng chú ý</h2>${stories.slice(1,4).map(p=>`<a href="${url(p)}"><div>${category(p)}<h3>${p.title}</h3><small>${read(p)}</small></div>${art(p)}</a>`).join('')}</aside></div>`
+function welcome(){
+ return `<section class="welcome"><div class="scene">${art({cover:0})}<div class="sparks">${Array.from({length:16},(_,i)=>`<i style="left:${(i*37)%99}%;animation-delay:-${i*.65}s"></i>`).join('')}</div>
+ <div class="invite"><small><em></em> Cộng đồng Noxeras</small><h1>Chuyện hôm nay,<br>bạn kể nhé?</h1><a href="/viet">${icon('pen',17)}Viết bài mới</a></div></div>
+ <div class="shelf"><h2>Góc của bạn</h2>${links([pages[1],pages[2],pages[4],pages[6]])}</div></section>`
 }
+function home(){
+ return welcome()+(feed.length||loading||offline?results('Mới nhất',feed,'Chưa có bài viết.'):`<div class="row"><h2>Khám phá chủ đề</h2><a href="/chu-de">Xem tất cả →</a></div>${directory()}<div class="empty">Chưa có bài viết cộng đồng. <a href="/viet">Đăng bài đầu tiên</a></div>`)
+}
+const preferences={night:'Giao diện tối',large:'Chữ lớn khi đọc',still:'Giảm chuyển động'}
+function applyPrefs(){
+ for(const k of Object.keys(preferences))document.documentElement.classList.toggle(k,get(k,false))
+}
+applyPrefs()
+function custom(here){
+ const title=pages.find(([k])=>here==='/'+k)?.[1]||'Thư viện'
+ const heading=`<div class="row"><h2>${title}</h2></div>`
+ if(here==='/thu-vien')return heading+`<div class="menu">${links(pages)}</div>`
+ if(here==='/chu-de')return heading+directory()
+ if(here==='/theo-doi')return (follows.size?results(title,feed.filter(p=>follows.has(p.topic)),'Chưa có bài trong các chủ đề bạn theo dõi.'):heading)+`<h3 class="space">Chọn chủ đề bạn quan tâm</h3>`+directory()
+ if(here==='/lich-su'){
+  if(!loading)for(const id of recent)if(!find(id)&&!attempted.has(id)){
+   attempted.add(id);loadOne(id).then(()=>{if(path()===here&&find(id))render()})
+  }
+  return results(title,recent.map(find).filter(Boolean),'Các bài bạn đã đọc sẽ xuất hiện tại đây.',false)+(recent.length?'<button class="secondary load" data-do="clear">Xóa lịch sử đọc</button>':'')
+ }
+ if(here==='/ban-nhap'){
+  if(!member)return heading+gate()
+  const draft=get('draft:'+member.id+':new',null)
+  return heading+(draft?`<div class="panel"><small>Đang viết trên thiết bị này</small><h2>${esc(draft.title||'Chưa đặt tiêu đề')}</h2><p>${esc(draft.body.slice(0,220))}</p><a href="/viet" class="primary">Viết tiếp</a></div>`:'<p class="empty">Bạn chưa có bản nháp mới. <a href="/viet">Bắt đầu viết</a></p>')
+ }
+ if(here==='/cai-dat')return heading+`<div class="panel">${Object.entries(preferences).map(([k,v])=>`<label class="setting">${v}<input type="checkbox" data-pref="${k}" ${get(k,false)?'checked':''}></label>`).join('')}<small>Áp dụng trên trình duyệt này.</small></div>`
+ if(here==='/tro-giup')return heading+[
+  ['Làm sao để đăng bài?','Chọn Viết bài, đăng nhập Google nếu cần, chọn chủ đề và ảnh bìa. Nhập tiêu đề từ 5 ký tự, nội dung từ 20 ký tự rồi bấm Đăng bài.'],
+  ['Ai có thể đọc bài?','Bài đã đăng hiển thị công khai cùng tên Google của bạn. Mở Thư viện → Bài của tôi để chỉnh sửa hoặc xóa.'],
+  ['Bản nháp được lưu ở đâu?','Bản nháp bài mới tự lưu trên trình duyệt hiện tại. Đăng nhập đúng tài khoản trên cùng thiết bị để tiếp tục viết.'],
+  ['Làm sao để tùy chỉnh bảng tin?','Chọn Theo dõi bên dưới các chuyên mục yêu thích. Vào Thư viện → Đang theo dõi để đọc các bài thuộc chủ đề đã chọn.']
+ ].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')
+}
+function gate(){
+ return `<div class="panel gate"><img src="/mark.svg" width="52" alt=""><h2>Tham gia Noxeras</h2><p>Đăng nhập Google để viết bài và quản lý nội dung của bạn.</p><button class="primary" data-do="login">Đăng nhập</button></div>`
+}
+document.addEventListener('change',e=>{
+ const key=e.target.dataset.pref
+ if(Object.hasOwn(preferences,key)){put(key,e.target.checked);applyPrefs()}
+})
+window.addEventListener('scroll',()=>{
+ const height=document.documentElement.scrollHeight-innerHeight
+ $('#progress').style.transform=`scaleX(${height>0&&path().startsWith('/bai/')?scrollY/height:0})`
+ $('#top').hidden=scrollY<500
+},{passive:true})
+
 function card(p){
  return `<article class="card"><a href="${url(p)}"><div class="pic">${art(p)}</div><div class="summary">${category(p)}<h3>${esc(p.title)}</h3><p>${esc(p.body.slice(0,180))}</p>${meta(p)}</div></a>${bookmark(p)}</article>`
 }
@@ -61,11 +116,13 @@ function results(title,items,empty,loadMore=true){
 function choose(){
  const q=($('#query')?.value||'').trim()
  const normalize=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replaceAll('đ','d')
- const all=[...feed,...stories]
+ const all=feed
  $('#matches').innerHTML=results(q?'Kết quả tìm kiếm':'Khám phá',all.filter(p=>normalize([p.title,p.author,topics[p.topic],p.body].join(' ')).includes(normalize(q))),'Chưa tìm thấy bài phù hợp. Thử từ khóa khác.')
  illustrate()
 }
 function article(p){
+ recent=[p.id,...recent.filter(x=>x!==p.id)].slice(0,30)
+ put('history',recent)
  const mine=member&&member.id===p.authorId
  return `<article class="detail"><a class="back" href="/chu-de/${p.topic}">${icon('left',16)}${topics[p.topic]}</a><h1>${esc(p.title)}</h1><div class="byline">${meta(p)}${bookmark(p)}${btn('share','Chia sẻ','share')}</div>
  ${mine||member?.admin&&p.authorId?`<div class="tools">${mine?'<button data-do="edit">Chỉnh sửa</button>':''}<button data-do="delete">Xóa bài</button></div>`:''}
@@ -74,10 +131,13 @@ function article(p){
 }
 function render(){
  header()
- let here=path(), id=here.split('/')[2], items=[...feed,...stories]
+ $('#progress').style.transform='scaleX(0)'
+ let here=path(), id=here.split('/')[2], items=feed
  document.title='Noxeras · Bảng tin'
- if(here==='/'||here==='/home'){
-  main.innerHTML=highlights()+results('Mới nhất',[...feed,...stories.slice(4),...stories.slice(1,4),stories[0]],'Chưa có bài viết.')
+ const extra=custom(here)
+ if(extra){main.innerHTML=extra;document.title=($('main h2')?.textContent||'Thư viện')+' · Noxeras'}
+ else if(here==='/'||here==='/home'){
+  main.innerHTML=home()
  }else if(here==='/kham-pha'){
   const value=new URLSearchParams(location.search).get('q')||''
   main.innerHTML=`<label class="query">${icon('search')}<input type="search" id="query" placeholder="Tìm bài viết, chủ đề, tác giả…" value="${esc(value)}" aria-label="Tìm kiếm"></label><div id="matches"></div>`
@@ -92,17 +152,24 @@ function render(){
  }else if(here==='/cua-toi'){
   main.innerHTML=member?results('Bài của tôi',feed.filter(p=>p.authorId===member.id),'Bạn chưa đăng bài nào.'):'<button class="primary load" data-do="login">Đăng nhập</button>'
  }else if(here.startsWith('/chu-de/')&&Object.hasOwn(topics,id)){
-  main.innerHTML=results(topics[id],items.filter(p=>p.topic===id),'Chưa có bài trong chuyên mục này.')
+  main.innerHTML=follow(id)+results(topics[id],items.filter(p=>p.topic===id),'Chưa có bài trong chuyên mục này.')
  }else if(here.startsWith('/bai/')){
   const p=find(id)
   if(p){main.innerHTML=article(p);document.title=p.title+' · Noxeras'}
   else main.innerHTML=`<p class="empty">${loading?'Đang tải…':'Không tìm thấy bài viết.'} <a href="/">Về bảng tin</a></p>`
  }else if(here==='/viet'||here==='/login'){
-  if(member){if(here==='/login')return go('/',true);editor();return}
-  main.innerHTML='<div class="gate"><h2>Tham gia Noxeras</h2><p>Đăng nhập bằng Google để viết và quản lý bài của bạn.</p><button class="primary" data-do="login">Đăng nhập</button></div>'
-  if(!loading&&!modal.open)signIn()
+  if(loading){main.innerHTML='<p class="empty">Đang tải…</p>';return}
+  if(here==='/viet'){
+   if(member){editor();return}
+   main.innerHTML=gate()
+  }else{
+   const next=new URLSearchParams(location.search).get('next')
+   const dest=['/viet','/ban-nhap','/cua-toi','/da-luu','/thu-vien'].includes(next)?next:'/'
+   if(member)return go(dest,true)
+   signIn(dest)
+  }
  }else if(here==='/dieu-khoan'||here==='/quyen-rieng-tu'){
-  main.innerHTML='<div class="detail prose">'+(here==='/dieu-khoan'?'<h1>Quy tắc cộng đồng</h1><p>Chia sẻ nội dung bạn có quyền sử dụng, ghi nguồn rõ ràng và tôn trọng người đọc. Không đăng thông tin riêng tư, spam, lừa đảo, nội dung trái pháp luật hoặc quấy rối người khác.</p><p>Tác giả có thể sửa hoặc xóa bài của mình. Quản trị viên có thể gỡ bài vi phạm.</p>':'<h1>Quyền riêng tư</h1><p>Noxeras dùng Google và Firebase để đăng nhập, Cloudflare Turnstile để xác minh và cookie phiên trong tối đa 7 ngày. Bài đăng, tên hiển thị, mã tác giả công khai và thời gian đăng được hiển thị cho mọi người. Máy chủ lưu mã tài khoản để quản lý quyền chỉnh sửa và giới hạn tần suất.</p><p>Danh sách đã lưu và bản nháp nằm trên trình duyệt của bạn. Nếu dùng chung thiết bị, hãy xóa dữ liệu trang web khi rời máy. Bạn có thể mở Bài của tôi để xóa bài đã đăng.</p>')+'</div>'
+  main.innerHTML='<div class="detail prose">'+(here==='/dieu-khoan'?'<h1>Quy tắc cộng đồng</h1><p>Chia sẻ nội dung bạn có quyền sử dụng, ghi nguồn rõ ràng và tôn trọng người đọc. Không đăng thông tin riêng tư, spam, lừa đảo, nội dung trái pháp luật hoặc quấy rối người khác.</p><p>Tác giả có thể sửa hoặc xóa bài của mình. Quản trị viên có thể gỡ bài vi phạm.</p>':'<h1>Quyền riêng tư</h1><p>Noxeras dùng Google và Firebase để đăng nhập, Cloudflare Turnstile để xác minh và cookie phiên trong tối đa 7 ngày. Bài đăng, tên hiển thị, mã tác giả công khai và thời gian đăng được hiển thị cho mọi người. Máy chủ lưu mã tài khoản để quản lý quyền chỉnh sửa và giới hạn tần suất.</p><p>Lịch sử đọc, chủ đề theo dõi, cài đặt, danh sách đã lưu và bản nháp nằm trên trình duyệt của bạn. Nếu dùng chung thiết bị, hãy xóa dữ liệu trang web khi rời máy. Bạn có thể mở Bài của tôi để xóa bài đã đăng.</p>')+'</div>'
  }else main.innerHTML='<p class="empty"><a href="/">Về bảng tin</a></p>'
  illustrate()
 }
@@ -113,11 +180,14 @@ function dialog(title,content){
  modal.innerHTML=`<div class="row"><h2 id="modalTitle">${esc(title)}</h2>${btn('close','Đóng','close')}</div>${content}`
  modal.showModal()
 }
-function signIn(){
- dialog('Đăng nhập','<div class="login"><p>Đang tải bước xác minh…</p><aside></aside><section></section><button class="secondary" hidden></button></div><small>Khi tiếp tục, bạn đồng ý với <a href="/dieu-khoan">quy tắc cộng đồng</a> và <a href="/quyen-rieng-tu">chính sách riêng tư</a>.</small>')
+function signIn(dest){
+ document.title='Đăng nhập · Noxeras'
+ main.innerHTML='<section class="panel auth"><img src="/mark.svg" width="48" alt=""><h2>Đăng nhập với Google</h2><div class="login"><p>Đang tải bước xác minh…</p><aside></aside><section></section><button class="secondary" hidden></button></div><small>Khi tiếp tục, bạn đồng ý với <a href="/dieu-khoan">quy tắc cộng đồng</a> và <a href="/quyen-rieng-tu">chính sách riêng tư</a>.</small></section>'
  login($('.login'),async data=>{
   member=await api('login',data)
-  modal.close();render();toast('Đã đăng nhập')
+  if(path()==='/login')go(dest,true)
+  else header()
+  toast('Đã đăng nhập')
  })
 }
 function editor(post){
@@ -128,12 +198,14 @@ function editor(post){
  <label>Tiêu đề<input name="title" minlength="5" maxlength="140" required placeholder="Đặt tiêu đề cho bài viết" value="${esc(value.title)}"></label>
  <label>Chuyên mục<select name="topic">${Object.entries(topics).map(([id,name])=>`<option ${value.topic===id?'selected':''} value="${id}">${name}</option>`).join('')}</select></label>
  <fieldset><legend>Ảnh bìa</legend>${Array.from({length:8},(_,cover)=>`<label><input aria-label="Bìa ${cover+1}" name="cover" type="radio" value="${cover}" ${value.cover===cover?'checked':''}>${art({cover})}</label>`).join('')}</fieldset>
- <label>Nội dung<textarea name="body" rows="10" minlength="20" maxlength="12000" required placeholder="Viết ít nhất 20 ký tự…">${esc(value.body)}</textarea></label>
+ <label>Nội dung <small id="counter"></small><textarea name="body" rows="10" minlength="20" maxlength="12000" required placeholder="Viết ít nhất 20 ký tự…">${esc(value.body)}</textarea></label>
  <div class="row"><small id="draft">Công khai với tên ${esc(member.name)}</small><button class="primary" type="submit">${post?'Lưu thay đổi':'Đăng bài'}</button></div></form>`
  illustrate()
  const form=$('.editor')
  const data=()=>{const d=Object.fromEntries(new FormData(form));return {...d,cover:+d.cover,version:post?.updated||post?.created||0}}
- form.oninput=()=>$('#draft').textContent=put(key,data())?'Đã lưu nháp trên thiết bị':'Không lưu được bản nháp'
+ const count=()=>$('#counter').textContent=form.elements.body.value.length+' / 12.000'
+ count()
+ form.oninput=()=>{count();$('#draft').textContent=put(key,data())?'Đã lưu nháp trên thiết bị':'Không lưu được bản nháp'}
  form.onsubmit=async e=>{
   e.preventDefault()
   const payload=data()
@@ -168,6 +240,7 @@ function go(href,replace=false){
  modal.close()
  history[replace?'replaceState':'pushState']({},'',href)
  render();window.scrollTo(0,0)
+ if(!get('still',false)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)main.animate([{opacity:.35,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:300,easing:'ease-out'})
 }
 window.onpopstate=()=>{modal.close();render()}
 document.addEventListener('click',async e=>{
@@ -188,14 +261,19 @@ document.addEventListener('click',async e=>{
   return
  }
  try{
-  if(action==='next'||action==='prev'||action?.startsWith('slide')){
-   slide=action.startsWith('slide')?+action.at(-1):(slide+(action==='next'?1:2))%3
-   $('.hero').outerHTML=hero();illustrate()
-  }else if(['grid','list'].includes(action)){mode=action;put('mode',mode);render()}
+  if(el.dataset.follow){
+   const k=el.dataset.follow
+   if(follows.has(k))follows.delete(k);else follows.add(k)
+   put('following',[...follows]);el.outerHTML=follow(k)
+   if(path()==='/theo-doi')render()
+   toast(follows.has(k)?'Đã theo dõi '+topics[k]:'Đã bỏ theo dõi')
+  }else if(action==='clear'){recent=[];put('history',[]);render()}
+  else if(action==='top')window.scrollTo({top:0,behavior:get('still',false)||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  else if(['grid','list'].includes(action)){mode=action;put('mode',mode);render()}
   else if(action==='search'){go('/kham-pha');$('#query').focus()}
-  else if(action==='login')signIn()
+  else if(action==='login'&&path()!=='/login')go('/login?next='+encodeURIComponent(path()))
   else if(action==='close')modal.close()
-  else if(action==='profile')dialog(member.name,'<a class="secondary" href="/cua-toi">Bài của tôi</a><button class="secondary" data-do="logout">Đăng xuất</button>')
+  else if(action==='profile')dialog(member.name,'<a class="secondary" href="/ban-nhap">Bản nháp</a><a class="secondary" href="/cua-toi">Bài của tôi</a><button class="secondary" data-do="logout">Đăng xuất</button>')
   else if(action==='logout'){await api('logout',{});member=null;go('/')}
   else if(action==='more'){el.disabled=true;await getPage();render()}
   else if(action==='reload')location.reload()
