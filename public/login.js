@@ -30,7 +30,7 @@ async function prepare(){
 export async function login(box,done){
  const message=box.querySelector('p'),button=box.querySelector('button'),vendor=box.querySelector('section')
  let widget,started=false
- const live=()=>box.isConnected&&location.pathname==='/login'
+ const live=()=>box.isConnected&&!box.hidden
  const fail=()=>{
    if(!live()||started)return
    message.textContent='Chưa thể đăng nhập. Kiểm tra kết nối hoặc cho phép cửa sổ Google rồi thử lại.'
@@ -45,7 +45,7 @@ export async function login(box,done){
   if(widget!==undefined)window.turnstile.remove(widget)
   pending=null
  })
- cleanup.observe(document.querySelector('main'),{childList:true})
+ cleanup.observe(box,{attributes:true,attributeFilter:['hidden']})
  try{
   await Promise.all([loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'),auth?null:prepare()])
   if(!live())return
