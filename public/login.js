@@ -28,7 +28,7 @@ export async function login(box,done){
   clearTimeout(timeout)
   message.textContent='Hoàn tất xác minh để tiếp tục.'
   widget=window.turnstile.render(puzzle,{
-   sitekey:publicSite,action:'login',language:'vi',theme:'dark',size:box.clientWidth<300?'compact':'flexible',
+   sitekey:publicSite,action:'login',language:'vi',theme:'dark',size:puzzle.clientWidth<300?'compact':'flexible',
    'error-callback':()=>fail(),'expired-callback':()=>fail(),'timeout-callback':()=>fail(),
    callback:async token=>{
     if(!live()||started)return
