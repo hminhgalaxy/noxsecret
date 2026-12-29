@@ -63,7 +63,7 @@ export async function login(box,done){
      try{
       const result=credential?await sdk.signInWithCredential(auth,sdk.GoogleAuthProvider.credential(credential)):await sdk.signInWithPopup(auth,new sdk.GoogleAuthProvider())
       if(live())await done({credential:await result.user.getIdToken(),token})
-     }catch{started=false;fail()}finally{await sdk.signOut(auth).catch(()=>{})}
+     }catch(e){started=false;fail();if(e?.message==='Tài khoản không được cấp quyền')message.textContent='Tài khoản Google này chưa được cấp quyền truy cập.'}finally{await sdk.signOut(auth).catch(()=>{})}
     }
     pending=sign
     button.hidden=false;button.textContent='Tiếp tục với Google';button.onclick=()=>sign()

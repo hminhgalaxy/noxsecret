@@ -1,6 +1,6 @@
 const crypto=require('node:crypto')
 const connect=require('../lib/database')
-const ALLOWED=new Set(['fghjd741@gmail.com','hminhgalaxy@gmail.com'])
+const ALLOWED=new Set((process.env.NOX_OWNER_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))
 const ORIGIN='https://noxeras.xyz', COOKIE='__Host-noxvault', LIFE=432000, MAX=524288, MAX_CHUNKS=200
 const validId=id=>typeof id==='string'&&/^[a-f0-9-]{16,64}$/.test(id)
 const deny=(status,msg)=>{throw Object.assign(new Error(msg),{status})}
@@ -18,7 +18,6 @@ async function verifyCaptcha(token){
  const r=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:new URLSearchParams({secret:process.env.TURNSTILE_SECRET_KEY,response:token}),signal:AbortSignal.timeout(8000)})
  const v=await r.json();if(!v.success||v.action!=='login'||v.hostname!=='noxeras.xyz')deny(403,'Xác minh không hợp lệ')
 }
-function importOK(req){const expected=process.env.NOX_IMPORT_SECRET,provided=req.headers['x-nox-import'];if(!expected||typeof provided!=='string'||provided.length!==expected.length)return false;return crypto.timingSafeEqual(Buffer.from(provided),Buffer.from(expected))}
 async function owner(req,db){const s=cookie(req);if(!s)return null;const u=await db.auth.verifySessionCookie(s,true).catch(()=>null);return isOwner(u)?u:null}
 const chunkPath=(id,n)=>'files/'+id+'/chunks/'+n
 module.exports=async function(req,res){
@@ -26,8 +25,8 @@ module.exports=async function(req,res){
  const op=req.query.op
  try{
   if(req.method!=='GET'&&req.method!=='POST')deny(405,'Method not allowed')
-  const b=req.body||{},imp=importOK(req)&&req.method==='POST'&&['chunk','finish'].includes(op)
-  if(req.method==='POST'&&!imp&&(req.headers.origin!==ORIGIN||req.headers['content-type']?.split(';')[0]!=='application/json'))deny(403,'Invalid origin')
+  const b=req.body||{}
+  if(req.method==='POST'&&(req.headers.origin!==ORIGIN||req.headers['content-type']?.split(';')[0]!=='application/json'))deny(403,'Invalid origin')
   if(req.method==='GET'&&op==='public'){
    let unlocked=false;try{const db=await connect();unlocked=(await read(db,'publicSettings')).value?.unlocked===true}catch{}
    return res.json({unlocked})
@@ -42,12 +41,12 @@ module.exports=async function(req,res){
    setCookie(res,session,LIFE);return res.json({email:u.email})
   }
   // No database work for anonymous protected requests.
-  if(!imp&&!cookie(req)){
+  if(!cookie(req)){
    if(req.method==='GET'&&op==='me')return res.json(null)
    deny(401,'Sign in required')
   }
-  const db=await connect(),u=imp?null:await owner(req,db)
-  if(!imp&&!u){if(req.method==='GET'&&op==='me')return res.json(null);deny(403,'Access denied')}
+  const db=await connect(),u=await owner(req,db)
+  if(!u){if(req.method==='GET'&&op==='me')return res.json(null);deny(403,'Access denied')}
   if(req.method==='GET'&&op==='me')return res.json({email:u.email,unlocked:(await read(db,'publicSettings')).value?.unlocked===true})
   if(req.method==='POST'&&op==='toggle'){
    if(typeof b.unlocked!=='boolean')deny(400,'Invalid input')
