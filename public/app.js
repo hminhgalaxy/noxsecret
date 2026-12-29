@@ -11,7 +11,7 @@ const setStatus=s=>{$('status').textContent=s}
 function countdown(){const d=Math.max(0,Math.floor((Date.UTC(2027,0,16,2)-Date.now())/1000));for(const [id,x] of [['dd',Math.floor(d/86400)],['hh',Math.floor(d/3600)%24],['mm',Math.floor(d/60)%60],['ss',d%60]])$(id).textContent=String(x).padStart(2,'0')}
 countdown();setInterval(countdown,1000)
 function publicView(on,owner=false){unlocked=on;$('count').hidden=!on&&!owner;$('badge').textContent=on?'PUBLIC COUNTDOWN':'PRIVATE';$('toggle').textContent=on?'Lock access':'Unlock public';$('subtitle').textContent=owner?'Private workspace · Tiếp nối khu vườn của bạn.':on?'Coming soon · Một thế giới đang chờ bạn.':'Studio workspace · Quyền truy cập hạn chế.'}
-async function refresh(){files=await call('list');render();await renderTimeline()}
+async function refresh(){files=await call('list');render();await Promise.all([renderTimeline(),renderRecognition()])}
 async function open(u){box.hidden=true;vault.hidden=false;document.body.classList.add('owner');$('email').textContent=u.email;publicView(!!u.unlocked,true);try{await refresh()}catch(e){setStatus(e.message)}}
 async function start(){
  const p=await call('public').catch(()=>({unlocked:false}));publicView(p.unlocked)
@@ -42,10 +42,12 @@ async function fetchVerified(f,notify=false){
 function showText(value){$('preview').hidden=false;$('readTools').hidden=false;$('preview').textContent=value}
 async function copyText(value){try{await navigator.clipboard.writeText(value);setStatus('Copied to clipboard');return true}catch{showText(value);const range=document.createRange();range.selectNodeContents($('preview'));const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);setStatus('Text selected · copy it using your device menu');return false}}
 async function download(f,preview){if(!f||busy)return;busy=true;try{setStatus('Reading '+f.name);const blob=await fetchVerified(f,true);if(preview){showText(await blob.text())}else{const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=f.name.split('/').pop();link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1500)}setStatus('Verified SHA-256 · '+f.name)}catch(e){setStatus(e.message)}finally{busy=false}}
-async function copyFile(key){const f=findFile(key);if(!f||busy)return;busy=true;try{setStatus('Reading '+f.name);const blob=await fetchVerified(f,true);await copyText(await blob.text())}catch(e){setStatus(e.message)}finally{busy=false}}
-$('copyBootstrap').onclick=()=>copyFile('bootstrap')
-$('copyHandoff').onclick=()=>copyFile('handoff')
+async function copyFile(key,button){const f=findFile(key);if(!f||busy)return;busy=true;const label=button.querySelector('.quick-action');try{label.textContent='Reading…';setStatus('Reading '+f.name);const blob=await fetchVerified(f,true);const copied=await copyText(await blob.text());label.textContent=copied?'Copied ✓':'Text selected';setTimeout(()=>{label.textContent='Copy ↗'},2500)}catch(e){setStatus(e.message);label.textContent='Try again'}finally{busy=false}}
+$('copyBootstrap').onclick=()=>copyFile('bootstrap',$('copyBootstrap'))
+$('copyHandoff').onclick=()=>copyFile('handoff',$('copyHandoff'))
 $('masterPrompt').onclick=()=>download(findFile('master'),false)
+async function renderRecognition(){const f=findFile('handoff');$('recognition').hidden=true;if(!f)return;try{const txt=await(await fetchVerified(f)).text(),match=txt.match(/^#\s*([A-Z0-9-]{8,100})\s*$/m);if(!match)return;$('recognitionCode').textContent=match[1];$('recognition').hidden=false}catch{}}
+$('copyRecognition').onclick=()=>copyText($('recognitionCode').textContent)
 async function renderTimeline(){
  const el=$('timelineEntries'),f=findFile('timeline');el.replaceChildren()
  if(!f){const p=document.createElement('p');p.className='timeline-note';p.textContent='Lịch sử dự án đang được bổ sung.';el.append(p);return}
