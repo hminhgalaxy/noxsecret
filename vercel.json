@@ -55,6 +55,32 @@
           "value": "attachment; filename=\"AstraChessX_v2.0_Lite.apk\""
         }
       ]
+    },
+    {
+      "source": "/downloads/DarkChess_v3.1_Full.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"DarkChess_v3.1_Full.apk\""
+        }
+      ]
+    },
+    {
+      "source": "/downloads/DarkChess_v3.1_Lite.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"DarkChess_v3.1_Lite.apk\""
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -63,5 +89,5 @@
       "destination": "/index.html"
     }
   ],
-  "buildCommand": "node scripts/build-astrax-download.cjs"
+  "buildCommand": "node scripts/build-astrax-download.cjs && node scripts/build-darkchess-download.cjs"
 }
