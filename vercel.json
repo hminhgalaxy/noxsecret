@@ -29,6 +29,32 @@
           "value": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
         }
       ]
+    },
+    {
+      "source": "/downloads/AstraChessX_v2.0_Full.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"AstraChessX_v2.0_Full.apk\""
+        }
+      ]
+    },
+    {
+      "source": "/downloads/AstraChessX_v2.0_Lite.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        },
+        {
+          "key": "Content-Disposition",
+          "value": "attachment; filename=\"AstraChessX_v2.0_Lite.apk\""
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -36,5 +62,6 @@
       "source": "/login",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "buildCommand": "node scripts/build-astrax-download.cjs"
 }
